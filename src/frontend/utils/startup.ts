@@ -150,8 +150,8 @@ function autoBackup() {
     }
 }
 
-export async function contentProviderSync(startup = false, remainingOnly = false) {
-    if (get(cloudSyncData).enabled && get(cloudSyncData).id === "s3" && !remainingOnly) setupCloudSync(startup)
+export async function contentProviderSync(startup = false) {
+    if (get(cloudSyncData).enabled && get(cloudSyncData).id === "s3") setupCloudSync(startup)
 }
 
 function getMainData() {

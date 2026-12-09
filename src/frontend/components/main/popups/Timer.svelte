@@ -37,7 +37,6 @@
         { id: "counter", name: translateText("timer.from_to"), translate: true, icon: "timer" },
         { id: "clock", name: translateText("timer.to_time"), translate: true, icon: "clock" },
         { id: "event", name: translateText("timer.to_event"), translate: true, icon: "calendar" },
-        // only show when connected to Planning Center
     ]
 
     // counter
@@ -95,8 +94,7 @@
     let timerNames: any = {
         counter: translateText("timer.counter"),
         clock: translateText("timer.time"),
-        event: translateText("timer.event"),
-        pco_live: "PCO Live"
+        event: translateText("timer.event")
     }
     $: if (timer.event && eventList.length) updateEventName()
     const updateEventName = () => (timerNames.event = eventList.find((a) => a.id === timer.event)?.name)

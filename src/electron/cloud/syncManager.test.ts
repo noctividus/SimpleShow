@@ -10,14 +10,11 @@ import { resetSyncManagerModule, setLocalFileModified, syncData } from "./syncMa
 const h = vi.hoisted(() => {
     const fs = require("fs")
     const path = require("path")
-    const tempRoot = path.join(__dirname, "../../../tmp_test_sync")
+    const scratchRoot = path.join(require("os").tmpdir(), "ss-w2")
+    fs.mkdirSync(scratchRoot, { recursive: true })
+    const tempRoot = fs.mkdtempSync(path.join(scratchRoot, "sync-"))
     const tempDir = path.join(tempRoot, "temp")
     const userDataDir = path.join(tempRoot, "userData")
-
-    // clean up any stale folder from previous test crashes
-    if (fs.existsSync(tempRoot)) {
-        fs.rmSync(tempRoot, { recursive: true, force: true })
-    }
 
     fs.mkdirSync(tempRoot, { recursive: true })
     fs.mkdirSync(tempDir, { recursive: true })

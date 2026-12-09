@@ -99,6 +99,7 @@ import {
     version,
     videoMarkers
 } from "./../stores"
+import { normalizeCloudSyncSettings } from "./cloudSyncSettings"
 import { checkForUpdates } from "./checkForUpdates"
 import { isMainWindow, startAutosave } from "./common"
 import { setLanguage } from "./language"
@@ -411,7 +412,7 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
     variableTags: (v: any) => variableTags.set(v),
     timerTags: (v: any) => timerTags.set(v),
     customizedIcons: (v: any) => customizedIcons.set(v),
-    cloudSyncData: (v: any) => cloudSyncData.set(v?.id === "s3" ? v : { enabled: false }),
+    cloudSyncData: (v: any) => cloudSyncData.set(normalizeCloudSyncSettings(v)),
     driveData: (v: any) => driveData.set(v),
     calendarAddShow: (v: any) => calendarAddShow.set(v),
     metronome: (v: any) => metronome.set(v),

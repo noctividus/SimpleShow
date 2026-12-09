@@ -32,7 +32,7 @@ export async function getSyncTeams({ id }: { id: SyncProviderId } = { id: "s3" }
     return provider.getTeams()
 }
 
-export async function hasTeamData({ id, churchId, teamId }: { id: SyncProviderId; churchId: string; teamId: string }) {
+export async function hasTeamData({ id }: { id: SyncProviderId; churchId: string; teamId: string }) {
     const provider = (id === "s3" ? getManager.s3() : null)
     if (!provider) return false
 
@@ -495,7 +495,7 @@ export async function syncData(data: { id: SyncProviderId; churchId: string; tea
         try {
             console.log("Syncing backup data")
             // only check the date (0 if no cloud backup exists), no need to download it
-            const backupModified = await provider!.getBackupModified(data.churchId, data.teamId)
+            const backupModified = await provider!.getBackupModified()
 
             const oneWeek = ONE_HOUR * 24 * 7
             const now = Date.now()

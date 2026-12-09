@@ -7,36 +7,14 @@ import { requestMain, sendMain } from "../IPC/main"
 import { activeEdit, activePopup, activeShow, alertMessage, cloudSyncData, deletedShows, focusMode, popupData, renamedShows, saved, scripturesCache, shows, showsCache, special } from "../stores"
 import { isMainWindow, newToast, setStatus } from "./common"
 import { save } from "./save"
-import { contentProviderSync } from "./startup"
 
-let pendingSync: { startup: boolean } | null = null
-function queueProviderSync(startup: boolean) {
-    pendingSync = { startup }
-}
-function syncFinished() {
-    if (!pendingSync) return
-
-    const { startup } = pendingSync
-    pendingSync = null
-
-    // sync providers after cloud sync has finished
-    contentProviderSync(startup, true)
-}
-
-export function getSyncProvider(): SyncProviderId {
-    return "s3"
-}
-
-export async function setupCloudSync(auto: boolean = false, providerId: SyncProviderId = getSyncProvider()) {
-    queueProviderSync(auto)
+export async function setupCloudSync(auto: boolean = false, providerId: SyncProviderId = "s3") {
 
     if (get(cloudSyncData).enabled === false) {
-        syncFinished()
         return
     }
     if (auto && get(cloudSyncData).id && get(cloudSyncData).team) {
         if (!(await requestMain(Main.CAN_SYNC, { id: providerId }))) {
-            syncFinished()
             return
         }
         await syncWithCloud()
@@ -48,13 +26,11 @@ export async function setupCloudSync(auto: boolean = false, providerId: SyncProv
             alertMessage.set("Could not connect to cloud storage. Check the connection settings and try again.")
             activePopup.set("alert")
         }
-        syncFinished()
         return
     }
 
     const teams = (await requestMain(Main.GET_TEAMS, { id: providerId })) || []
     if (!teams.length) {
-        syncFinished()
         return
     }
 
@@ -65,16 +41,6 @@ export async function setupCloudSync(auto: boolean = false, providerId: SyncProv
     }
 
     const teamsOptions = teams.map((a) => ({ id: a.id, churchId: a.churchId, name: a.name, icon: "people" }))
-    popupData.set({ type: "choose_team", teams: teamsOptions })
-    activePopup.set("cloud_sync")
-    syncFinished()
-}
-
-export async function changeTeam() {
-    const teams = (await requestMain(Main.GET_TEAMS)) || []
-    const currentTeam = get(cloudSyncData).enabled ? get(cloudSyncData).team?.id : ""
-    const teamsOptions = teams.map((a) => ({ id: a.id, churchId: a.churchId, name: a.name, icon: "people", disabled: a.id === currentTeam }))
-
     popupData.set({ type: "choose_team", teams: teamsOptions })
     activePopup.set("cloud_sync")
 }
@@ -109,7 +75,6 @@ export async function syncWithCloud(initialize: boolean = false, isClosing: bool
 
     const data = get(cloudSyncData)
     if (!data.enabled || data.id !== "s3" || !data.team) {
-        syncFinished()
         return false
     }
 
@@ -118,7 +83,6 @@ export async function syncWithCloud(initialize: boolean = false, isClosing: bool
     if (initialize) {
         // save & backup
         save(false, { backup: true, isAutoBackup: true })
-        syncFinished()
         return false
     }
 
@@ -144,7 +108,6 @@ export async function syncWithCloud(initialize: boolean = false, isClosing: bool
     isSyncing = false
 
     if (!status) {
-        syncFinished()
         return
     }
 
@@ -159,14 +122,12 @@ export async function syncWithCloud(initialize: boolean = false, isClosing: bool
     if (!status.success) {
         newToast("Error: " + (status.error || "Sync failed"))
         setStatus("error", 1)
-        syncFinished()
         return false
     }
 
     setStatus("synced", 3)
 
     if (isClosing) {
-        syncFinished()
         return true
     }
 
@@ -189,7 +150,6 @@ export async function syncWithCloud(initialize: boolean = false, isClosing: bool
     // console.log(status.changedFiles)
 
     // lastSync = Date.now()
-    syncFinished()
     return true
 }
 

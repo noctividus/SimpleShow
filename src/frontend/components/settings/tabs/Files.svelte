@@ -295,7 +295,7 @@
     <InputRow arrow={!!activeProvider}>
         <InputRow style="flex: 1;">
             {#key resetValue}
-                <MaterialToggleSwitch label="cloud.enable_sync" data={connectedProvider === "s3" ? getS3Location(s3Config) : activeProvider ? $cloudSyncData?.team?.name : ""} checked={!!activeProvider} style="flex: 1;" on:change={(e) => toggleSync(e.detail, connectedProvider)} />
+                <MaterialToggleSwitch label="cloud.enable_sync" data={connectedProvider === "s3" ? getS3Location(s3Config) : activeProvider ? $cloudSyncData?.team?.name : ""} checked={!!activeProvider} style="flex: 1;" on:change={(e) => toggleSync(e.detail)} />
             {/key}
 
         </InputRow>

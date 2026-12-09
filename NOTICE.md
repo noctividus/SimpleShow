@@ -16,4 +16,11 @@ Modified source: https://github.com/noctividus/SimpleShow
 - Kept custom protocols, Firebase and functional integrations unchanged for later windows.
 - TODO before public distribution: replace the FreeShow logo/icons. GPL does not grant trademark/logo rights. Existing artwork is unchanged.
 
+## Window 2 changes
+
+- Removed Planning Center, ChurchApps/B1, OnStage and AmazingLife connections, content/service synchronization, provider-linked project controls, and ChurchApps cloud sync/socket support.
+- Removed provider-only popups, timer creation options, English labels, an unused encryption key, and the Polinrider scan workflow.
+- Kept Canva, S3 and Google Drive sync, AI, Interactions, Calendar, and FreeShow attribution. Scripture and worship formats remain for later windows.
+- Ignore legacy provider settings and tokens; disable unsupported saved cloud providers. Preserve show/project origin data and safe handling of existing live timers.
+
 LICENSE and existing source copyright headers are unchanged. Distribute corresponding source for each binary build under GPL-3.0; recipients must have access even while this fork is private.
