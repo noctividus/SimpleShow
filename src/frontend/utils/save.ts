@@ -32,7 +32,6 @@ import {
     categories,
     cloudSyncData,
     contentProviderData,
-    providerItemLinks,
     customFonts,
     customMetadata,
     customizedIcons,
@@ -78,7 +77,6 @@ import {
     profiles,
     projectTemplates,
     projects,
-    providerConnections,
     redoHistory,
     renamedShows,
     resized,
@@ -116,7 +114,7 @@ import {
     videoMarkers
 } from "../stores"
 import type { SaveActions, SaveData, SaveList, SaveListSettings, SaveListSyncedSettings } from "./../../types/Save"
-import { isSyncing, socketDisconnect, syncWithCloud } from "./cloudSync"
+import { isSyncing, syncWithCloud } from "./cloudSync"
 import { newToast, setStatus, startAutosave } from "./common"
 import { syncDrive } from "./drive"
 import { autoDisableRemoteController, stopRemoteController } from "./remoteController"
@@ -329,7 +327,7 @@ export async function saveComplete({ closeWhenFinished, customTriggers }: { clos
     }
 
     // cloud sync (only when autosaving or closing)
-    if ((customTriggers?.autosave || closeWhenFinished) && (get(providerConnections).churchApps || get(cloudSyncData).enabled || !get(driveData)?.mainFolderId)) {
+    if ((customTriggers?.autosave || closeWhenFinished) && (get(cloudSyncData).enabled || !get(driveData)?.mainFolderId)) {
         if (closeWhenFinished) {
             alertMessage.set("actions.closing")
             activePopup.set("alert")
@@ -344,7 +342,6 @@ export async function saveComplete({ closeWhenFinished, customTriggers }: { clos
         if (shouldSync) await syncWithCloud(false, closeWhenFinished)
 
         if (closeWhenFinished) {
-            await socketDisconnect()
             closeApp()
         }
         return
@@ -545,7 +542,6 @@ const saveList: { [key in SaveList]: any } = {
     globalRegexes: null,
     customMetadata: null,
     contentProviderData,
-    providerItemLinks,
     obsData: null,
     effects,
     audioRouting,

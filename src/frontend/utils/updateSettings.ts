@@ -32,7 +32,6 @@ import {
     categories,
     cloudSyncData,
     contentProviderData,
-    providerItemLinks,
     customFonts,
     customMetadata,
     customizedIcons,
@@ -412,7 +411,7 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
     variableTags: (v: any) => variableTags.set(v),
     timerTags: (v: any) => timerTags.set(v),
     customizedIcons: (v: any) => customizedIcons.set(v),
-    cloudSyncData: (v: any) => cloudSyncData.set(v),
+    cloudSyncData: (v: any) => cloudSyncData.set(v?.id === "s3" ? v : { enabled: false }),
     driveData: (v: any) => driveData.set(v),
     calendarAddShow: (v: any) => calendarAddShow.set(v),
     metronome: (v: any) => metronome.set(v),
@@ -437,11 +436,6 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
             startRemoteController(v.remoteControllerId)
         }
 
-        // DEPRECATED (migrate)
-        if (v.pcoLocalAlways) {
-            contentProviderData.update((a) => ({ ...a, planningcenter: { localAlways: true } }))
-            delete v.pcoLocalAlways
-        }
 
         // DEPRECATED (migrate)
         v.customUserDataLocation = true
@@ -472,12 +466,7 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
     },
     timeline: (v: any) => timeline.set(v),
     timecode: (v: any) => timecode.set(v),
-    // @ts-ignore - DEPERACTED (migrate)
-    chumsSyncCategories: (v: any) => {
-        if (v?.length > 1) contentProviderData.set({ ...get(contentProviderData), churchApps: { syncCategories: v } })
-    },
-    contentProviderData: (v: any) => contentProviderData.set(v),
-    providerItemLinks: (v: any) => providerItemLinks.set(v || {}),
+    contentProviderData: (v: any) => contentProviderData.set(v?.canva ? { canva: v.canva } : {}),
     obsData: (v: any) => obsData.set(v),
     effects: (a: any) => effects.set(a),
     deletedDefaults: (a: any) => deletedDefaults.set({ ...get(deletedDefaults), ...a }),

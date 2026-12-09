@@ -77,14 +77,7 @@ export const defaultSettings: { [key in SaveListSettings]: any } = {
     special: {},
     timeline: {},
     timecode: {},
-    contentProviderData: {
-        planningcenter: {
-            localAlways: false
-        },
-        churchApps: {
-            syncCategories: ["song"]
-        }
-    },
+    contentProviderData: {},
     obsData: {},
     ai: {}
 }
@@ -167,5 +160,4 @@ export const defaultSyncedSettings: { [key in SaveListSyncedSettings]: any } = {
     effects: {},
     deletedDefaults: {},
     syncedOutputs: {},
-    providerItemLinks: {}
 }

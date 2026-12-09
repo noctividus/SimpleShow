@@ -14,13 +14,6 @@ export interface Config {
     autoErrorReporting?: boolean
     mediaFolderPath?: string
 
-    // ChurchApps API URLs and credentials
-    churchAppsApiUrl?: string
-    churchAppsAppUrl?: string
-    churchAppsContentUrl?: string
-    churchAppsLessonsUrl?: string
-    churchAppsClientId?: string
-    churchAppsClientSecret?: string
 }
 
 export interface OS {
@@ -480,15 +473,12 @@ export type Popups =
     | "cloud_update"
     | "cloud_method"
     | "cloud_s3"
-    | "sync_categories"
     | "effect_items"
     | "timeline"
     | "timecode"
     | "drawer_search_options"
     | "template_info"
     | "cleaning_utility"
-    | "pco_picker"
-    | "sync_folders"
     | "node_options"
     | "ai_model_manager"
     | "ai_chat"

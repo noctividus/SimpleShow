@@ -13,7 +13,6 @@ import { sendMain } from "../../IPC/main"
 import { cameraManager } from "../../media/cameraManager"
 import { changeSlideGroups, mergeSlides, mergeTextboxes, splitItemInTwo, VIRTUAL_BREAK_CHAR } from "../../show/slides"
 import {
-    $,
     actions,
     activeActionTagFilter,
     activeAudioEffects,
@@ -92,7 +91,6 @@ import { escapeRegExp, hideDisplay, isOutputWindow, newToast, triggerFunction, w
 import { setExampleEffects, setExampleOverlays, setExampleTemplates } from "../../utils/createData"
 import { translateText } from "../../utils/language"
 import { confirmCustom } from "../../utils/popup"
-import { openLinkProviderDialog, unlinkProjectItems } from "../../utils/providerItemLinks"
 import { send } from "../../utils/request"
 import { initializeClosing, save } from "../../utils/save"
 import { updateThemeValues } from "../../utils/updateSettings"
@@ -1136,12 +1134,6 @@ const clickActions = {
             })
             return a
         })
-    },
-    link_provider: (obj: ObjData) => {
-        if (obj.sel?.data?.[0]) openLinkProviderDialog(obj.sel.data[0])
-    },
-    unlink_provider: (obj: ObjData) => {
-        if (obj.sel) unlinkProjectItems(obj.sel.data)
     },
     section: (obj: ObjData) => {
         if (get(projects)[get(activeProject)!]?.sectionsLocked) {

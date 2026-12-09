@@ -10,35 +10,33 @@ import { compressToZip, decompressZipStream, getZipModifiedDates } from "../data
 import { sendMain } from "../IPC/main"
 import { asyncPool, createFolder, deleteFile, deleteFolderAsync, doesPathExistAsync, getDataFolderPath, getFileStatsAsync, getTimePointString, loadShows, moveFileAsync, readFileAsync, readFolderAsync, writeFileAsync } from "../utils/files"
 import { clone, getMachineId } from "../utils/helpers"
-import { getChurchAppsSyncManager } from "./ChurchAppsSyncManager"
 import { getS3SyncManager } from "./S3SyncManager"
 import { SyncLedger, type Changes } from "./syncLedger"
 
-export type SyncProviderId = "churchApps" | "s3"
+export type SyncProviderId = "s3"
 const getManager = {
-    churchApps: getChurchAppsSyncManager,
     s3: getS3SyncManager
 }
 
-export async function canSync({ id }: { id: SyncProviderId } = { id: "churchApps" }): Promise<boolean> {
-    const provider = getManager[id]()
+export async function canSync({ id }: { id: SyncProviderId } = { id: "s3" }): Promise<boolean> {
+    const provider = (id === "s3" ? getManager.s3() : null)
     if (!provider) return false
 
     return await provider.hasValidConnection()
 }
 
-export async function getSyncTeams({ id }: { id: SyncProviderId } = { id: "churchApps" }): Promise<{ id: string; churchId: string; name: string }[]> {
-    const provider = getManager[id]()
+export async function getSyncTeams({ id }: { id: SyncProviderId } = { id: "s3" }): Promise<{ id: string; churchId: string; name: string }[]> {
+    const provider = (id === "s3" ? getManager.s3() : null)
     if (!provider) return []
 
     return provider.getTeams()
 }
 
 export async function hasTeamData({ id, churchId, teamId }: { id: SyncProviderId; churchId: string; teamId: string }) {
-    const provider = getManager[id]()
+    const provider = (id === "s3" ? getManager.s3() : null)
     if (!provider) return false
 
-    return await provider.existingData(churchId, teamId)
+    return await provider.existingData()
 }
 
 async function deleteLocalFiles() {
@@ -61,7 +59,7 @@ const MERGE_INDIVIDUAL = ["OVERLAYS", "PROJECTS", "STAGE", "TEMPLATES", "SYNCED_
 
 // SYNCED_SETTINGS item-collections merged per-item via ledger.
 // Atomic settings (e.g. drawSettings) keep newest-file-wins behavior.
-const SYNCED_SETTINGS_COLLECTIONS = ["categories", "overlayCategories", "templateCategories", "styles", "profiles", "timers", "variables", "audioStreams", "audioPlaylists", "scriptures", "groups", "midiIn", "emitters", "playerVideos", "videoMarkers", "mediaTags", "playerTags", "actionTags", "variableTags", "timerTags", "customizedIcons", "globalTags", "globalRegexes", "customMetadata", "effects", "syncedOutputs", "providerItemLinks"]
+const SYNCED_SETTINGS_COLLECTIONS = ["categories", "overlayCategories", "templateCategories", "styles", "profiles", "timers", "variables", "audioStreams", "audioPlaylists", "scriptures", "groups", "midiIn", "emitters", "playerVideos", "videoMarkers", "mediaTags", "playerTags", "actionTags", "variableTags", "timerTags", "customizedIcons", "globalTags", "globalRegexes", "customMetadata", "effects", "syncedOutputs"]
 
 const STALE_MERGE_GUARD_MS = 1000 * 60 * 60 * 24 * 30 // 30 days
 function getMergeGuardKey(data: { id: SyncProviderId; churchId: string; teamId: string }) {
@@ -76,7 +74,7 @@ export async function syncData(data: { id: SyncProviderId; churchId: string; tea
     const downloadedShowIds: string[] = []
     let guardCloudModifiedAt = 0
 
-    const provider = getManager[data.id]()
+    const provider = (data.id === "s3" ? getManager.s3() : null)
     if (!provider) return { success: false, error: "Sync provider not available. Try connecting again." }
 
     if (data.method === "replace") await deleteLocalFiles()
@@ -535,7 +533,7 @@ export async function syncData(data: { id: SyncProviderId; churchId: string; tea
 }
 
 export async function restoreCloudBackup(data: { id: SyncProviderId; churchId: string; teamId: string }) {
-    const provider = getManager[data.id]()
+    const provider = (data.id === "s3" ? getManager.s3() : null)
     if (!provider) return { success: false, error: "Sync provider not available" }
 
     const restorePath = path.join(EXTRACT_LOCATION, "restore")

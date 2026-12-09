@@ -17,7 +17,6 @@ export function downloadLessonsMedia(lessons: LessonsData[]) {
 }
 
 function checkLesson(lesson: LessonsData) {
-    const type = lesson.type || "lessons"
 
     downloadCount = 0
     failedDownloads = 0
@@ -37,7 +36,6 @@ function checkLesson(lesson: LessonsData) {
         .filter((a) => a)
 
     function getFilePath(file: LessonFile) {
-        if (type === "planningcenter") return path.join(lessonFolder, file.name)
 
         if (file.streamUrl) file.fileType = "video/mp4"
         const extension = getFileExtension(file.url, file.fileType)
