@@ -1,8 +1,15 @@
 // ----- FreeShow -----
 // This is the electron entry point
 
+import path from "path"
 import type { Rectangle } from "electron"
 import { BrowserWindow, Menu, app, ipcMain, powerSaveBlocker, protocol, screen } from "electron"
+// Keep existing FreeShow settings. CommonJS executes this before store imports below.
+// Keep this before any app-ready work or future single-instance lock.
+const LEGACY_USER_DATA_FOLDER = "freeshow"
+app.setPath("userData", path.join(app.getPath("appData"), LEGACY_USER_DATA_FOLDER))
+app.setName("SimpleShow")
+
 import { AUDIO, BLACKMAGIC, CLOUD, EXPORT, MAIN, NDI, OMT, OUTPUT, STARTUP } from "../types/Channels"
 import { Main } from "../types/IPC/Main"
 import type { Dictionary } from "../types/Settings"
@@ -13,7 +20,6 @@ import { startExport } from "./data/export"
 import { cleanupProtectedCache, registerProtectedProtocol } from "./data/protected"
 import { config, setupStores } from "./data/store"
 import { receiveMain, sendMain } from "./IPC/main"
-import { autoErrorReport } from "./IPC/responsesMain"
 import { receiveNDI } from "./ndi/talk"
 import { receiveOMT } from "./omt/talk"
 import { RenderGroups } from "./output/helpers/RenderGroups"
@@ -74,14 +80,11 @@ config.set("loaded", true)
 if (!config.get("loaded")) console.error("Could not get stored data!")
 
 // info
-console.info("Starting FreeShow...")
+console.info("Starting SimpleShow...")
 if (!isProd) console.info("Building app! (This may take 5-40 seconds)")
 
 // set application menu
 setGlobalMenu()
-
-// error reporting
-autoErrorReport()
 
 // hardware acceleration: startup snapshot of the actual runtime decision. Capture/convert paths must
 // gate on this, not the live config value — a not-yet-applied toggle would otherwise mismatch the real

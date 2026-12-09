@@ -1,19 +1,15 @@
-name: freeshow
+name: simpleshow
 version: PLACEHOLDER
-title: FreeShow
+title: SimpleShow
 summary: Show song lyrics and more for free!
 description: A dynamic, user-friendly, and open-source presenter built for all of your presentations.
-contact:
-    - dev@freeshow.app
 license: GPL-3.0-or-later
-donation:
-    - https://churchapps.org/partner
 issues:
-    - https://github.com/churchapps/freeshow/issues
+    - https://github.com/noctividus/SimpleShow/issues
 source-code:
-    - https://github.com/churchapps/freeshow
+    - https://github.com/noctividus/SimpleShow
 website:
-    - https://freeshow.app
+    - https://github.com/noctividus/SimpleShow
 platforms:
     amd64:
         build-on: amd64
@@ -40,7 +36,7 @@ layout:
     /usr/share/libdrm:
         bind: $SNAP/usr/share/libdrm
 parts:
-    freeshow:
+    simpleshow:
         source: dist/linux-unpacked/
         plugin: dump
         stage-packages:
@@ -75,7 +71,7 @@ parts:
                 - "-resources/app.asar.unpacked/node_modules/jazz-midi/bin/linux64"
                 - "-resources/app.asar.unpacked/node_modules/jazz-midi/bin/*/linux64"
 apps:
-    freeshow:
+    simpleshow:
         command: command.sh
         extensions: [gnome]
         plugs:

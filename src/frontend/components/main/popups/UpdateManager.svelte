@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { UPDATES_ENABLED } from "../../../../types/BuildConfig"
     import { onMount } from "svelte"
     import { Main } from "../../../../types/IPC/Main"
     import { sendMain } from "../../../IPC/main"
@@ -54,8 +55,7 @@
     function downloadLatest() {
         if (!hasUpdate || !latestVersion) return
 
-        const isBeta = latestVersion.includes("-beta")
-        sendMain(Main.URL, isBeta ? "https://github.com/ChurchApps/FreeShow/releases" : "https://freeshow.app/?download")
+        sendMain(Main.URL, "https://github.com/noctividus/SimpleShow/releases")
     }
 
     onMount(checkUpdates)
@@ -64,6 +64,7 @@
     $: versionsMatch = !!latestVersion && $version === latestVersion
 </script>
 
+{#if UPDATES_ENABLED}
 <div class="settings">
     <InputRow arrow={$alertUpdates}>
         <MaterialToggleSwitch style="flex: 1;" label="settings.alert_updates" checked={$alertUpdates} defaultValue={true} on:change={(e) => alertUpdates.set(e.detail)} />
@@ -108,6 +109,9 @@
             <div class="changelog-content">{@html changelog}</div>
         {/if}
     </div>
+{/if}
+{:else}
+    <p>Update checks are disabled in SimpleShow.</p>
 {/if}
 
 <style>

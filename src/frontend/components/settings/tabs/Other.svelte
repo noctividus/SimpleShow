@@ -10,9 +10,6 @@
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
 
     onMount(() => {
-        requestMain(Main.GET_STORE_VALUE, { file: "config", key: "autoErrorReporting" }, (value) => {
-            autoErrorReporting = value !== false
-        })
         requestMain(Main.GET_STORE_VALUE, { file: "config", key: "disableHardwareAcceleration" }, (value) => {
             disableHardwareAcceleration = !!value
         })
@@ -33,16 +30,6 @@
 
             return a
         })
-    }
-
-    // auto error reporting
-    let autoErrorReporting = true
-    function toggleAutoErrorReporting(e: any) {
-        autoErrorReporting = e.detail
-        sendMain(Main.SET_STORE_VALUE, { file: "config", key: "autoErrorReporting", value: autoErrorReporting })
-
-        alertMessage.set("settings.restart_for_change")
-        activePopup.set("alert")
     }
 
     // hardware acceleration
@@ -75,7 +62,7 @@
 
 <MaterialToggleSwitch label="settings.popup_before_close" checked={$special.showClosePopup || false} defaultValue={false} on:change={(e) => updateSpecial(e.detail, "showClosePopup")} />
 
-<MaterialToggleSwitch label="settings.auto_error_reporting" checked={autoErrorReporting} defaultValue={true} on:change={toggleAutoErrorReporting} />
+<p>Telemetry and automatic crash reporting are disabled in SimpleShow.</p>
 
 <MaterialToggleSwitch label="settings.disable_hardware_acceleration" checked={disableHardwareAcceleration} defaultValue={false} on:change={toggleHardwareAcceleration} />
 

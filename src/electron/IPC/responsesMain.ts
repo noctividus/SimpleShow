@@ -1,7 +1,5 @@
-import * as Sentry from "@sentry/electron/main"
 import type { BrowserWindow, DesktopCapturerSource } from "electron"
 import { app, desktopCapturer, screen, shell, systemPreferences } from "electron"
-import fs from "fs"
 import os from "os"
 import path from "path"
 import { getMainWindow, isProd, mainWindow, maximizeMain, setGlobalMenu } from ".."
@@ -529,33 +527,6 @@ export function createLog(err: Error) {
     } as ErrorLog
 }
 
-export function autoErrorReport() {
-    if (!isProd) return
-    if (config.get("autoErrorReporting") === false) return
-
-    // prevent random forks from sending error reports
-    try {
-        const releasePath = path.join(__dirname, "../../../public/release.json")
-        if (!fs.existsSync(releasePath)) return
-        const release = JSON.parse(fs.readFileSync(releasePath, "utf8"))
-        // dots to prevent auto find/replace
-        const officialRepo = "Church.Apps/F.r.e.e.S.h.o.w".replace(/\./g, "")
-        if (release?.repo !== officialRepo) return
-    } catch {
-        return
-    }
-
-    console.info("Starting Sentry error reporting...")
-
-    Sentry.init({
-        dsn: "https://5d1069c3cb6faaa6e7ad0d9dc0145361@o4510419080445952.ingest.us.sentry.io/4510419082346496",
-        beforeSend(event) {
-            // filter out known non-critical errors
-            const eventStr = JSON.stringify(event)
-            return ERROR_FILTER.some((filter) => eventStr.includes(filter)) ? null : event
-        }
-    })
-}
 
 // STORE MEDIA AS BASE64
 // function storeMedia(files: { id: string; path: string }[]) {

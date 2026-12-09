@@ -1,15 +1,11 @@
-name: Publish to WinGet
+name: WinGet publishing disabled
 on:
-    release:
-        types: [released]
+    workflow_dispatch:
 
 jobs:
     publish:
+        # Disabled until SimpleShow has its own WinGet package and publisher setup.
+        if: ${{ false }}
         runs-on: ubuntu-latest
         steps:
-            - name: WinGet Releaser
-              uses: vedantmgoyal9/winget-releaser@v2
-              with:
-                  identifier: ChurchApps.FreeShow
-                  token: ${{ secrets.WINGET_TOKEN }}
-                  fork-user: vassbo
+            - run: echo "Configure SimpleShow WinGet publishing before enabling this workflow."

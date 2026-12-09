@@ -1,13 +1,18 @@
 // import { Notification, app } from "electron"
 import { autoUpdater } from "electron-updater"
 import { isProd } from ".."
+import { UPDATES_ENABLED } from "../../types/BuildConfig"
+
+autoUpdater.autoDownload = false
+autoUpdater.autoInstallOnAppQuit = false
 
 // let notification: Notification | null
 
 export default async function checkForUpdates() {
-    if (!isProd) return
+    if (!UPDATES_ENABLED || !isProd) return
 
     try {
+        autoUpdater.setFeedURL({ provider: "github", owner: "noctividus", repo: "SimpleShow" })
         await autoUpdater.checkForUpdatesAndNotify()
     } catch (err) {
         console.error("Auto-update error:", err)

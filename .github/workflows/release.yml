@@ -7,6 +7,8 @@ on:
 
 jobs:
   publish_windows:
+    # Release only from the SimpleShow repository, never an upstream checkout.
+    if: github.repository == 'noctividus/SimpleShow'
     name: "Publish Windows"
     runs-on: windows-2022
 
@@ -25,12 +27,11 @@ jobs:
       - name: Build and release app
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
         run: npm run release
 
   publish_linux:
+    # Release only from the SimpleShow repository, never an upstream checkout.
+    if: github.repository == 'noctividus/SimpleShow'
     name: "Publish Linux x64"
     runs-on: ubuntu-latest
 
@@ -60,6 +61,8 @@ jobs:
   # This needs it's own build
   # https://github.com/ChurchApps/FreeShow/issues/562
   publish_linux_arm:
+    # Release only from the SimpleShow repository, never an upstream checkout.
+    if: github.repository == 'noctividus/SimpleShow'
     name: "Publish Linux arm64"
     runs-on: ubuntu-24.04-arm
 
@@ -99,6 +102,8 @@ jobs:
         run: npm run release
 
   publish_mac:
+    # Release only from the SimpleShow repository, never an upstream checkout.
+    if: github.repository == 'noctividus/SimpleShow'
     name: "Publish MacOS"
     runs-on: macos-latest
 

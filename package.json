@@ -1,11 +1,11 @@
 {
-    "name": "freeshow",
+    "name": "simpleshow",
     "version": "1.6.8-beta.8",
     "private": true,
     "main": "build/electron/index.js",
-    "description": "Show song lyrics and more for free!",
-    "repository": "git@github.com:ChurchApps/FreeShow.git",
-    "author": "ChurchApps <support@livecs.org>",
+    "description": "SimpleShow: presentation software for output, media, slides and stage displays (based on FreeShow)",
+    "repository": "git+https://github.com/noctividus/SimpleShow.git",
+    "author": "Rich Mayfield",
     "license": "GPL-3.0",
     "engines": {
         "node": ">=22.12.0"
@@ -127,7 +127,6 @@
         "@discordjs/opus": "^0.10.0",
         "@googleapis/drive": "^8.16.0",
         "@julusian/jpeg-turbo": "^2.3.0",
-        "@sentry/electron": "^7.3.0",
         "better-sqlite3": "^13.0.3",
         "bonjour-service": "^1.3.0",
         "electron-store": "^8.2.0",
@@ -159,5 +158,12 @@
     },
     "optionalDependencies": {
         "libspotifyctl": "^0.3.4"
-    }
+    },
+    "homepage": "https://github.com/noctividus/SimpleShow",
+    "bugs": {
+        "url": "https://github.com/noctividus/SimpleShow/issues"
+    },
+    "contributors": [
+        "ChurchApps <support@livecs.org>"
+    ]
 }
