@@ -22,25 +22,11 @@ import { defaultThemes } from "../components/settings/tabs/defaultThemes"
 import { processTimecodeFrame, updateTimelineStatus, updateTimelineTime } from "../components/timeline/timecode"
 import { importBibles } from "../converters/bible"
 import { convertCalendar } from "../converters/calendar"
-import { convertChordPro } from "../converters/chordpro"
-import { convertCSV } from "../converters/csv"
-import { convertEasyslides } from "../converters/easyslides"
-import { convertEasyWorship } from "../converters/easyworship"
 import { createImageShow } from "../converters/imageShow"
 import { importAction, importOverlay, importShow, importSpecific, importStage, importTemplate } from "../converters/importHelpers"
-import { convertLessonsPresentation } from "../converters/lessonsChurch"
-import { convertMediaShout } from "../converters/mediashout"
-import { convertOpenLP } from "../converters/openlp"
-import { convertOpenSong } from "../converters/opensong"
 import { convertPowerpoint } from "../converters/powerpoint/powerpointImporter"
 import { addToProject, importProject, updateRecentlyAddedFiles } from "../converters/project"
-import { convertProPresenter } from "../converters/propresenter"
-import { convertQuelea } from "../converters/quelea"
-import { convertSoftProjector } from "../converters/softprojector"
-import { convertSongbeamerFiles } from "../converters/songbeamer"
 import { convertTexts } from "../converters/txt"
-import { convertVerseVIEW } from "../converters/verseview"
-import { convertVideopsalm } from "../converters/videopsalm"
 import {
     activeEdit,
     activePage,
@@ -56,7 +42,6 @@ import {
     events,
     folders,
     icecastStatus,
-    lessonsLoaded,
     media,
     mediaDownloads,
     outputs,
@@ -243,7 +228,6 @@ export const mainResponses: MainResponses = {
     [Main.MAXIMIZED]: (data) => windowState.set({ ...windowState, maximized: data }),
     // MEDIA CACHE
     [ToMain.CAPTURE_CANVAS]: (data) => captureCanvas(data),
-    [ToMain.LESSONS_DONE]: (data) => lessonsLoaded.set({ ...get(lessonsLoaded), [data.showId]: data.status }),
     [ToMain.IMAGES_TO_SHOW]: (data) => createImageShow(data),
     [ToMain.RTMP_STATUS]: (data) => rtmpStatus.update((a) => ({ ...a, [data.outputId]: data.destinations })),
     [ToMain.STREAM_STATS]: (data) =>
@@ -408,24 +392,8 @@ export const mainResponses: MainResponses = {
             freeshow_stage: () => importStage(data),
             // Text
             txt: () => convertTexts(data),
-            chordpro: () => convertChordPro(data),
-            csv: () => convertCSV(data),
             powerpoint: () => convertPowerpoint(data),
             word: () => convertTexts(data),
-            // Other programs
-            propresenter: () => convertProPresenter(data as { content: any; name: string; extension: string }[]),
-            easyworship: () => convertEasyWorship(data),
-            videopsalm: () => convertVideopsalm(data),
-            openlp: () => convertOpenLP(data),
-            opensong: () => convertOpenSong(data),
-            mediashout: () => convertMediaShout(data),
-            quelea: () => convertQuelea(data),
-            softprojector: () => convertSoftProjector(data),
-            songbeamer: () => convertSongbeamerFiles(data),
-            easyslides: () => convertEasyslides(data),
-            verseview: () => convertVerseVIEW(data),
-            // Media
-            lessons: () => convertLessonsPresentation(data),
             // Other
             calendar: () => convertCalendar(data),
             // Bibles

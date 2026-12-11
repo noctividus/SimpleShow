@@ -42,7 +42,7 @@
         )
     }
 
-    $: reference = currentShow.reference
+    $: reference = ["calendar", "scripture", "canva", "interaction"].includes(currentShow.reference?.type) ? currentShow.reference : null
 
     $: customActionId = currentShow?.settings?.customAction
     $: customAction = customActionId && $actions[customActionId] ? customActionId : ""
@@ -61,9 +61,7 @@
     $: referenceType = currentShow?.reference?.type
 </script>
 
-{#if referenceType === "lessons"}
-    <MaterialZoom hidden columns={$slidesOptions.columns} on:change={(e) => slidesOptions.set({ ...$slidesOptions, columns: e.detail })} />
-{:else if layoutSlides.length}
+{#if layoutSlides.length}
     <FloatingInputs arrow={!isLocked} let:open>
         <div slot="menu">
             {#if Object.keys($actions).length && !reference && (!isLocked || customAction)}

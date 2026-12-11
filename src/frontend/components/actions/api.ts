@@ -392,7 +392,7 @@ export const API_ACTIONS = {
     add_to_project: (data: API_add_to_project) => addToProject(data),
 
     // CREATE
-    create_show: (data: API_create_show) => convertText({ noFormatting: true, open: false, ...data }),
+    create_show: (data: API_create_show) => convertText({ ...data }),
     create_project: (data: API_create_project) => createProject(data),
 
     // DELETE

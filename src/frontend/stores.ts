@@ -204,7 +204,6 @@ export const selectAllAudio: Writable<boolean> = writable(false)
 export const openToolsTab: Writable<string> = writable("")
 export const refreshSlideThumbnails: Writable<boolean> = writable(false)
 export const contextData: Writable<any> = writable({})
-export const lessonsLoaded: Writable<any> = writable({})
 export const storedChordsData: Writable<any> = writable({})
 export const photoApiCredits: Writable<any> = writable({})
 export const errorHasOccurred: Writable<boolean> = writable(false)
@@ -369,7 +368,6 @@ export const autoOutput: Writable<boolean> = writable(false) // false
 export const labelsDisabled: Writable<boolean> = writable(false) // false
 export const groupNumbers: Writable<boolean> = writable(true) // true
 export const fullColors: Writable<boolean> = writable(false) // false
-export const formatNewShow: Writable<boolean> = writable(false) // false
 export const splitLines: Writable<number> = writable(0) // 0
 export const customizedIcons: Writable<any> = writable({ disabled: [], svg: [] }) // {disabled: [], svg: []}
 
@@ -502,7 +500,6 @@ export const $ = {
     labelsDisabled,
     groupNumbers,
     fullColors,
-    formatNewShow,
     splitLines,
     theme,
     themes,

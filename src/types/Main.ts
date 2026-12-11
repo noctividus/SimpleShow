@@ -1,5 +1,4 @@
 import type { Stats } from "fs"
-import type { dataFolderNames } from "../electron/utils/files"
 import type { Cropping } from "./Settings"
 
 export interface Config {
@@ -254,22 +253,6 @@ export interface DriveData {
     mainFolderId: string | null
     method: string | null
     closeWhenFinished: boolean
-}
-
-export interface LessonsData {
-    type?: keyof typeof dataFolderNames
-    showId: string
-    name: string
-    files: LessonFile[]
-}
-export interface LessonFile {
-    name: string
-    url: string
-    type: string
-    fileType: string
-    streamUrl?: string
-    loopVideo?: boolean
-    loop?: boolean
 }
 
 export interface Variable {

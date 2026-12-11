@@ -2,7 +2,6 @@ import { get } from "svelte/store"
 import { uid } from "uid"
 import type { Show, TimelineAction } from "../../../types/Show"
 import { AudioPlayer } from "../../audio/audioPlayer"
-import type { ShowObj } from "../../classes/Show"
 import { fixShowIssues } from "../../converters/importHelpers"
 import { requestMain } from "../../IPC/main"
 import { cachedShowsData, categories, notFound, saved, shows, showsCache, textCache } from "../../stores"
@@ -285,14 +284,4 @@ function getTextCacheString(show: Show) {
     // txt = Buffer.from(txt).toString("base64")
     // Buffer.from(encode, 'base64').toString('utf-8')
     // window.atob(encode)
-}
-
-export function setQuickAccessMetadata(show: Show | ShowObj, key: string, value: string) {
-    if (!value) return show
-
-    if (!show.quickAccess) show.quickAccess = {}
-    if (!show.quickAccess.metadata) show.quickAccess.metadata = {}
-    show.quickAccess.metadata[key] = value
-
-    return show
 }

@@ -57,7 +57,6 @@ export type SaveListSettings =
     | "drawerTabsData"
     | "groupNumbers"
     | "fullColors"
-    | "formatNewShow"
     | "labelsDisabled"
     | "language"
     | "customFonts"

@@ -231,7 +231,7 @@ export function importFromClipboard() {
             let activeCategory = get(drawerTabsData).shows?.activeSubTab
             if (activeCategory === "all" || activeCategory === "unlabeled") activeCategory = null
 
-            convertText({ text, noFormatting: true, category: activeCategory })
+            convertText({ text, category: activeCategory })
         })
         .catch((err) => {
             console.error("Failed to read clipboard contents: ", err)

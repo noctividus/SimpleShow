@@ -23,4 +23,12 @@ Modified source: https://github.com/noctividus/SimpleShow
 - Kept Canva, S3 and Google Drive sync, AI, Interactions, Calendar, and FreeShow attribution. Scripture and worship formats remain for later windows.
 - Ignore legacy provider settings and tokens; disable unsupported saved cloud providers. Preserve show/project origin data and safe handling of existing live timers.
 
+## Window 3 changes
+
+- Removed worship-software song imports, CSV song import, associated logos, and SQLite/MDB/ProPresenter protobuf readers and schemas.
+- Removed Lessons.church import/download IPC and special slide loading; existing imported shows use normal slide loading and retain saved content and references.
+- Plain text import now preserves headings, brackets, chord-like lines and footer text literally; blank lines and the line-count setting split slides. Removed song-section/CCLI/chord detection and obsolete formatting controls. Text export no longer inserts chords.
+- Removed direct mdb-reader, protobufjs, better-sqlite3 and @types/better-sqlite3 dependencies. Retained Word extraction and chord-transposer; protobuf remains transitively required by Firebase.
+- Preserved FreeShow data paths, Show.ts fields, native show/project/template/overlay/stage formats and Bible import behavior (including the Bible-only portion of OpenSong). Legacy text-formatting settings are ignored.
+
 LICENSE and existing source copyright headers are unchanged. Distribute corresponding source for each binary build under GPL-3.0; recipients must have access even while this fork is private.

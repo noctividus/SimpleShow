@@ -56,7 +56,6 @@ export const defaultSettings: { [key in SaveListSettings]: any } = {
     labelsDisabled: false,
     groupNumbers: true,
     fullColors: false,
-    formatNewShow: false,
     lockedOverlays: {},
     activeScenes: {},
     splitLines: 0,
