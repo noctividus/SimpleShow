@@ -1,8 +1,8 @@
 import { get } from "svelte/store"
-import { uid } from "uid"
+
 import type { ToMainSendPayloads } from "../../types/IPC/ToMain"
 import { ToMain } from "../../types/IPC/ToMain"
-import type { Show } from "../../types/Show"
+
 import { Transcript } from "../ai/stt/transcript"
 import { API_ACTIONS, triggerAction } from "../components/actions/api"
 import { receivedMidi } from "../components/actions/midi"
@@ -12,7 +12,7 @@ import { getCurrentTimerValue } from "../components/drawer/timers/timers"
 import { _getVariableValue, getDynamicValue } from "../components/edit/scripts/itemHelpers"
 import { clone } from "../components/helpers/array"
 import { addDrawerFolder } from "../components/helpers/dropActions"
-import { history } from "../components/helpers/history"
+
 import { captureCanvas, getExtension, getFileName, removeExtension, setMediaTracks } from "../components/helpers/media"
 import { getActiveOutputs } from "../components/helpers/output"
 import { loadShows, saveTextCache } from "../components/helpers/setShow"
@@ -20,56 +20,13 @@ import { getLabelId } from "../components/helpers/show"
 import { joinTimeBig } from "../components/helpers/time"
 import { defaultThemes } from "../components/settings/tabs/defaultThemes"
 import { processTimecodeFrame, updateTimelineStatus, updateTimelineTime } from "../components/timeline/timecode"
-import { importBibles } from "../converters/bible"
 import { convertCalendar } from "../converters/calendar"
 import { createImageShow } from "../converters/imageShow"
 import { importAction, importOverlay, importShow, importSpecific, importStage, importTemplate } from "../converters/importHelpers"
 import { convertPowerpoint } from "../converters/powerpoint/powerpointImporter"
 import { addToProject, importProject, updateRecentlyAddedFiles } from "../converters/project"
 import { convertTexts } from "../converters/txt"
-import {
-    activeEdit,
-    activePage,
-    activePopup,
-    activeShow,
-    activeTimers,
-    aiSttStatus,
-    alertMessage,
-    audioData,
-    currentOutputSettings,
-    dataPath,
-    driveKeys,
-    events,
-    folders,
-    icecastStatus,
-    media,
-    mediaDownloads,
-    outputs,
-    overlays,
-    pdfImports,
-    popupData,
-    presentationData,
-    projects,
-    projectTemplates,
-    providerConnections,
-    recentFiles,
-    redoHistory,
-    rtmpStatus,
-    streamStats,
-    shows,
-    showsCache,
-    spellcheck,
-    stageShows,
-    templates,
-    textCache,
-    theme,
-    themes,
-    timers,
-    undoHistory,
-    usageLog,
-    variables,
-    windowState
-} from "../stores"
+import { activeEdit, activePage, activePopup, activeShow, activeTimers, aiSttStatus, alertMessage, audioData, currentOutputSettings, dataPath, driveKeys, events, folders, icecastStatus, media, mediaDownloads, outputs, overlays, pdfImports, popupData, presentationData, projects, projectTemplates, providerConnections, recentFiles, redoHistory, rtmpStatus, streamStats, shows, showsCache, spellcheck, stageShows, templates, textCache, theme, themes, timers, undoHistory, usageLog, variables, windowState } from "../stores"
 import { newToast } from "../utils/common"
 import { translateText } from "../utils/language"
 import { initializeClosing, saveComplete } from "../utils/save"
@@ -396,8 +353,6 @@ export const mainResponses: MainResponses = {
             word: () => convertTexts(data),
             // Other
             calendar: () => convertCalendar(data),
-            // Bibles
-            BIBLE: () => importBibles(data)
         }
 
         if (!receiveIMPORT[a.channel]) return

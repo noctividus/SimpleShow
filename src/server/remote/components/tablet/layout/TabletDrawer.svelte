@@ -13,7 +13,7 @@
     const maxHeight = 800
 
     // Tab configuration
-    const DRAWER_TABS = ["shows", "audio", "overlays", "templates", "scripture", "functions"] as const
+    const DRAWER_TABS = ["shows", "audio", "overlays", "templates", "functions"] as const
 
     $: height = $drawer.height ?? defaultHeight
 

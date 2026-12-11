@@ -11,7 +11,7 @@
     import { defaultLayers, getOutputResolution, startRtmpStreaming, startStreaming, stopRtmpStreaming, stopStreaming } from "../../helpers/output"
     import { getUnhealthyDestinations, hasStreamableDestination } from "../../helpers/rtmpDestinations"
     import { bindSlidesToOutput, getLayoutRef } from "../../helpers/show"
-    import { _show } from "../../helpers/shows"
+    
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import OutputPreviewLabel from "./OutputPreviewLabel.svelte"
     import PreviewOutput from "./PreviewOutput.svelte"
@@ -124,7 +124,6 @@
     // }
 
     $: slideId = outs[0]?.out?.slide?.id || ""
-    $: isScriptureOutput = slideId === "temp" || _show(slideId).get("reference")?.type === "scripture"
 
     // drag-and-drop: bind slide to output
     const SLIDE_DROP_IDS = new Set(["slide"])
@@ -257,7 +256,7 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
         {@const style = $styles[output.style || ""] || {}}
         {@const layers = Array.isArray(style.layers) ? style.layers : clone(defaultLayers)}
         {@const hasDisabledLayers = !layers.includes("background") || layers.includes("!standalone") || !layers.includes("slide") || !layers.includes("overlays") || layers.includes("!effects")}
-        {@const styleTemplate = isScriptureOutput ? style.templateScripture : style.template}
+        {@const styleTemplate = style.template}
         {@const isMuted = $audioChannelsData[`channel_${output.id}`]?.isMuted}
         {@const isNetworkOutput = output.ndi || output.omt || output.webrtc || output.rtmp}
 
@@ -338,7 +337,7 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
                         {#if styleTemplate && $templates[styleTemplate]}
                             {#if hasDisabledLayers}<div class="divider"></div>{/if}
 
-                            <div class="icon" data-title={`<b>${translateText(`settings.override${isScriptureOutput ? "_scripture" : ""}_with_template`)}</b>:<br>${$templates[styleTemplate].name}`}>
+                            <div class="icon" data-title={`<b>${translateText(`settings.override_with_template`)}</b>:<br>${$templates[styleTemplate].name}`}>
                                 <Icon id="templates" size={0.8} white />
                             </div>
                         {/if}

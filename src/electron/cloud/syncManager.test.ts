@@ -306,7 +306,7 @@ describe("syncManager tests", () => {
         }
         // clear local data directories to have a clean slate for each test
         const showsDir = getDataFolderPath("shows")
-        const scripturesDir = getDataFolderPath("scriptures")
+        const scripturesDir = path.join(h.tempDir, "Bibles")
         if (fs.existsSync(showsDir)) {
             fs.rmSync(showsDir, { recursive: true, force: true })
         }
@@ -408,7 +408,7 @@ describe("syncManager tests", () => {
     it("should merge local and cloud changes (merge method)", async () => {
         // 1. Create a cloud state (with a project, a show, a bible)
         const showsDir = getDataFolderPath("shows")
-        const scripturesDir = getDataFolderPath("scriptures")
+        const scripturesDir = path.join(h.tempDir, "Bibles")
         await writeFileAsync(path.join(showsDir, "show-A.show"), JSON.stringify(["show-A-id", { name: "Show A", slides: [] }]))
         await writeFileAsync(path.join(scripturesDir, "Bible-A.txt"), "Genesis 1:1")
         if (_store.PROJECTS) {

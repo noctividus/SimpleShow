@@ -5,11 +5,11 @@ import { isProd } from ".."
 import { Main } from "../../types/IPC/Main"
 import type { DriveData } from "../../types/Main"
 import type { Show, TrimmedShow } from "../../types/Show"
-import { _store, getStore, storeFilesData } from "../data/store"
+import { _store, storeFilesData } from "../data/store"
 import { sendMain } from "../IPC/main"
 import { deleteFile, doesPathExist, getDataFolderPath, getFileStats, loadShows, readFileAsync, writeFile } from "../utils/files"
 import { trimShow } from "../utils/shows"
-import type { BibleCategories } from "./../../types/Tabs"
+
 
 let driveClient: drive_v3.Drive | null = null
 const DEBUG = !isProd
@@ -201,9 +201,6 @@ export async function syncDataDrive(data: DriveData) {
     if (!mainFolder) return { error: "Error: Could not find main folder! Have you shared it with the service account?" }
     console.info("Syncing to Drive")
 
-    // let shows = null
-    let bibles: { [key: string]: BibleCategories } | null = null
-
     // CONFIGS
     await Promise.all(
         Object.entries(storeFilesData).map(([id, data]) => {
@@ -212,9 +209,6 @@ export async function syncDataDrive(data: DriveData) {
         })
     )
 
-    // SCRIPTURE
-    if (bibles === null) bibles = getStore("SYNCED_SETTINGS")?.scriptures
-    if (bibles) await syncBibles()
 
     // SHOWS
     const syncStates: { [key: string]: number } = {}
@@ -281,7 +275,6 @@ export async function syncDataDrive(data: DriveData) {
                 return
             }
 
-            if (id === "SYNCED_SETTINGS") bibles = driveContent?.scriptures
 
             sendMain(id as Main, driveContent)
 
@@ -292,7 +285,6 @@ export async function syncDataDrive(data: DriveData) {
 
         // upload (newest === "local")
         if (data.method === "download") return
-        if (id === "SYNCED_SETTINGS") bibles = storeData?.scriptures
 
         const file2 = createFile(data.mainFolderId!, { type: "json", name }, storeContent)
         const response2 = await uploadFile(file2, driveFileId)
@@ -305,75 +297,6 @@ export async function syncDataDrive(data: DriveData) {
         changes.push({ type: "config", action: "upload", name })
         if (DEBUG) console.info("UPLOADED " + name)
         // responses.push(response)
-    }
-
-    async function syncBibles() {
-        const localBibles: string[] = Object.values(bibles!)
-            .filter((a) => !a.api && !a.collection)
-            .map((a) => a.name + ".fsb")
-
-        if (!localBibles.length) return
-
-        let driveBiblesFolderId = files.find((a) => a.name === "Bibles")?.id
-
-        // create bible folder
-        if (!driveBiblesFolderId) {
-            const folder = createFolder(data.mainFolderId!, "Bibles")
-            const response = await uploadFile(folder)
-            driveBiblesFolderId = (response?.data as drive_v3.Schema$File)?.id
-            if (!driveBiblesFolderId) return
-        }
-
-        // this sets a limit to 100 bibles downloaded from cloud
-        const driveBibles = await listFiles(100, "'" + driveBiblesFolderId + "' in parents")
-
-        const localBiblesFolder = getDataFolderPath("scriptures")
-
-        await Promise.all(localBibles.map(syncBible))
-
-        async function syncBible(name: string) {
-            const driveFileId = driveBibles?.find((a) => a.name === name)?.id || ""
-
-            const driveFile = await getFile(driveFileId)
-
-            const localBiblePath: string = path.resolve(localBiblesFolder, name)
-            const localFile: string = await readFileAsync(localBiblePath)
-
-            const newest = getNewest({ driveFile, localPath: localBiblePath })
-
-            if (newest === "same") return
-
-            const driveContent = await downloadFile(driveFileId)
-
-            const matchingContent: boolean = !!driveContent && JSON.stringify(driveContent) === localFile
-            if (matchingContent) return
-
-            // download
-            if (driveFile && (newest === "cloud" || data.method === "download") && data.method !== "upload") {
-                if (!driveContent) {
-                    changes.push({ type: "bible", action: "download_failed", name })
-                    return
-                }
-
-                writeFile(localBiblePath, JSON.stringify(driveContent))
-
-                changes.push({ type: "bible", action: "download", name })
-                return
-            }
-
-            // upload (newest === "local")
-            if (data.method === "download") return
-            if (!localFile) return
-            const file = createFile(driveBiblesFolderId!, { type: "json", name }, localFile)
-            const response = await uploadFile(file, driveFileId)
-
-            if (response?.status !== 200) {
-                changes.push({ type: "bible", action: "upload_failed", name })
-                return
-            }
-
-            changes.push({ type: "bible", action: "upload", name })
-        }
     }
 
     async function syncAllShows() {

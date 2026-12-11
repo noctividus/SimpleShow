@@ -1,7 +1,4 @@
 import { Bible } from "json-bible/lib/Bible"
-import { get } from "svelte/store"
-import { loadJsonBible } from "../../components/drawer/bible/scripture"
-import { scriptures } from "../../stores"
 import { BibleSearchDetector } from "./BibleSearchDetector"
 import { CHAPTER_PATTERN, ORDINAL_PREFIX_PATTERN, VERSE_PATTERN } from "./referenceDictionary"
 
@@ -31,10 +28,8 @@ export class BibleCacheManager {
         if (this.cachePromises.has(bibleId)) return await this.cachePromises.get(bibleId)!
 
         const promise = (async () => {
-            const scriptureData = get(scriptures)[bibleId]
-            if (!scriptureData || scriptureData?.api) return null
-
-            const bible = (await loadJsonBible(bibleId))?.data
+            // Bible loading was removed in Window 4. Algorithms remain for Window 5.
+            const bible: Bible | null = null
             if (!bible) return null
 
             const cacheData = await this.buildCacheAsync(bible)

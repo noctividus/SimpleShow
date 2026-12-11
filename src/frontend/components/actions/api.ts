@@ -9,7 +9,7 @@ import { convertText } from "../../converters/txt"
 import { sendMain } from "../../IPC/main"
 import { slideTimelineSpeedMultiplier } from "../../stores"
 import { transposeText } from "../../utils/chordTranspose"
-import { triggerFunction } from "../../utils/common"
+
 import { obsSetScene, obsStartLivestream, obsStartRecording, obsStopLivestream, obsStopRecording } from "../../utils/obsTalk"
 import { save } from "../../utils/save"
 import { togglePlayingMedia } from "../../utils/shortcuts"
@@ -30,67 +30,7 @@ import { getPlainEditorText } from "../show/getTextEditor"
 import { pauseTimeline, setTimelineTime, startTimeline, stopTimeline } from "../timeline/TimelinePlayback"
 import { runActionByName, runActionId, toggleAction } from "./actions"
 import { getActions, getCategories, getOutput, getOutputGroupName, getOutputSlideText, getPlayingAudioData, getPlayingAudioDuration, getPlayingAudioTime, getPlayingPlaylist, getPlayingVideoDuration, getPlayingVideoState, getPlayingVideoTime, getPlaylists, getProject, getProjects, getShow, getShowLayout, getShows, getSlide, getVariable, getVariables } from "./apiGet"
-import {
-    addGroup,
-    addToProject,
-    audioSeekTo,
-    changeDrawZoom,
-    changeShowLayout,
-    changeVariable,
-    createProject,
-    deleteProject,
-    disableSlide,
-    editTimer,
-    getClearedState,
-    getMediaLoopState,
-    getPDFThumbnails,
-    getPlainText,
-    getShowGroups,
-    getTimersDetailed,
-    gotoGroup,
-    moveStageConnection,
-    muteChannel,
-    pauseAudio,
-    pauseTimerById,
-    pauseTimerByName,
-    playAudio,
-    playMedia,
-    rearrangeGroups,
-    removeProjectItem,
-    renameProject,
-    selectEffectById,
-    selectOverlayById,
-    selectOverlayByIndex,
-    selectOverlayByName,
-    selectProjectById,
-    selectProjectByIndex,
-    selectProjectByName,
-    selectShowById,
-    selectShowByName,
-    selectSlideByIndex,
-    selectSlideByName,
-    setNextSlideTimer,
-    setShowAPI,
-    setTemplate,
-    startPlaylistByName,
-    startProjectItemByName,
-    startScripture,
-    stopAudio,
-    stopTimerById,
-    stopTimerByName,
-    timerSeekAdd,
-    timerSeekTo,
-    toggleAudioRecording,
-    toggleIcecast,
-    toggleLock,
-    toggleLogSongUsage,
-    toggleMediaLoop,
-    toggleMediaMute,
-    toggleOutputRecording,
-    toggleSttListening,
-    updateVolumeValues,
-    videoSeekTo
-} from "./apiHelper"
+import { addGroup, addToProject, audioSeekTo, changeDrawZoom, changeShowLayout, changeVariable, createProject, deleteProject, disableSlide, editTimer, getClearedState, getMediaLoopState, getPDFThumbnails, getPlainText, getShowGroups, getTimersDetailed, gotoGroup, moveStageConnection, muteChannel, pauseAudio, pauseTimerById, pauseTimerByName, playAudio, playMedia, rearrangeGroups, removeProjectItem, renameProject, selectEffectById, selectOverlayById, selectOverlayByIndex, selectOverlayByName, selectProjectById, selectProjectByIndex, selectProjectByName, selectShowById, selectShowByName, selectSlideByIndex, selectSlideByName, setNextSlideTimer, setShowAPI, setTemplate, startPlaylistByName, startProjectItemByName, stopAudio, stopTimerById, stopTimerByName, timerSeekAdd, timerSeekTo, toggleAudioRecording, toggleIcecast, toggleLock, toggleLogSongUsage, toggleMediaLoop, toggleMediaMute, toggleOutputRecording, toggleSttListening, updateVolumeValues, videoSeekTo } from "./apiHelper"
 import { oscToAPI } from "./apiOSC"
 import { emitData } from "./emitters"
 import { sendRestCommandSync } from "./rest"
@@ -140,7 +80,6 @@ export type API_layout = { showId: string; layoutId: string }
 export type API_slide_thumbnail = { showId?: string; layoutId?: string; index?: number }
 export type API_seek = { id?: string; seconds: number }
 export type API_media = { path: string; index?: number; data?: any }
-export type API_scripture = { id?: string; reference: string; play?: boolean }
 export type API_toggle = { id: string; value?: boolean }
 export type API_toggle_specific = { value?: boolean }
 export type API_toggle_id = { id?: string; value?: boolean }
@@ -276,12 +215,7 @@ export const API_ACTIONS = {
     id_start_effect: (data: API_id) => selectEffectById(data.id),
     index_select_overlay: (data: API_index) => selectOverlayByIndex(data.index), // BC
     name_select_overlay: (data: API_strval) => selectOverlayByName(data.value), // BC
-    id_select_overlay: (data: API_id) => selectOverlayById(data.id),
-
-    // SCRIPTURE
-    start_scripture: (data: API_scripture) => startScripture(data), // BC
-    scripture_next: () => triggerFunction("scripture_next"), // BC
-    scripture_previous: () => triggerFunction("scripture_previous"), // BC
+    id_select_overlay: (data: API_id) => selectOverlayById(data.id), // BC
 
     // OUTPUT
     start_scene: (data: API_id) => startScene(data.id),

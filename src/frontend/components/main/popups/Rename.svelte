@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Line, SlideData } from "../../../../types/Show"
-    import { activePopup, activeProject, activeShow, audioRouting, calendars, customScriptureBooks, drawerTabsData, effectsLibrary, projects, scripturesCache, selected, showsCache } from "../../../stores"
+    import { activePopup, activeProject, activeShow, audioRouting, calendars, effectsLibrary, projects, selected, showsCache } from "../../../stores"
     import { renameCalendar } from "../../drawer/calendar/calendars"
     import { clone, removeDuplicates } from "../../helpers/array"
     import { history } from "../../helpers/history"
@@ -39,12 +39,6 @@
             groupName = layout.name || ""
         } else if ($selected.id === "chord") {
             groupName = selectionData[0]?.chord?.key || ""
-        } else if ($selected.id === "bible_book") {
-            const scriptureId = $drawerTabsData.scripture?.activeSubTab || ""
-            const activeBible = $scripturesCache[scriptureId]
-            const bookIndex = selectionData[0]?.index - 1
-            const book = activeBible.books?.[bookIndex] || {}
-            groupName = (book as any).customName || book.name || ""
         } else if ($selected.id === "audio_channel") {
             const channelId = selectionData[0]?.id
             const channel = ($audioRouting?.channels || []).find((m) => m.id === channelId)
@@ -211,23 +205,6 @@
             effectsLibrary.update((a) => {
                 let index = a.findIndex((a) => a.path === selectedPath)
                 if (index > -1) a[index].name = newName
-                return a
-            })
-        },
-        bible_book: () => {
-            const scriptureId = $drawerTabsData.scripture?.activeSubTab || ""
-            const bookIndex = $selected.data[0]?.index - 1
-            scripturesCache.update((a: any) => {
-                if (!a[scriptureId]?.books?.[bookIndex]) return a
-
-                a[scriptureId].books[bookIndex].customName = newName
-                return a
-            })
-
-            // update in drawer real time
-            customScriptureBooks.update((a) => {
-                if (!a[scriptureId]) a[scriptureId] = []
-                a[scriptureId][bookIndex] = newName
                 return a
             })
         },

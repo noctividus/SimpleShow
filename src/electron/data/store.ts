@@ -1,3 +1,4 @@
+import { withoutScriptureSettings } from "../../types/legacySettings"
 // ----- FreeShow -----
 // Get all user configs
 // https://www.npmjs.com/package/electron-store
@@ -32,7 +33,7 @@ export const storeFilesData = {
     SETTINGS: { fileName: "settings", portable: false, defaults: clone(defaultSettings) },
 
     // PORTABLE
-    SYNCED_SETTINGS: { fileName: "settings_synced", portable: true, defaults: clone(defaultSyncedSettings) },
+    SYNCED_SETTINGS: { fileName: "settings_synced", portable: true, defaults: withoutScriptureSettings(clone(defaultSyncedSettings)) as Omit<typeof defaultSyncedSettings, "scriptures" | "scriptureSettings"> },
     THEMES: { fileName: "themes", portable: true, defaults: {} as { [key: string]: Themes } },
     PROJECTS: { fileName: "projects", portable: true, defaults: { projects: {}, folders: {}, projectTemplates: {} } },
     STAGE: { fileName: "stage", portable: true, defaults: {} as StageLayouts },
@@ -185,7 +186,7 @@ function ensureWritableFolder(folderPath: string): boolean {
 export async function safeStoreSet(store: any, newData: any, key: string): Promise<void> {
     for (let attempt = 0; attempt < 3; attempt++) {
         try {
-            store.store = newData
+            store.store = key === "SETTINGS" || key === "SYNCED_SETTINGS" ? withoutScriptureSettings(newData) : newData
             await wait(100)
             return
         } catch (err: any) {
@@ -216,7 +217,8 @@ export function getStore<T extends keyof typeof storeFilesData | "config">(id: T
     }
 
     try {
-        return _store[storeId]!.store
+        const value = _store[storeId]!.store
+        return storeId === "SETTINGS" || storeId === "SYNCED_SETTINGS" ? withoutScriptureSettings(value) : value
     } catch (err) {
         console.error(`Could not get store data for ${id}:`, err)
         return storeFilesData[storeId].defaults

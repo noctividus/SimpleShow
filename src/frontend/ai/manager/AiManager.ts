@@ -2,12 +2,10 @@ import { get, type Unsubscriber } from "svelte/store"
 import { uid } from "uid"
 import type { AiSuggestion, MatchResult } from "../../../types/ai/Ai"
 import type { ConfidenceLevels } from "../../../types/ai/AiSettings"
-import { startScripture } from "../../components/actions/apiHelper"
 import { keysToID } from "../../components/helpers/array"
 import { getFirstActiveOutput } from "../../components/helpers/output"
-import { setActiveScripture } from "../../converters/bible"
-import { ai, aiSmartAction, aiSuggestions, drawerTabsData, outputs, scriptures } from "../../stores"
-import { newToast } from "../../utils/common"
+import { ai, aiSmartAction, aiSuggestions, outputs } from "../../stores"
+
 import { getLLMManager } from "../llm/llmManager"
 import { BibleCacheManager } from "../scripture/BibleCacheManager"
 import { detectBibleVersion } from "../scripture/BibleVersionDetector"
@@ -67,29 +65,15 @@ export class AiManager {
     }
 
     private static getLocalScriptureIds() {
-        return keysToID(get(scriptures))
+        return keysToID({})
             .filter((a) => !a.api && !a.collection)
             .map((a) => a.id)
     }
 
-    private static scriptureAlerted: boolean = false
     private static async globalBibleDetection(textChunk: string, isCancelled?: () => boolean) {
-        let activeBibleId = get(drawerTabsData)?.scripture?.activeSubTab
+        // Scripture runtime is unavailable until the remaining AI cleanup in Window 5.
+        const activeBibleId = ""
         if (!activeBibleId) return null
-
-        let scriptureData = get(scriptures)[activeBibleId]
-        // if it's a collection, use the first version only for detection
-        if (scriptureData?.collection?.versions?.length) {
-            activeBibleId = scriptureData.collection.versions[0]
-            scriptureData = get(scriptures)[activeBibleId]
-        }
-        if (!scriptureData || scriptureData.collection) return null
-
-        if (scriptureData.api) {
-            if (!this.scriptureAlerted) newToast("Please use a local Bible instead of an API Bible for the auto detection!")
-            this.scriptureAlerted = true
-            return null
-        }
 
         const match = await this.bibleDetection(activeBibleId, textChunk, isCancelled)
         if (!match) return null
@@ -130,7 +114,7 @@ export class AiManager {
     /////
 
     static newMatch(match: MatchResult) {
-        if (match.type === "empty" || !match.content) return
+        if (["scripture", "scripture_version", "empty"].includes(match.type) || !match.content) return
         if (match.type === "scripture" && AiManager.liveContent === match.content) return
 
         if (match.type !== "scripture" && match.type !== "scripture_version") return // WIP only scripture is implemented

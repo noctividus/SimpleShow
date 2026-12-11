@@ -4,7 +4,7 @@ import { Main } from "../../types/IPC/Main"
 import { isLocalFile } from "../components/helpers/media"
 import { loadShows } from "../components/helpers/setShow"
 import { requestMain, sendMain } from "../IPC/main"
-import { activeEdit, activePopup, activeShow, alertMessage, cloudSyncData, deletedShows, focusMode, popupData, renamedShows, saved, scripturesCache, shows, showsCache, special } from "../stores"
+import { activeEdit, activePopup, activeShow, alertMessage, cloudSyncData, deletedShows, focusMode, popupData, renamedShows, saved, shows, showsCache, special } from "../stores"
 import { isMainWindow, newToast, setStatus } from "./common"
 import { save } from "./save"
 
@@ -95,7 +95,6 @@ export async function syncWithCloud(initialize: boolean = false, isClosing: bool
     if (method === "replace") {
         // reset cached data
         if (!get(focusMode)) showsCache.set({})
-        scripturesCache.set({})
         deletedShows.set([])
         renamedShows.set([])
         activeShow.set(null)

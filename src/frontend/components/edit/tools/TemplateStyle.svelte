@@ -50,11 +50,10 @@
 
     const modes = [
         { value: "default", label: translateText("example.default") },
-        { value: "scripture", label: translateText("tabs.scripture") },
         { value: "item", label: translateText("tools.item") }
         // { value: "text", label: translateText("edit.text") } // hidden
     ]
-    $: mode = template.settings?.mode || "default"
+    $: mode = template.settings?.mode === "item" ? "item" : "default"
 
     export let allSlideItems: Item[]
 </script>
@@ -83,7 +82,7 @@
         </InputRow>
     </div>
 
-    {#if mode !== "scripture"}
+
         <div>
             <div class="title">
                 <span style="display: flex;gap: 8px;align-items: center;padding: 8px 12px;">
@@ -95,7 +94,7 @@
             <MaterialNumberInput label="edit.max_lines_per_slide" value={settings?.maxLinesPerSlide || 0} max={100} on:change={(e) => setValue(e, "maxLinesPerSlide")} />
             <MaterialNumberInput label="edit.break_long_lines_tip" value={settings?.breakLongLines || 0} max={100} on:change={(e) => setValue(e, "breakLongLines")} />
         </div>
-    {/if}
+
 
     <div>
         <div class="title">

@@ -256,7 +256,7 @@ async function handleShows(obj, _data, initializing) {
                 })
             }
         })
-        notFound.set({ show: [], bible: [] })
+        notFound.set({ show: [] })
     }
 
     const duplicates: string[] = []

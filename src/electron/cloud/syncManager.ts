@@ -59,7 +59,7 @@ const MERGE_INDIVIDUAL = ["OVERLAYS", "PROJECTS", "STAGE", "TEMPLATES", "SYNCED_
 
 // SYNCED_SETTINGS item-collections merged per-item via ledger.
 // Atomic settings (e.g. drawSettings) keep newest-file-wins behavior.
-const SYNCED_SETTINGS_COLLECTIONS = ["categories", "overlayCategories", "templateCategories", "styles", "profiles", "timers", "variables", "audioStreams", "audioPlaylists", "scriptures", "groups", "midiIn", "emitters", "playerVideos", "videoMarkers", "mediaTags", "playerTags", "actionTags", "variableTags", "timerTags", "customizedIcons", "globalTags", "globalRegexes", "customMetadata", "effects", "syncedOutputs"]
+const SYNCED_SETTINGS_COLLECTIONS = ["categories", "overlayCategories", "templateCategories", "styles", "profiles", "timers", "variables", "audioStreams", "audioPlaylists", "groups", "midiIn", "emitters", "playerVideos", "videoMarkers", "mediaTags", "playerTags", "actionTags", "variableTags", "timerTags", "customizedIcons", "globalTags", "globalRegexes", "customMetadata", "effects", "syncedOutputs"]
 
 const STALE_MERGE_GUARD_MS = 1000 * 60 * 60 * 24 * 30 // 30 days
 function getMergeGuardKey(data: { id: SyncProviderId; churchId: string; teamId: string }) {
@@ -125,7 +125,6 @@ export async function syncData(data: { id: SyncProviderId; churchId: string; tea
     }
 
     const showsFolder = getDataFolderPath("shows")
-    const biblesFolder = getDataFolderPath("scriptures")
     let showsFound = false
     const changesFile = extractedFiles.find((file) => file.name === changes_name)
     if (typeof changesFile?.content === "string") {
@@ -170,7 +169,6 @@ export async function syncData(data: { id: SyncProviderId; churchId: string; tea
     ledger = new SyncLedger({ changes: CHANGES, cloudChanges, deviceId: getDeviceId(), isNewDevice })
 
     // MERGE
-    const cloudBibleNames: string[] = []
     const cloudShowNames: string[] = []
 
     await asyncPool(50, extractedFiles, async (file) => {
@@ -178,31 +176,6 @@ export async function syncData(data: { id: SyncProviderId; churchId: string; tea
         if (file.name === changes_name) return
         if (typeof file.content !== "string") return
         const cloudPath = file.content
-
-        // download new/modified Bibles
-        if (file.name.startsWith("BIBLE_")) {
-            try {
-                const bibleName = file.name.replace("BIBLE_", "")
-                const localBiblePath = path.join(biblesFolder, bibleName)
-                cloudBibleNames.push(bibleName)
-
-                if (data.method === "replace") {
-                    await moveFileAsync(cloudPath, localBiblePath)
-                    return
-                }
-
-                const getLocalData = async () => await doesPathExistAsync(localBiblePath)
-                const isCloudNewer = async () => await isCloudNewerThanFile(localBiblePath, modifiedDates[file.name])
-
-                const result = await checkCloudEntry("BIBLES", bibleName, null, getLocalData, isCloudNewer)
-
-                if (result.action === "delete") deleteFile(localBiblePath)
-                else if (result.action === "create" || result.action === "download") await moveFileAsync(cloudPath, localBiblePath)
-            } catch (err) {
-                console.error("Failed to write bible:", file?.name, err)
-            }
-            return
-        }
 
         const normalizedName = file.name.replace(/\\/g, "/")
         if (normalizedName.startsWith("SHOWS/") && normalizedName.endsWith(".show")) {
@@ -436,14 +409,8 @@ export async function syncData(data: { id: SyncProviderId; churchId: string; tea
     }
 
     // check any local instance not in cloud
-    const bibleNames = await readFolderAsync(biblesFolder)
-    const localBibles = getLocalOnlyKeys(cloudBibleNames, bibleNames)
-    for (const fileName of localBibles) {
-        const result = checkLocalEntry("BIBLES", fileName)
 
-        const localBiblePath = path.join(biblesFolder, fileName)
-        if (result.action === "delete") deleteFile(localBiblePath)
-    }
+
 
     if (readOnly || (!localMergedIn && !ledger.localMergedIn)) {
         // store the last modified cloud time, to prevent overwriting cloud data with old local data
@@ -715,7 +682,7 @@ let isNewDevice = false
 // it's rebuilt once per sync run (see syncData), so checkCloudEntry/checkLocalEntry delegate to it.
 let ledger = new SyncLedger({ changes: CHANGES, deviceId: "" })
 
-type ChangeId = keyof typeof _store | "SHOWS_CONTENT" | "BIBLES"
+type ChangeId = keyof typeof _store | "SHOWS_CONTENT"
 
 // keep track of last changed time so we can know which devices to ignore eventually
 function getLatestChanges() {

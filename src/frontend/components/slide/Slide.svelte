@@ -223,7 +223,7 @@
     $: itemsList = clone(slide.items) || []
 
     // style template preview
-    $: styleTemplateActive = $special.styleTemplatePreview !== false && allOutputsHasStyleTemplate(show?.reference?.type === "scripture", { $outputs, $styles })
+    $: styleTemplateActive = $special.styleTemplatePreview !== false && allOutputsHasStyleTemplate({ $outputs, $styles })
     $: if (styleTemplateActive) updateItemsList(slide, currentStyle)
     else itemsList = clone(slide.items) || []
     function updateItemsList(_updater: any = null, _style: any = null) {

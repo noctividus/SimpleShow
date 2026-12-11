@@ -31,19 +31,8 @@
     $: customOffset = getStageTextLayoutOffset(showRef, slideOffset, slideIndex)
 
     $: slideId = (customOffset !== null || slideIndex !== null) && showRef ? showRef[(customOffset ?? slideIndex)!]?.id || null : null
-    $: slide = currentSlide?.id === "temp" ? getTempSlides(slideOffset) : currentSlide && slideId ? $showsCache[currentSlide?.id]?.slides?.[slideId] : null
+    $: slide = currentSlide && slideId ? $showsCache[currentSlide?.id]?.slides?.[slideId] : null
     $: slideBackgroundColor = (slide as any)?.settings?.color || currentSlide?.settings?.color || "transparent"
-
-    function getTempSlides(slideOffset: number) {
-        if (slideOffset < 0) {
-            let includeLength = (currentSlide.previousSlides || [])?.length
-            return { items: currentSlide.previousSlides?.[includeLength - (slideOffset + 1 + includeLength)] }
-        }
-        if (slideOffset > 0) {
-            return { items: currentSlide.nextSlides?.[slideOffset - 1] }
-        }
-        return { items: currentSlide.tempItems }
-    }
 
     $: itemNumber = Number(stageItem?.itemNumber || 0)
     $: reversedItems = !itemNumber && stageItem?.invertItems ? clone(slide?.items || []) : clone(slide?.items || []).reverse()
@@ -82,8 +71,7 @@
     const waitDuration = 200 // approximate auto size time
     let timeout: NodeJS.Timeout | null = null
     let prevItemsKey = ""
-    $: tempContentKey = currentSlide?.id === "temp" ? JSON.stringify(slide?.items || []) : ""
-    $: itemsKey = `${slideId || currentSlide?.id || ""}_${slideOffset}_${itemNumber}_${stageItem?.invertItems ? 1 : 0}_${style ? 1 : 0}_${(slide?.items || []).length}_${tempContentKey}`
+    $: itemsKey = `${slideId || currentSlide?.id || ""}_${slideOffset}_${itemNumber}_${stageItem?.invertItems ? 1 : 0}_${style ? 1 : 0}_${(slide?.items || []).length}`
     $: if (items && itemsKey !== prevItemsKey) {
         prevItemsKey = itemsKey
         preloadItems()

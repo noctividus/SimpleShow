@@ -20,8 +20,7 @@
     const caret = $popupData.caret || {}
     onMount(() => popupData.set({}))
 
-    let mode: null | "scripture" = null
-    if ($activePage === "edit" && $activeEdit.type === "template" && ($templates[$activeEdit.id || ""]?.settings?.mode === "scripture" || $templates[$activeEdit.id || ""]?.category === "scripture")) mode = "scripture"
+    const mode = null
 
     let showAll = $dynamicValuesRevealUsed
     function toggleShowAll() {
@@ -51,7 +50,7 @@
 
         let separatorId = ""
         // the ones that can have a custom name should be first (to prevent it from overwriting a category)
-        const separators = ["$", "timer_", "meta_", "rss_", "txt_", "project_", "time_", "show_", "slide_text", "exif_", "video_", "audio_", "stream_", "scripture_", "interaction_"]
+        const separators = ["$", "timer_", "meta_", "rss_", "txt_", "project_", "time_", "show_", "slide_text", "exif_", "video_", "audio_", "stream_", "interaction_"]
 
         let newList: { [key: string]: typeof list } = {}
         list.forEach((value) => {
@@ -71,7 +70,6 @@
 
     function getTitle(id: string) {
         if (id === "interaction_") return "tabs.interactions"
-        if (id === "scripture_") return "tabs.scripture"
         if (id === "time_") return "timer.time"
         if (id === "project_") return "guide_title.project"
         if (id === "show_") return "guide_title.show"

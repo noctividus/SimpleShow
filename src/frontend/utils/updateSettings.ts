@@ -1,3 +1,4 @@
+import { withoutScriptureSettings } from "../../types/legacySettings"
 import { get } from "svelte/store"
 import { uid } from "uid"
 import { OUTPUT } from "../../types/Channels"
@@ -12,92 +13,7 @@ import { checkFFmpeg, checkWindowCapture, setOutput, startScene, toggleOutputs }
 import { migrateOutputsRtmp } from "../components/helpers/rtmpDestinations"
 import { defaultThemes } from "../components/settings/tabs/defaultThemes"
 import { sendMain } from "../IPC/main"
-import {
-    actionTags,
-    actions,
-    activePopup,
-    activeProject,
-    ai,
-    alertUpdates,
-    audioChannelsData,
-    audioEffectPresets,
-    audioEffects,
-    audioFolders,
-    audioPlaylists,
-    audioStreams,
-    autoOutput,
-    autosave,
-    calendarAddShow,
-    calendars,
-    categories,
-    cloudSyncData,
-    contentProviderData,
-    customFonts,
-    customMetadata,
-    customizedIcons,
-    deletedDefaults,
-    disabledServers,
-    drawSettings,
-    drawer,
-    drawerTabsData,
-    driveData,
-    effects,
-    effectsLibrary,
-    emitters,
-    fullColors,
-    globalRegexes,
-    globalTags,
-    groupNumbers,
-    groups,
-    interactions,
-    labelsDisabled,
-    language,
-    loaded,
-    loadedState,
-    lockedOverlays,
-    activeScenes,
-    maxConnections,
-    mediaFolders,
-    mediaOptions,
-    mediaTags,
-    metronome,
-    obsData,
-    openedFolders,
-    os,
-    outLocked,
-    outputs,
-    overlayCategories,
-    overlays,
-    playerTags,
-    playerVideos,
-    ports,
-    profiles,
-    projectView,
-    resized,
-    scenes,
-    scriptureSettings,
-    scriptures,
-    serverData,
-    showRecentlyUsedProjects,
-    slidesOptions,
-    sorted,
-    special,
-    splitLines,
-    styles,
-    templateCategories,
-    theme,
-    themes,
-    timeFormat,
-    timecode,
-    timeline,
-    timerTags,
-    timers,
-    transitionData,
-    variableTags,
-    variables,
-    version,
-    videoMarkers
-} from "./../stores"
+import { actionTags, actions, activePopup, activeProject, ai, alertUpdates, audioChannelsData, audioEffectPresets, audioEffects, audioFolders, audioPlaylists, audioStreams, autoOutput, autosave, calendarAddShow, calendars, categories, cloudSyncData, contentProviderData, customFonts, customMetadata, customizedIcons, deletedDefaults, disabledServers, drawSettings, drawer, drawerTabsData, driveData, effects, effectsLibrary, emitters, fullColors, globalRegexes, globalTags, groupNumbers, groups, interactions, labelsDisabled, language, loaded, loadedState, lockedOverlays, activeScenes, maxConnections, mediaFolders, mediaOptions, mediaTags, metronome, obsData, openedFolders, os, outLocked, outputs, overlayCategories, overlays, playerTags, playerVideos, ports, profiles, projectView, resized, scenes, serverData, showRecentlyUsedProjects, slidesOptions, sorted, special, splitLines, styles, templateCategories, theme, themes, timeFormat, timecode, timeline, timerTags, timers, transitionData, variableTags, variables, version, videoMarkers } from "./../stores"
 import { normalizeCloudSyncSettings } from "./cloudSyncSettings"
 import { checkForUpdates } from "./checkForUpdates"
 import { isMainWindow, startAutosave } from "./common"
@@ -106,6 +22,7 @@ import { startRemoteController } from "./remoteController"
 import { send } from "./request"
 
 export function updateSyncedSettings(data: any) {
+    data = withoutScriptureSettings(data)
     if (!data || !Object.keys(data).length) return
 
     // pre v1.6.1 (triggers are now actions)
@@ -128,6 +45,7 @@ export function updateSyncedSettings(data: any) {
 }
 
 export function updateSettings(data: any) {
+    data = withoutScriptureSettings(data || {})
     // pre v0.8.2 (data contains SaveListSyncedSettings, but it gets overwritten and removed on first save)
 
     // pre v1.6.1 (equalizerConfig was not in audioEffects)
@@ -386,8 +304,6 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
     overlayCategories: (v: any) => overlayCategories.set(v),
     playerVideos: (v: any) => playerVideos.set(v),
     resized: (v: any) => resized.set(v),
-    scriptures: (v: any) => scriptures.set(v),
-    scriptureSettings: (v: any) => scriptureSettings.set(v),
     slidesOptions: (v: any) => slidesOptions.set(v),
     splitLines: (v: any) => splitLines.set(v),
     templateCategories: (v: any) => templateCategories.set(v),

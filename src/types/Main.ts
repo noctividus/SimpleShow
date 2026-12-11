@@ -84,7 +84,6 @@ export type SelectIds =
     | "category_media"
     | "category_overlays"
     | "category_audio"
-    | "category_scripture"
     | "category_templates"
     | "category_player"
     | "category_live"
@@ -105,7 +104,7 @@ export type SelectIds =
     | "camera"
     | "microphone"
     | "player"
-    | "scripture"
+   
     | "timer"
     | "global_timer"
     | "variable"
@@ -121,7 +120,6 @@ export type SelectIds =
     | "profile"
     | "audio_channel"
     | "tag"
-    | "bible_book"
     | "calendar"
 
 export interface Selected {
@@ -415,9 +413,7 @@ export type Popups =
     | "transition"
     | "media_fit"
     | "metadata_display"
-    | "import_scripture"
     | "import_calendar"
-    | "create_collection"
     | "edit_event"
     | "edit_chart"
     | "choose_chord"
@@ -459,7 +455,6 @@ export type Popups =
     | "effect_items"
     | "timeline"
     | "timecode"
-    | "drawer_search_options"
     | "template_info"
     | "cleaning_utility"
     | "node_options"

@@ -6,65 +6,7 @@ import { hidInListen } from "../components/actions/hid"
 import { getAllActiveOutputIds, getAllNormalOutputs, updateSyncedOutputs } from "../components/helpers/output"
 import { loadShows } from "../components/helpers/setShow"
 import { getShowCacheId, syncCachedShows, updateCachedShow, updateCachedShows, updateShowsList } from "../components/helpers/show"
-import {
-    $,
-    actions,
-    actionTags,
-    activeProject,
-    activeScripture,
-    activeShow,
-    activeTimers,
-    audioChannelsData,
-    audioData,
-    audioRouting,
-    cachedShowsData,
-    categories,
-    colorbars,
-    customMessageCredits,
-    customMetadata,
-    draw,
-    drawSettings,
-    drawTool,
-    driveKeys,
-    effects,
-    events,
-    folders,
-    globalRegexes,
-    groups,
-    livePrepare,
-    media,
-    metronome,
-    metronomeTimer,
-    openedFolders,
-    outputs,
-    outputSlideCache,
-    overlayCategories,
-    overlays,
-    playerVideos,
-    playingAudio,
-    playingVideoState,
-    projects,
-    refreshSlideThumbnails,
-    runningActions,
-    scriptures,
-    shows,
-    showsCache,
-    slideTimelineSpeedMultiplier,
-    special,
-    stageShows,
-    styles,
-    syncedOutputs,
-    templateCategories,
-    templates,
-    theme,
-    themes,
-    timeFormat,
-    timers,
-    timerTags,
-    transitionData,
-    variables,
-    variableTags
-} from "../stores"
+import { actions, actionTags, activeProject, activeShow, activeTimers, audioChannelsData, audioData, audioRouting, cachedShowsData, categories, colorbars, customMessageCredits, customMetadata, draw, drawSettings, drawTool, driveKeys, effects, events, folders, globalRegexes, groups, livePrepare, media, metronome, metronomeTimer, openedFolders, outputs, outputSlideCache, overlayCategories, overlays, playerVideos, playingAudio, playingVideoState, projects, refreshSlideThumbnails, runningActions, shows, showsCache, slideTimelineSpeedMultiplier, special, stageShows, styles, syncedOutputs, templateCategories, templates, theme, themes, timeFormat, timers, timerTags, transitionData, variables, variableTags } from "../stores"
 import { hasNewerUpdate } from "./common"
 import { driveConnect } from "./drive"
 import { convertBackgrounds, getFilteredAudioChannels } from "./remoteTalk"
@@ -175,19 +117,6 @@ export function storeSubscriber() {
         // STAGE
         // WIP all stage listeners should not send to all stages, just the connected ids
         send(STAGE, ["EVENTS"], data)
-    })
-    scriptures.subscribe((data) => {
-        send(REMOTE, ["SCRIPTURE"], data)
-    })
-    activeScripture.subscribe(async (data) => {
-        // Debounce and filter ACTIVE_SCRIPTURE to avoid sending partial states (book-only/chapter-only)
-        if (await hasNewerUpdate("LISTENER_ACTIVE_SCRIPTURE", 120)) return
-
-        const source: any = (data && ((data as any).api || (data as any).bible)) || data || {}
-        const hasBook = source.bookId !== undefined && source.bookId !== null
-        const hasChapter = source.chapterId !== undefined && source.chapterId !== null
-        const hasVerses = Array.isArray(source.activeVerses) && source.activeVerses.length > 0
-        if (hasBook && hasChapter && hasVerses) send(REMOTE, ["ACTIVE_SCRIPTURE"], data)
     })
 
     outputs.subscribe(async (data) => {

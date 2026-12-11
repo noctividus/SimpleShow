@@ -161,12 +161,12 @@ describe("backup.ts", () => {
             const result = await startBackup({ isCloudSync: true })
 
             expect(compressToZip).not.toHaveBeenCalled()
+            expect(result?.entries?.some((entry) => entry.name.startsWith("BIBLE_"))).toBe(false)
             expect(result?.entries).toEqual(
                 expect.arrayContaining([
                     { name: "SYNCED_SETTINGS.json", filePath: "/mock/data/settings_synced.json" },
                     { name: "PROJECTS.json", filePath: "/mock/data/projects.json" },
                     { name: "MEDIA.json", filePath: "/mock/data/media.json" },
-                    { name: "BIBLE_KJV.json", filePath: path.join("/mock/data/scriptures", "KJV.json") },
                     { name: "SHOWS/song1.show", filePath: path.join("/mock/data/shows", "song1.show") }
                 ])
             )

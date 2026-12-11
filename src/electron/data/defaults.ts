@@ -81,7 +81,7 @@ export const defaultSettings: { [key in SaveListSettings]: any } = {
     ai: {}
 }
 
-export const defaultSyncedSettings: { [key in SaveListSyncedSettings]: any } = {
+export const defaultSyncedSettings: { [key in SaveListSyncedSettings]: any } & { scriptures: any; scriptureSettings: any } = {
     categories: {
         song: { name: "category.song", icon: "song", default: true },
         presentation: { name: "category.presentation", icon: "presentation", default: true }

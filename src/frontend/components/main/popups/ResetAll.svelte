@@ -2,7 +2,7 @@
     import { Main } from "../../../../types/IPC/Main"
     import type { SaveData } from "../../../../types/Save"
     import { sendMain } from "../../../IPC/main"
-    import { activeEdit, activePage, activePopup, activeShow, deletedShows, drawSettings, renamedShows, scripturesCache } from "../../../stores"
+    import { activeEdit, activePage, activePopup, activeShow, deletedShows, drawSettings, renamedShows } from "../../../stores"
     import { save } from "../../../utils/save"
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -46,7 +46,6 @@
         drawSettings.set({})
 
         // showsCache.set({})
-        scripturesCache.set({})
         deletedShows.set([])
         renamedShows.set([])
 

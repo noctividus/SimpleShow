@@ -15,7 +15,9 @@
         "open": "Open",
         "system_open": "Open in system",
         "yes": "Yes",
-        "no": "No"
+        "no": "No",
+        "local": "Import local file",
+        "supported_formats": "Supported formats:"
     },
     "formats": {
         "show": "Show",

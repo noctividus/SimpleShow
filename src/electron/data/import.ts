@@ -5,7 +5,6 @@ import { ToMain } from "../../types/IPC/ToMain"
 import { sendToMain } from "../IPC/main"
 import { pptToShow } from "../output/ppt/pptToShow"
 import { asyncPool, doesPathExist, getDataFolderPath, getExtension, readFileAsync, toUnix } from "../utils/files"
-import { detectFileType } from "./bibleDetecter"
 import { filePathHashCode } from "./thumbnails"
 import { decompressZip, decompressZipStream, isZip } from "./zip"
 
@@ -46,7 +45,7 @@ const specialImports = {
 export async function importShow(id: string, files: string[] | null) {
     if (!files?.length) return
 
-    const supported = ["freeshow", "freeshow_project", "freeshow_template", "freeshow_overlay", "freeshow_action", "freeshow_stage", "freeshow_theme", "txt", "word", "pdf", "powerpoint", "powerkey", "calendar", "BIBLE"]
+    const supported = ["freeshow", "freeshow_project", "freeshow_template", "freeshow_overlay", "freeshow_action", "freeshow_stage", "freeshow_theme", "txt", "word", "pdf", "powerpoint", "powerkey", "calendar"]
     if (!supported.includes(id)) return
     let data: (FileData | string)[] = []
 
@@ -75,7 +74,7 @@ export async function importShow(id: string, files: string[] | null) {
 
     if (id in specialImports) data = await specialImports[id as keyof typeof specialImports](files)
     else {
-        // Plain text, FreeShow, Calendar and Bible files
+        // Plain text, FreeShow, and Calendar files
         await asyncPool(20, files, async (file) => {
             const batchData = await readFile(file, "utf8")
             data.push(batchData)
@@ -84,10 +83,6 @@ export async function importShow(id: string, files: string[] | null) {
 
     if (!data.length) return
 
-    // auto detect version
-    if (id === "BIBLE") {
-        data = (data as FileData[]).map((file) => ({ ...file, type: detectFileType(file.content as string) }))
-    }
 
     sendToMain(ToMain.IMPORT2, { channel: id, data })
 }

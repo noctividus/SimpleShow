@@ -4,14 +4,14 @@ import { OUTPUT } from "../../../../types/Channels"
 import type { Condition, ConditionValue, Item, ItemType, Slide } from "../../../../types/Show"
 import type { StageItem } from "../../../../types/Stage"
 import { AudioMicrophone } from "../../../audio/audioMicrophone"
-import { activeEdit, activeShow, activeStage, activeTimers, allOutputs, audioChannelsData, outputs, outputSlideCache, overlays, refreshEditSlide, showsCache, stageShows, templates, timers, variables } from "../../../stores"
+import { activeEdit, activeShow, activeStage, activeTimers, audioChannelsData, overlays, refreshEditSlide, showsCache, stageShows, templates, timers, variables } from "../../../stores"
 import { isOutputWindow } from "../../../utils/common"
 import { send } from "../../../utils/request"
 import { addSlideAction } from "../../actions/actions"
 import { createNewTimer, getCurrentTimerValue } from "../../drawer/timers/timers"
 import { clone, keysToID, sortByName } from "../../helpers/array"
 import { history } from "../../helpers/history"
-import { getFirstActiveOutput, getStageOutputId, isOutputBound } from "../../helpers/output"
+import { getFirstActiveOutput, isOutputBound } from "../../helpers/output"
 import { getLayoutRef } from "../../helpers/show"
 import { dynamicValueText, getVariableValue, replaceDynamicValues } from "../../helpers/showActions"
 import { _show } from "../../helpers/shows"
@@ -378,35 +378,12 @@ export function shouldItemBeShown(item: Item, allItems: Item[] = [], { outputId,
     if (hasBindings && !isOutputBound(item.bindings, outputId)) return false
     if (!condition) return true
 
-    if (type === "stage") allItems = getTempItems(item, allItems)
 
     if (!allItems.length) allItems = [item]
     const slideItems = allItems.filter((a) => !a?.bindings?.length || (Array.isArray(a.bindings) && isOutputBound(a.bindings, outputId)))
     const itemsText = slideItems.reduce((value, currentItem) => (value += getItemText(currentItem)), "")
 
     return isConditionMet(condition, itemsText, type)
-}
-
-// get "temp" items (scripture) if stage
-function getTempItems(item: Item, allItems: Item[]) {
-    const stageOutputId = getStageOutputId(get(outputs))
-    const currentOutput = get(outputs)[stageOutputId] || get(allOutputs)[stageOutputId] || {}
-    const slideOffset = item.type ? Number((item as StageItem).slideOffset || 0) : 0
-    const currentSlide = currentOutput.out?.slide || (slideOffset !== 0 ? get(outputSlideCache)[stageOutputId] || null : null)
-
-    if (currentSlide?.id !== "temp") return allItems
-    return getTempSlides() || []
-
-    function getTempSlides() {
-        if (slideOffset < 0) {
-            const includeLength = (currentSlide.previousSlides || [])?.length
-            return currentSlide.previousSlides?.[includeLength - (slideOffset + 1 + includeLength)]
-        }
-        if (slideOffset > 0) {
-            return currentSlide.nextSlides?.[slideOffset - 1]
-        }
-        return currentSlide.tempItems
-    }
 }
 
 const conditionResultCache = new Map<string, { result: boolean; timestamp: number }>()
@@ -425,9 +402,6 @@ export function isConditionMet(condition: Condition | undefined, itemsText: stri
         return cached.result
     }
 
-    // remove unused scripture dynamic values ({scripture_X} / {scriptureNUM_X})
-    const regex = /\{scripture(?:\d+)?_[^}]*\}/g
-    if (regex.test(itemsText)) itemsText = itemsText.replace(regex, "").trim()
 
     // outerOr
     const conditionMet = !!condition.find((outerAnd) => {

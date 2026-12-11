@@ -1,8 +1,5 @@
-import { get } from "svelte/store"
 import type { MatchResult } from "../../../types/ai/Ai"
 import { keysToID } from "../../components/helpers/array"
-import { drawerTabsData, scriptures } from "../../stores"
-import { getShortBibleName } from "../../components/drawer/bible/scripture"
 import { similarity } from "../../converters/txt"
 
 interface Candidate {
@@ -13,10 +10,10 @@ interface Candidate {
     isShort: boolean
 }
 
-export async function detectBibleVersion(textChunk: string, isCancelled?: () => boolean): Promise<MatchResult | null> {
+export async function detectBibleVersion(textChunk: string, isCancelled?: () => boolean, versions: Record<string, any> = {}, activeSubTab = ""): Promise<MatchResult | null> {
     if (!textChunk || isCancelled?.()) return null
 
-    const scripturesList = keysToID(get(scriptures)).filter((a) => !a.api && !a.collection)
+    const scripturesList = keysToID(versions).filter((a) => !a.api && !a.collection)
     if (!scripturesList.length) return null
 
     // 1. Build and sort candidate match list
@@ -24,8 +21,7 @@ export async function detectBibleVersion(textChunk: string, isCancelled?: () => 
 
     // Pre-calculate chunk metrics for normalized search
     const normalizedChunk = normalizeAlphaNum(textChunk)
-    const activeSubTab = get(drawerTabsData)?.scripture?.activeSubTab
-    const activeBibleId = (activeSubTab && get(scriptures)[activeSubTab]?.collection?.versions?.[0]) || activeSubTab
+    const activeBibleId = (activeSubTab && versions[activeSubTab]?.collection?.versions?.[0]) || activeSubTab
 
     // 2. Evaluate candidates against input chunk
     for (const candidate of candidates) {
@@ -39,7 +35,7 @@ export async function detectBibleVersion(textChunk: string, isCancelled?: () => 
         if (isMatch) {
             if (candidate.id === activeBibleId) return null
 
-            const scriptureData = get(scriptures)[candidate.id]
+            const scriptureData = versions[candidate.id]
             const displayName = scriptureData?.customName || scriptureData?.name || candidate.name
 
             return {
@@ -95,14 +91,14 @@ function buildCandidates(scripture: any): Candidate[] {
         if (spaced !== raw) addAlias(spaced)
 
         for (const name of [raw, spaced]) {
-            const shortName = getShortBibleName(name)
+            const shortName = name
             if (shortName && shortName.length >= 2) addAlias(shortName, true)
         }
 
         const parenMatch = raw.match(/\(([^)]+)\)/)?.[1]?.trim()
         if (parenMatch && parenMatch.length >= 2) {
             addAlias(parenMatch, parenMatch.length <= 5)
-            const shortInside = getShortBibleName(parenMatch)
+            const shortInside = parenMatch
             if (shortInside && shortInside.length >= 2) addAlias(shortInside, true)
         }
     }

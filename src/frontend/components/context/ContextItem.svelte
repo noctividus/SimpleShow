@@ -2,48 +2,7 @@
     import { AudioPlayer } from "../../audio/audioPlayer"
     import { cameraManager } from "../../media/cameraManager"
     import { getLinkedItemStatus } from "../edit/scripts/itemHelpers"
-    import {
-        actions,
-        activeEdit,
-        activePage,
-        activeProject,
-        activeRecording,
-        activeShow,
-        categories,
-        colorbars,
-        dictionary,
-        disabledServers,
-        drawerTabsData,
-        effects,
-        effectsLibrary,
-        events,
-        forceClock,
-        globalTags,
-        livePrepare,
-        media,
-        mediaFolders,
-        os,
-        outputs,
-        overlayCategories,
-        overlays,
-        projects,
-        redoHistory,
-        scenes,
-        scriptures,
-        selected,
-        shows,
-        showsCache,
-        slideDeleteHighlight,
-        slidesOptions,
-        special,
-        spellcheck,
-        stageShows,
-        styles,
-        templateCategories,
-        timers,
-        topContextActive,
-        undoHistory
-    } from "../../stores"
+    import { actions, activeEdit, activePage, activeProject, activeRecording, activeShow, categories, colorbars, dictionary, disabledServers, drawerTabsData, effects, effectsLibrary, events, forceClock, globalTags, livePrepare, media, mediaFolders, os, outputs, overlayCategories, overlays, projects, redoHistory, scenes, selected, shows, showsCache, slideDeleteHighlight, slidesOptions, special, spellcheck, stageShows, styles, templateCategories, timers, topContextActive, undoHistory } from "../../stores"
     import { translateText } from "../../utils/language"
     import { closeContextMenu } from "../../utils/shortcuts"
     import { isOutputRecording } from "../drawer/live/recorder"
@@ -302,11 +261,7 @@
 
             disabled = true
         },
-        favourite: () => {
-            if ($selected.id?.includes("category_scripture")) {
-                let id = $selected.data[0]
-                enabled = !!$scriptures[id]?.favorite
-            } else {
+        favourite: () => { {
                 let path = $selected.data[0]?.path || $selected.data[0]?.id
                 enabled = !!$media[path]?.favourite
             }

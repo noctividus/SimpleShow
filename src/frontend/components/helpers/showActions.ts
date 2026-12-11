@@ -22,46 +22,7 @@ import { getCurrentTimerValue, getTimeUntilClock, playPauseGlobal } from "../dra
 import { getDynamicValue } from "../edit/scripts/itemHelpers"
 import { getTextLines } from "../edit/scripts/textStyle"
 import { clearBackground, clearOverlays, clearTimers } from "../output/clear"
-import {
-    activeEdit,
-    activeFocus,
-    activeInteractions,
-    activePage,
-    activeProject,
-    activeRecording,
-    activeShow,
-    allOutputs,
-    audioChannelsData,
-    audioData,
-    cachedDynamicValues,
-    customMetadata,
-    dictionary,
-    dynamicValueData,
-    editingProjectTemplate,
-    focusMode,
-    interactions,
-    media,
-    outLocked,
-    outputDisplay,
-    outputs,
-    overlays,
-    playerVideos,
-    playingAudio,
-    playingMetronome,
-    playingVideoState,
-    projects,
-    projectTemplates,
-    shows,
-    showsCache,
-    slideTimers,
-    special,
-    stageShows,
-    streamStats,
-    styles,
-    templates,
-    timers,
-    variables
-} from "./../../stores"
+import { activeEdit, activeFocus, activeInteractions, activePage, activeProject, activeRecording, activeShow, allOutputs, audioChannelsData, audioData, cachedDynamicValues, customMetadata, dictionary, dynamicValueData, editingProjectTemplate, focusMode, interactions, media, outLocked, outputDisplay, outputs, overlays, playerVideos, playingAudio, playingMetronome, playingVideoState, projects, projectTemplates, shows, showsCache, slideTimers, special, stageShows, streamStats, styles, templates, timers, variables } from "./../../stores"
 import { clone, keysToID, sortByName } from "./array"
 import { downloadOnlineMedia, encodeFilePath, getExtension, getFileName, getMedia, getMediaStyle, getMediaType, locateMediaFile, removeExtension } from "./media"
 import { defaultLayers, getActiveOutputs, getAllActiveOutputIds, getAllNormalOutputs, getAllStageOutputs, getFirstActiveOutput, getFirstOutput, getWindowOutputId, isOutCleared, refreshOut, resolveOutputId, resolveOutputIds, setOutput, startFolderTimer } from "./output"
@@ -779,12 +740,12 @@ function insertOffsetVariants(idList: string[]): string[] {
 }
 
 export const dynamicValueText = (id: string) => `{${id}}`
-export function getDynamicIds(noVariables = false, mode: null | "scripture" | "dropdown" = null, showAll: boolean = true): string[] {
+export function getDynamicIds(noVariables = false, mode: null | "dropdown" = null, showAll: boolean = true): string[] {
     const rawMainValues = Object.keys(dynamicValues).filter((id) => !deprecatedDynamicValues.includes(id) && (showAll ? true : !commonOnly.find((cId) => id.startsWith(cId))))
     const mainValues = mode !== "dropdown" ? insertOffsetVariants(rawMainValues) : rawMainValues
 
     const metaValues = showAll ? Object.keys(getCustomMetadata()).map((id) => `meta_${id.replaceAll(" ", "_").toLowerCase()}`) : []
-    const mergedValues = [...(mode === "scripture" ? Object.keys(scriptureDynamicValues) : []), ...mainValues, ...metaValues]
+    const mergedValues = [...mainValues, ...metaValues]
     if (noVariables) return mergedValues
 
     const timersList: string[] = []
@@ -957,9 +918,6 @@ export function replaceDynamicValues(text: string, { showId, layoutId, slideInde
     const currentShow = showId ? _show(showId).get() || null : null
     if (type === "show" && !currentShow) return ""
 
-    // remove unused scripture dynamic values ({scripture_X} / {scriptureNUM_X})
-    const regex = /\{scripture(?:\d+)?_[^}]*\}/g
-    if (regex.test(text) && !popup) text = text.replace(regex, "")
 
     const validIds = getValidDynamicIds(mode || "")
     const matches = text.match(/\{([^}]+)\}/g) || []
@@ -1147,10 +1105,6 @@ export function replaceDynamicValues(text: string, { showId, layoutId, slideInde
             return stageLayoutName
         } else if (dynamicId === "log_song_usage") {
             return get(special).logSongUsage ? "true" : "false"
-        }
-
-        if (scriptureDynamicValues[dynamicId]) {
-            return scriptureDynamicValues[dynamicId]() || ""
         }
 
         if (!dynamicValues[dynamicId]) return ""
@@ -1356,27 +1310,6 @@ const dynamicValues = {
     interaction_player_answers: ({ show }) => getInteractionPlayerAnswers(show),
     interaction_player_answer_latest: ({ show }) => getInteractionPlayerAnswerLatest(show),
     interaction_leaderboard: ({ show }) => getInteractionLeaderboard(show)
-}
-
-// placeholder values
-const scriptureDynamicValues = {
-    scripture_text: () => "In the beginning...",
-    scripture_book: () => "Genesis",
-    scripture_book_abbr: () => "Gen",
-    scripture_chapter: () => "1",
-    scripture_verses: () => "1-3",
-    scripture_reference: () => "Genesis 1:1-3", // current slide only
-    scripture_reference_full: () => "Genesis 1:1-10", // across all slides
-    scripture_reference_last: () => "Last slide only", // full reference, only on last slide
-    scripture_name: () => "King James Version", // version
-    // scripture_name_abbr: () => "KJV",
-    // chapter_verses, book_chapters
-    // add number for collections scripture1_
-
-    // not replaced directly, but the style is used:
-    scripture_number: () => "1",
-    scripture_red_jesus: () => "Words",
-    scripture_undertitle: () => "Title"
 }
 
 function getOffsetDate(offset = 0, unit: "date" | "month" | "year" | "hours" | "minutes" | "seconds" = "date") {

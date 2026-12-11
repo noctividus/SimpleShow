@@ -46,18 +46,7 @@
     }
 
     $: slideId = (customOffset !== null || slideIndex !== null) && showRef ? showRef[(customOffset ?? slideIndex)!]?.id || null : null
-    $: slide = currentSlide?.id === "temp" ? getTempSlides(slideOffset) : currentSlide && slideId ? $showsCache[currentSlide?.id]?.slides?.[slideId] : null
-
-    function getTempSlides(slideOffset: number) {
-        if (slideOffset < 0) {
-            let includeLength = (currentSlide.previousSlides || [])?.length
-            return { items: currentSlide.previousSlides?.[includeLength - (slideOffset + 1 + includeLength)] }
-        }
-        if (slideOffset > 0) {
-            return { items: currentSlide.nextSlides?.[slideOffset - 1] }
-        }
-        return { items: currentSlide.tempItems }
-    }
+    $: slide = currentSlide && slideId ? $showsCache[currentSlide?.id]?.slides?.[slideId] : null
 
     $: itemNumber = Number(stageItem?.itemNumber || 0)
     $: reversedItems = !itemNumber && stageItem?.invertItems ? clone(slide?.items || []) : clone(slide?.items || []).reverse()
