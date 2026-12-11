@@ -78,7 +78,6 @@
         "left": "Levo"
     },
     "create_show": {
-        "search_web": "Traži pesmu na internetu",
         "more_options": "Više opcija",
         "format_new_show": "Formatiraj tekst",
         "split_lines": "Broj linija",
@@ -345,7 +344,7 @@
         "icon": "Ikoknice",
         "manage_icons": "Manage icons",
         "choose_camera": "Chooose camera",
-        "initialize": "Dobrodošli u FreeShow",
+        "initialize": "Dobrodošli u SimpleShow",
         "unsaved": "Promene nisu sačuvane! Svejedno izađi iz programa?",
         "cancel": "Odustani",
         "continue": "Nastavi",

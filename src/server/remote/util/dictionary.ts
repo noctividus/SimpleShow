@@ -11,7 +11,7 @@ export const DEFAULT_DICTIONARY = {
         slides: "No slides",
         search: "No match",
         backgrounds: "No backgrounds in show",
-        groups: "No groups",
+        groups: "No labels",
         events: "No events",
         text: "Type something",
         timers: "No timers"
@@ -40,6 +40,7 @@ export const DEFAULT_DICTIONARY = {
         all: "All",
         unlabeled: "Unlabeled",
         song: "Songs",
+        media: "Media",
         image: "Images",
         video: "Videos",
         audio: "Audio",
@@ -83,7 +84,7 @@ export const DEFAULT_DICTIONARY = {
         unmute: "Unmute"
     },
     tools: {
-        groups: "Groups"
+        groups: "Labels"
     },
     remote: {
         projects: "Projects",

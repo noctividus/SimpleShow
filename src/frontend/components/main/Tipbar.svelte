@@ -2,7 +2,6 @@
     import { slide } from "svelte/transition"
     import { activePopup, guideActive, isDev, special } from "../../stores"
     import Icon from "../helpers/Icon.svelte"
-    import Link from "../inputs/Link.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import { Main } from "../../../types/IPC/Main"
     import { sendMain } from "../../IPC/main"
@@ -11,8 +10,6 @@
 
     const messages = {
         donate: "SimpleShow source code and issue tracking are available on GitHub."
-        // welcome: "Welcome to FreeShow! We're glad to have you here. Explore the features and let us know if you need any help getting started.",
-        // update: "FreeShow has been updated to the latest version! Check out the new features and improvements we've made for a better experience."
     }
 
     let activeMessage = "donate"

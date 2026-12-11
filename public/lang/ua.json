@@ -78,7 +78,6 @@
         "left": "Ліворуч"
     },
     "create_show": {
-        "search_web": "Пошук пісні в Інтернеті",
         "more_options": "Більше параметрів",
         "format_new_show": "Форматувати текст",
         "split_lines": "Кількість рядків",
@@ -345,7 +344,7 @@
         "icon": "Значки",
         "manage_icons": "Керувати значками",
         "choose_camera": "Виберіть камеру",
-        "initialize": "Ласкаво просимо до FreeShow",
+        "initialize": "Ласкаво просимо до SimpleShow",
         "unsaved": "Ви ще не зберегли! Ви впевнені, що хочете вийти?",
         "cancel": "Скасувати",
         "continue": "Продовжити",

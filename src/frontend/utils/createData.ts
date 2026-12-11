@@ -402,7 +402,7 @@ function getDefaultOverlays() {
             {
                 style: "top:870px;left:1248px;height:170px;width:630px;",
                 align: "align-items:flex-end;",
-                lines: [{ align: "text-align: right;", text: [{ value: "FreeShow", style: "font-size:50px;font-weight:bold;color:#F0008C;" }] }]
+                lines: [{ align: "text-align: right;", text: [{ value: "SimpleShow", style: "font-size:50px;font-weight:bold;color:#F0008C;" }] }]
             }
         ]
     }
@@ -531,7 +531,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: translateText("tools.metadata"),
         color: null,
-        category: "song", // "metadata"
+        category: "presentation", // "metadata"
         items: [
             {
                 style: "top: 910px;left: 30px;width: 1860px;height: 150px;",
@@ -578,7 +578,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: translateText("example.big"),
         color: null,
-        category: "song",
+        category: "presentation",
         items: [
             {
                 style: DEFAULT_ITEM_STYLE,
@@ -591,7 +591,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: translateText("example.default"),
         color: null,
-        category: "song",
+        category: "presentation",
         items: [
             {
                 style: DEFAULT_ITEM_STYLE,
@@ -604,7 +604,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: translateText("example.small"),
         color: null,
-        category: "song",
+        category: "presentation",
         items: [
             {
                 style: DEFAULT_ITEM_STYLE,
@@ -617,7 +617,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: translateText("example.big example.bold"),
         color: null,
-        category: "song",
+        category: "presentation",
         items: [
             {
                 style: DEFAULT_ITEM_STYLE,
@@ -640,7 +640,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: translateText("example.default example.bold"),
         color: null,
-        category: "song",
+        category: "presentation",
         items: [
             {
                 style: DEFAULT_ITEM_STYLE,
@@ -663,7 +663,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: translateText("example.small example.bold"),
         color: null,
-        category: "song",
+        category: "presentation",
         items: [
             {
                 style: DEFAULT_ITEM_STYLE,
@@ -686,7 +686,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: "Blur box",
         color: null,
-        category: "song",
+        category: "presentation",
         items: [
             {
                 style: "top:310px;left:0px;height:460px;width:1920px;background-color: rgb(0 0 0 / 0.5);backdrop-filter: blur(10px);",
@@ -704,7 +704,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: "Faded",
         color: null,
-        category: "song",
+        category: "presentation",
         items: [
             {
                 style: "top:0px;left:0px;height:1080px;width:1920px;background-color: rgb(0 0 0 / 0.5);backdrop-filter: blur(10px);",
@@ -729,7 +729,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: "Box",
         color: null,
-        category: "song",
+        category: "presentation",
         items: [
             {
                 style: "top:387.50px;left:51px;height:307.15px;width:1820px;border-width:8px;background-color: rgb(0 0 0 / 0.4);border-radius: 20px;",
@@ -746,7 +746,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: "Trendy",
         color: null,
-        category: "song",
+        category: "presentation",
         items: [
             {
                 style: "top:310px;left:100px;height:460px;width:1720px;",
@@ -763,7 +763,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: "Trendy Curved",
         color: null,
-        category: "song",
+        category: "presentation",
         items: [
             {
                 lines: [
@@ -780,7 +780,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: "Fade",
         color: null,
-        category: "song",
+        category: "presentation",
         items: [
             {
                 style: "top:200px;left:0px;height:682px;width:1920px;background:linear-gradient(0deg, transparent 0%, rgba(0,0,0,0.5) 20%, rgba(0,0,0,0.5) 80%, transparent 100%);",
@@ -800,7 +800,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: "Lower Third",
         color: "#800080",
-        category: "song",
+        category: "presentation",
         items: [
             {
                 style: "top: 820px;left: 50px;width: 1820px;height: 220px;",
@@ -814,7 +814,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: "Lower Third White",
         color: "#800080",
-        category: "song",
+        category: "presentation",
         items: [
             {
                 style: "top: 820px;left: 50px;width: 1820px;height: 220px;background-color: #FFFFFF;border-radius:20px;padding:25px;border-color: #000000;border-style: solid;border-width: 5px;",
@@ -828,7 +828,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: "Lower Third Blue",
         color: "#800080",
-        category: "song",
+        category: "presentation",
         items: [
             {
                 style: "top: 820px;left: 50px;width: 1820px;height: 220px;background: linear-gradient(340deg, rgba(16,28,65) 0%, rgba(18,75,135) 40%, rgba(68,135,196) 76%, rgba(107,212,240) 100%);padding: 25px;border-color: #000000;border-style: solid;border-width: 5px;",
@@ -843,7 +843,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: "Lower Third Color",
         color: "#800080",
-        category: "song",
+        category: "presentation",
         items: [
             {
                 style: "top: 820px;left: 50px;width: 1820px;height: 220px;background: linear-gradient(340deg, rgb(154, 12, 114) 0%, rgb(108, 4, 129) 20%, rgb(105, 33, 193) 40%, rgba(33,88,193,1) 80%, rgb(14, 177, 174) 100%);padding: 25px;border-color: #000000;border-style: solid;border-width: 5px;",
@@ -858,7 +858,7 @@ function getDefaultTemplates() {
         isDefault: true,
         name: "Lower Third Pastel",
         color: "#800080",
-        category: "song",
+        category: "presentation",
         items: [
             {
                 style: "top: 820px;left: 50px;width: 1820px;height: 220px;background: linear-gradient(340deg, rgba(199,213,255) 0%, rgba(219,187,245) 34%, rgba(137,224,226) 76%, rgba(189,254,220) 100%);padding: 25px;border-color: #000000;border-style: solid;border-width: 5px;",
@@ -994,7 +994,7 @@ export function createDoubleTemplate() {
             isDefault: true,
             name: "Double",
             color: null, // "#FF6543",
-            category: "song",
+            category: "presentation",
             items: [
                 {
                     style: "top: 550px;left: 30px;width: 1860px;height: 500px;",

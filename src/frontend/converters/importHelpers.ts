@@ -10,7 +10,7 @@ import { actionTags, activeDrawerTab, activePopup, activeProject, activeRename, 
 import { newToast } from "../utils/common"
 import { convertText } from "./txt"
 
-export function createCategory(name: string, icon = "song", { isDefault, isArchive }: { isDefault?: boolean; isArchive?: boolean } = {}) {
+export function createCategory(name: string, icon = "presentation", { isDefault, isArchive }: { isDefault?: boolean; isArchive?: boolean } = {}) {
     // return selected category if it is empty
     const selectedCategory = get(drawerTabsData).shows?.activeSubTab || ""
     if (get(activeDrawerTab) === "shows" && selectedCategory !== "all" && selectedCategory !== "unlabeled") {

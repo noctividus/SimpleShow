@@ -55,8 +55,8 @@
     if ($drawerTabsData.shows?.activeSubTab && $categories[$drawerTabsData.shows.activeSubTab]) selectedCategory = cats.find((a) => a.id === $drawerTabsData.shows.activeSubTab)
     // get the category from the active show
     else if ($shows[$activeShow?.id || ""]?.category && $categories[$shows[$activeShow!.id].category!]) selectedCategory = cats.find((a) => a.id === $shows[$activeShow?.id || ""]?.category)
-    // set to "Songs" if it exists & nothing else if selected
-    else if ($categories.song) selectedCategory = cats.find((a) => a.id === "song")
+    // Prefer presentations when no category or active show is selected
+    else if ($categories.presentation) selectedCategory = cats.find((a) => a.id === "presentation")
     // otherwise set to first category
     else if (cats.length > 1) selectedCategory = cats[1]
 
@@ -162,9 +162,9 @@
     function addNewCategory(e: any) {
         const name = e.detail
         const id = uid()
-        history({ id: "UPDATE", newData: { data: { name, icon: "song" } }, oldData: { id }, location: { page: "drawer", id: "category_shows" } })
+        history({ id: "UPDATE", newData: { data: { name, icon: "presentation" } }, oldData: { id }, location: { page: "drawer", id: "category_shows" } })
 
-        cats.push({ id, name, icon: "song", iconColor: customIconsColors["song"] })
+        cats.push({ id, name, icon: "presentation", iconColor: customIconsColors["presentation"] })
         cats = cats
         selectedCategory = cats.find((a) => a.id === id)
     }

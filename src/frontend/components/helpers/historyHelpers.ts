@@ -17,7 +17,7 @@ import { _show } from "./shows"
 import { addZero, getMonthName, getWeekday } from "./time"
 
 const getDefaultCategoryUpdater = (tabId: string) => ({
-    empty: { ...EMPTY_CATEGORY, icon: tabId === "shows" ? "song" : null },
+    empty: { ...EMPTY_CATEGORY, icon: tabId === "shows" ? "presentation" : null },
     select: (id: string) => {
         setDrawerTabData(tabId, id)
     },

@@ -392,7 +392,7 @@ function groupSlides(slides: Slide[], itemIndex = 0) {
         if (!slide) return
 
         if (i === 0 && !slide.group) {
-            slide.group = "Verse"
+            slide.group = "Content"
             slide.globalGroup = "verse"
         }
         if (slide.group) currentIndex++

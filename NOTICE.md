@@ -57,4 +57,12 @@ Modified source: https://github.com/noctividus/SimpleShow
 - Replaced obsolete sync test fixtures with shows/styles and added legacy sync regressions. Removed an unreferenced English placeholder label and obsolete media/stage fields; no dependencies removed.
 - Preserved FreeShow userData paths, attribution, Canva, S3/Google Drive sync, general AI, Firebase Interactions, Calendar and neutral slide groups. Other languages remain for a later window.
 
+## Window 7 changes
+
+- Neutralized new category labels, default slide labels, starter templates, onboarding, tips and AI descriptions; removed worship starter videos and church/song-specific help entries. Slide-group UI now says Labels.
+- Renamed remaining visible application, stream, recording, import-dialog and remote web text to SimpleShow. Preserved About credit, copyright headers, generic upstream help URLs, compatibility identifiers/protocols and FreeShow data/download paths.
+- Removed four provably unused English keys and the matching keys from other locales using a temporary Node script; updated the remote fallback dictionary. Kept dynamic category/group translations for saved data; other translated wording remains unchanged.
+- Preserved Show.ts, existing category/group IDs and user-defined groups; existing obsolete-setting/navigation guards remain in place. No dependencies removed.
+- Logos/icons and code-signing/publisher settings remain unchanged and are deferred.
+
 LICENSE and existing source copyright headers are unchanged. Distribute corresponding source for each binary build under GPL-3.0; recipients must have access even while this fork is private.

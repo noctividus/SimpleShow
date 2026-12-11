@@ -4,13 +4,13 @@ export const defaultConfig = { loaded: false, maximized: true, bounds: { width: 
 
 export const defaultGroups = {
     break: { name: "break", default: true, color: "#f5255e" },
-    bridge: { name: "bridge", default: true, color: "#f52598", shortcut: "B" },
-    chorus: { name: "chorus", default: true, color: "#f525d2", shortcut: "C" },
+    bridge: { name: "transition", default: true, color: "#f52598", shortcut: "B" },
+    chorus: { name: "title", default: true, color: "#f525d2", shortcut: "C" },
     intro: { name: "intro", default: true, color: "#d525f5" },
     outro: { name: "outro", default: true, color: "#a525f5" },
-    pre_chorus: { name: "pre_chorus", default: true, color: "#8825f5" },
-    tag: { name: "tag", default: true, color: "#7525f5" },
-    verse: { name: "verse", default: true, color: "#5825f5", shortcut: "V" }
+    pre_chorus: { name: "section", default: true, color: "#8825f5" },
+    tag: { name: "note", default: true, color: "#7525f5" },
+    verse: { name: "content", default: true, color: "#5825f5", shortcut: "V" }
 }
 
 export const defaultSettings: { [key in SaveListSettings]: any } = {
@@ -83,7 +83,7 @@ export const defaultSettings: { [key in SaveListSettings]: any } = {
 
 export const defaultSyncedSettings: { [key in SaveListSyncedSettings]: any } = {
     categories: {
-        song: { name: "category.song", icon: "song", default: true },
+        song: { name: "category.media", icon: "media", default: true },
         presentation: { name: "category.presentation", icon: "presentation", default: true }
     },
     drawSettings: {},
@@ -93,7 +93,7 @@ export const defaultSyncedSettings: { [key in SaveListSyncedSettings]: any } = {
         visuals: { name: "category.visuals", icon: "star", default: true }
     },
     templateCategories: {
-        song: { name: "category.song", icon: "song", default: true },
+        song: { name: "category.media", icon: "media", default: true },
         presentation: { name: "category.presentation", icon: "presentation", default: true }
     },
     styles: {},
@@ -111,14 +111,7 @@ export const defaultSyncedSettings: { [key in SaveListSyncedSettings]: any } = {
     groups: defaultGroups,
     midiIn: {},
     emitters: {},
-    playerVideos: {
-        chosen: { name: "The Chosen Trailer", type: "youtube", id: "X-AJdKty74M" },
-        story: { name: "The Jesus Story", type: "youtube", id: "2Yvs-Pz8KK0" },
-        legacy: { name: "The Legacy of Adam", type: "youtube", id: "aPgbA6rVhWs" },
-        gospel: { name: "The Gospel Film", type: "youtube", id: "mIeRU12STNw" },
-        jesus: { name: "Jesus, Only Jesus", type: "vimeo", id: "426363743" },
-        messiah: { name: "Messiah", type: "vimeo", id: "144160599" }
-    },
+    playerVideos: {},
     videoMarkers: {},
     calendars: {},
     mediaTags: {},
