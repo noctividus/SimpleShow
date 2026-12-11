@@ -14,13 +14,6 @@
 </script>
 
 <div class="main" class:active style="width: {viewMode === 'grid' || viewMode === 'simple' || viewMode === 'groups' || viewMode === 'grouped' ? 100 / columns : 100}%;" role="none" on:click>
-    {#if viewMode === "lyrics"}
-        <div class="label" style="color: {color};margin-bottom: 5px;">
-            <span style="color: var(--text);opacity: 0.85;font-size: 0.9em;">{index + 1}</span>
-            <span class="text">{@html name === null ? "" : name === "." ? "" : name || "—"}</span>
-            <div class="alignment" />
-        </div>
-    {/if}
 
     <div class="slide">
         <!-- <div class="loader">
@@ -30,7 +23,7 @@
 
     {#if viewMode === "simple"}
         <div data-title={name || ""} style="height: 2px;" />
-    {:else if viewMode !== "lyrics"}
+    {:else}
         <div class="label" style="color: {color};border-bottom: 2px solid {color || 'var(--primary-darkest)'};">
             <span style="color: var(--text);opacity: 0.85;font-size: 0.9em;">{index + 1}</span>
             <span class="text" style={name === null ? "opacity: 0;" : ""}>{@html name === null ? "-" : name === "." ? "" : name || "—"}</span>

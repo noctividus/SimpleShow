@@ -61,12 +61,6 @@ export function startExport(_e: Electron.IpcMainEvent, msg: Message) {
         return
     }
 
-    if (msg.channel === "USAGE") {
-        const usageFolder = getDataFolderPath("exports", "Usage")
-        exportJSONFile(msg.data.content, usageFolder, getTimePointString())
-        return
-    }
-
     if (msg.channel === "ALL_SHOWS") {
         exportAllShows(msg.data)
         return

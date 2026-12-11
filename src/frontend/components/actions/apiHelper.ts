@@ -925,16 +925,6 @@ export function toggleSttListening(data: API_toggle_specific = {}) {
     else sttTempDisabled.set(!get(sttTempDisabled))
 }
 
-export function toggleLogSongUsage(data: API_toggle_specific) {
-    if ((data.value as any) === "false") data.value = false // from Companion
-
-    const newValue = data.value !== undefined ? !!data.value : !get(special).logSongUsage
-    special.update((a) => {
-        a.logSongUsage = newValue
-        return a
-    })
-}
-
 // SPECIAL
 
 function normalize(str: string) {

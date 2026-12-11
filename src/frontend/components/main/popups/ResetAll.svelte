@@ -32,14 +32,13 @@
             DRIVE_API_KEY: {},
             CACHE: { media: {}, text: {} },
             HISTORY: { undo: [], redo: [] },
-            USAGE: { all: [] },
             // SAVE DATA
             closeWhenFinished: false,
             customTriggers: { reset: true }
         } as SaveData)
 
         // WIP reset error log / other config files
-        // all content in FreeShow/ folder, including Shows/Scripture files are not deleted
+        // all content in FreeShow/ folder, including saved content files are not deleted
         // media cache is not deleted
 
         clearAll()

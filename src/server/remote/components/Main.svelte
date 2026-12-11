@@ -13,7 +13,6 @@
     import { _set, active, activeProject, activeShow, activeTab, createShow, dictionary, isCleared, outShow, projects, projectsOpened, shows } from "../util/stores"
 
     // Phone mode components (always loaded - small footprint)
-    import Lyrics from "./pages/Lyrics.svelte"
     import Project from "./pages/Project.svelte"
     import Show from "./pages/Show.svelte"
     import ShowContent from "./pages/ShowContent.svelte"
@@ -23,7 +22,7 @@
     // Tablet mode component (lazy-loaded for performance)
     let TabletMode: any = null
 
-    $: tab = $activeTab
+    $: tab = ["shows", "project", "show", "slide"].includes($activeTab) ? $activeTab : "shows"
     $: if (tab) _set("activeTab", tab)
 
     let tabs: TabsObj = {}
@@ -32,14 +31,12 @@
         project: { name: translate("remote.project", $dictionary), icon: "project" },
         show: { name: translate("remote.show", $dictionary), icon: "show" },
         slide: { name: translate("remote.slide", $dictionary), icon: "display_settings" } // slide
-        // lyrics: { name: translate("remote.lyrics", $dictionary), icon: "lyrics" },
     }
     $: tabsDisabled = {
         shows: $shows.length,
         project: $projects.length || $activeProject,
         show: $activeShow || ($active?.type || "show") !== "show",
         slide: $outShow,
-        lyrics: $outShow
     }
 
     // keyboard shortcuts
@@ -145,8 +142,6 @@
                 {/if}
             {:else if tab === "slide"}
                 <Slide />
-            {:else if tab === "lyrics"}
-                <Lyrics />
             {/if}
         </div>
 

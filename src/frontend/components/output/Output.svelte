@@ -223,7 +223,7 @@
     $: slideFilter = getSlideFilter(slideData)
 
     // custom template
-    // currentSlide is so the background updates when scripture is removed (if template background on both) - not changed in preview
+    // currentSlide is so the background updates when the current slide is removed (if template background on both) - not changed in preview
     $: if (currentStyle && currentSlide !== undefined) {
         if (styleId && currentSlide) setTemplateItems()
         getStyleTemplateData()

@@ -176,7 +176,7 @@ export class SyncLedger {
         return { action: "upload" }
     }
 
-    // Merges one item-collection (e.g. scriptures) per-item. Used to avoid whole-object overwrites.
+    // Merges one item-collection (e.g. templates) per-item. Used to avoid whole-object overwrites.
     // cloudIsNewer resolves conflicts on items that exist on both sides (no per-item "modified" to
     // compare, so this is the same whole-file newest-wins check the non-collection settings use).
     mergeCollection(storeId: string, type: string, cloudObj: Record<string, any>, localObj: Record<string, any>, cloudIsNewer = false): Record<string, any> {

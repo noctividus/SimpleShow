@@ -33,7 +33,7 @@ export const storeFilesData = {
     SETTINGS: { fileName: "settings", portable: false, defaults: clone(defaultSettings) },
 
     // PORTABLE
-    SYNCED_SETTINGS: { fileName: "settings_synced", portable: true, defaults: withoutScriptureSettings(clone(defaultSyncedSettings)) as Omit<typeof defaultSyncedSettings, "scriptures" | "scriptureSettings"> },
+    SYNCED_SETTINGS: { fileName: "settings_synced", portable: true, defaults: withoutScriptureSettings(clone(defaultSyncedSettings)) },
     THEMES: { fileName: "themes", portable: true, defaults: {} as { [key: string]: Themes } },
     PROJECTS: { fileName: "projects", portable: true, defaults: { projects: {}, folders: {}, projectTemplates: {} } },
     STAGE: { fileName: "stage", portable: true, defaults: {} as StageLayouts },
@@ -46,7 +46,6 @@ export const storeFilesData = {
 
     CACHE: { fileName: "cache", portable: false, defaults: {} as any, minify: true },
     CACHE_SYNC: { fileName: "cache_sync", portable: false, defaults: {} as any, minify: true },
-    USAGE: { fileName: "usage", portable: false, defaults: {} as { all: any[] }, minify: true },
     ERROR_LOG: { fileName: "error_log", portable: false, defaults: {} as { renderer?: ErrorLog[]; main?: ErrorLog[]; request?: ErrorLog[] } },
 
     DRIVE_API_KEY: { fileName: "DRIVE_API_KEY", portable: false, defaults: {} as any },
@@ -213,7 +212,7 @@ export function getStore<T extends keyof typeof storeFilesData | "config">(id: T
     const storeId = id as keyof typeof storeFilesData
     if (!_store[storeId]) {
         console.warn(`Store with key "${id}" does not exist, returning defaults.`)
-        return storeFilesData[storeId].defaults
+        return storeFilesData[storeId]?.defaults ?? {}
     }
 
     try {
@@ -221,7 +220,7 @@ export function getStore<T extends keyof typeof storeFilesData | "config">(id: T
         return storeId === "SETTINGS" || storeId === "SYNCED_SETTINGS" ? withoutScriptureSettings(value) : value
     } catch (err) {
         console.error(`Could not get store data for ${id}:`, err)
-        return storeFilesData[storeId].defaults
+        return storeFilesData[storeId]?.defaults ?? {}
     }
 }
 

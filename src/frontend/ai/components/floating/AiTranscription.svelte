@@ -80,7 +80,6 @@
                     <span class="reference">
                         {suggestion.content}
 
-                        
                     </span>
 
                     {#if suggestion.confidence}
@@ -91,8 +90,6 @@
 
                     {#if suggestion.action === "presented"}
                         <MaterialButton icon="check" title="ai.auto_present" style="padding: 6px;" disabled />
-                    {:else if suggestion.action === "open_scripture"}
-                        <MaterialButton icon="scripture" title="main.open" style="padding: 6px;" on:click={() => suggestion.trigger?.()} />
                     {:else if suggestion.trigger}
                         <MaterialButton
                             icon="play"
@@ -105,14 +102,6 @@
                             }}
                         />
 
-                        <!-- open -->
-                        <MaterialButton
-                            icon="scripture"
-                            title="main.open"
-                            style="padding: 6px;"
-                            on:click={() => {
-                            }}
-                        />
                     {/if}
                     <MaterialButton icon="delete" title="actions.remove" style="padding: 6px;" on:click={() => removeSuggestion(suggestion.id)} />
                 </div>

@@ -139,7 +139,6 @@ export function stageItemToItem(item: StageItem) {
     if (!item) return newItem
 
     // type, align, auto, src, timer, clock, tracker, variable, etc.
-    if (item.chords) newItem.chords = typeof item.chords === "boolean" ? { enabled: item.chords, ...((item as any).chordsData || {}) } : item.chords
 
     return { ...item, ...newItem } as Item
 }

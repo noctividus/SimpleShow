@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { onDestroy } from "svelte"
     import Button from "../../../common/components/Button.svelte"
     import Center from "../../../common/components/Center.svelte"
     import Dropdown from "../../../common/components/Dropdown.svelte"
@@ -7,11 +6,9 @@
     import { translate } from "../../util/helpers"
     import { GetLayout } from "../../util/output"
     import { send } from "../../util/socket"
-    import { _set, active, activeShow, activeTab, dictionary, isCleared, outLayout, outShow, outSlide, textCache } from "../../util/stores"
+    import { _set, active, activeShow, dictionary, isCleared, outShow, outSlide, textCache } from "../../util/stores"
     import Clear from "../show/Clear.svelte"
     import Slides from "../show/Slides.svelte"
-    import AddGroups from "./AddGroups.svelte"
-    import GroupsEdit from "./GroupsEdit.svelte"
     import TextEdit from "./TextEdit.svelte"
 
     $: isLoading = !$activeShow || ($active?.id ? $activeShow.id !== $active.id : false)
@@ -26,19 +23,6 @@
     $: totalSlides = activeLayout ? activeLayout.length : 0
 
     let scrollElem: HTMLElement | undefined
-    let lyricsScroll: any
-    // auto scroll - optimize with requestAnimationFrame
-    let scrollRaf: number | null = null
-    $: {
-        if (lyricsScroll && slideNum !== null && $activeTab === "lyrics" && scrollRaf === null) {
-            scrollRaf = requestAnimationFrame(() => {
-                let offset = lyricsScroll.children[slideNum]?.offsetTop - lyricsScroll.offsetTop - 5
-                lyricsScroll.scrollTo(0, offset)
-                scrollRaf = null
-            }) as unknown as number
-        }
-    }
-
     // Memoize layouts to avoid recalculation
     $: layouts = Object.entries($activeShow?.layouts || {}).map(([id, a]: any) => ({ id, name: a.name }))
 
@@ -46,11 +30,6 @@
         let layoutId = e.detail?.id
         send("API:change_layout", { showId: $activeShow?.id, layoutId })
     }
-
-    // GROUPS EDIT
-
-    let groupsOpened: boolean = false
-    let addGroups: boolean = false
 
     // TEXT EDIT
 
@@ -78,17 +57,6 @@
         textValue = ""
     }
     function done() {
-        if (addGroups) {
-            addGroups = false
-            return
-        }
-
-        if (groupsOpened) {
-            groupsOpened = false
-            addGroups = false
-            return
-        }
-
         editOpened = false
         if ($textCache[$activeShow?.id || ""] === textValue) return
 
@@ -123,12 +91,6 @@
         send("ACTIVE_SHOW", $activeShow?.id || "")
     }
 
-    // Cleanup scroll animation frame
-    onDestroy(() => {
-        if (scrollRaf !== null) {
-            cancelAnimationFrame(scrollRaf)
-        }
-    })
 </script>
 
 <!-- GetLayout($activeShow, $activeShow?.settings?.activeLayout).length -->
@@ -137,29 +99,16 @@
 {:else if $activeShow?.layouts}
     <h2 class="header">{$activeShow.name || ""}</h2>
 
-    {#if (groupsOpened || editOpened) && !($activeShow.id === $outShow?.id)}
-        {#if groupsOpened}
-            {#if addGroups}
-                <AddGroups show={$activeShow} on:added={() => (addGroups = false)} />
-            {:else}
-                <GroupsEdit show={$activeShow} />
-            {/if}
-        {:else}
+    {#if editOpened && !($activeShow.id === $outShow?.id)}
+
             <TextEdit bind:value={textValue} />
-        {/if}
 
         <div class="buttons" style="position: relative; z-index: 2;">
             <div class="edit-actions">
-                {#if groupsOpened && !addGroups}
-                    <Button on:click={() => (addGroups = true)} style="width: 100%;" center dark>
-                        <Icon id="add" right />
-                        {translate("settings.add", $dictionary)}
-                    </Button>
-                {/if}
 
                 <Button on:click={done} style="width: 100%;" center dark class="done-button">
-                    <Icon id={addGroups ? "back" : "check"} right />
-                    {translate(`actions.${addGroups ? "back" : "done"}`, $dictionary)}
+                    <Icon id="check" right />
+                    {translate("actions.done", $dictionary)}
                 </Button>
             </div>
         </div>
@@ -196,10 +145,7 @@
                 {/if}
 
                 <div class="edit">
-                    <Button on:click={() => (groupsOpened = true)} style="width: 100%;" center dark>
-                        <Icon id="groups" right />
-                        {translate("tools.groups", $dictionary)}
-                    </Button>
+
                     <Button on:click={() => (editOpened = true)} style="width: 100%;" center dark>
                         <Icon id="edit" right />
                         {translate("titlebar.edit", $dictionary)}

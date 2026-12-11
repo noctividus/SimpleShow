@@ -10,8 +10,8 @@ import { translateText } from "../utils/language"
 import { setTempShows } from "./importHelpers"
 
 export function getQuickExample() {
-    const tip = translateText("create_show.quick_lyrics_example_tip")
-    const line = translateText("create_show.quick_lyrics_example_text")
+    const tip = translateText("create_show.quick_text_example_tip")
+    const line = translateText("create_show.quick_text_example_text")
     return `${tip}...\n\n${line} 1\n${line} 2\n\n${line} 3\n${line} 4`
 }
 
@@ -60,7 +60,7 @@ export function convertText({ name = "", origin = "", category = null, text, ret
                     color: null,
                     settings: {},
                     notes: "",
-                    items: [{ ...defaultItem, lines: chunk.map((line) => getLine(line, [])) }]
+                    items: [{ ...defaultItem, lines: chunk.map((line) => getLine(line)) }]
                 }
                 if (index > 0) children.push(id)
                 index++

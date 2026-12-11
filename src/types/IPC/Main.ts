@@ -11,7 +11,7 @@ import type { EncoderDetection } from "../../electron/streaming/encoderDetection
 import type { TimecodeMode } from "../../electron/timecode/timecode"
 import type { AIProviderId, AiSetupOptions, EngineStatus } from "../ai/Ai"
 import type { SttEngineOptions } from "../ai/AiSettings"
-import type { ErrorLog, FileFolder, LyricSearchResult, MainFilePaths, Media, MediaCodecInfo, OS, SpotifyState, Subtitle } from "../Main"
+import type { ErrorLog, FileFolder, MainFilePaths, Media, MediaCodecInfo, OS, SpotifyState, Subtitle } from "../Main"
 import type { Output } from "../Output"
 import type { Folders, Projects } from "../Projects"
 import type { Dictionary, Resolution, Themes } from "../Settings"
@@ -48,7 +48,6 @@ export enum Main {
     THEMES = "THEMES",
     DRIVE_API_KEY = "DRIVE_API_KEY",
     HISTORY = "HISTORY",
-    USAGE = "USAGE",
     CACHE = "CACHE",
     // WINDOW
     CLOSE = "CLOSE",
@@ -129,8 +128,6 @@ export enum Main {
     GET_HID_DEVICES = "GET_HID_DEVICES",
     RECEIVE_HID = "RECEIVE_HID",
     CLOSE_HID = "CLOSE_HID",
-    GET_LYRICS = "GET_LYRICS",
-    SEARCH_LYRICS = "SEARCH_LYRICS",
     RECORDER = "RECORDER",
     RESTORE = "RESTORE",
     SYSTEM_OPEN = "SYSTEM_OPEN",
@@ -242,8 +239,6 @@ export interface MainSendPayloads {
     [Main.GET_HID_DEVICES]: undefined
     [Main.RECEIVE_HID]: { path: string }
     [Main.CLOSE_HID]: { path: string }
-    [Main.GET_LYRICS]: { song: LyricSearchResult }
-    [Main.SEARCH_LYRICS]: { artist: string; title: string }
     [Main.RESTORE]?: { path: string }
     [Main.RECORDER]: { blob: ArrayBuffer; name: string; path?: string }
     [Main.SYSTEM_OPEN]: string
@@ -324,7 +319,6 @@ export interface MainReturnPayloads {
     [Main.THEMES]: { [key: string]: Themes }
     [Main.DRIVE_API_KEY]: any
     [Main.HISTORY]: { undo: History[]; redo: History[] }
-    [Main.USAGE]: any
     [Main.CACHE]: any
     // WINDOW
     [Main.CLOSE]: boolean | void
@@ -358,8 +352,6 @@ export interface MainReturnPayloads {
     [Main.GET_MIDI_OUTPUTS]: { name: string }[]
     [Main.GET_MIDI_INPUTS]: { name: string }[]
     [Main.GET_HID_DEVICES]: Promise<any[]>
-    [Main.GET_LYRICS]: Promise<{ lyrics: string; source: string; title: string; artist: string }>
-    [Main.SEARCH_LYRICS]: Promise<LyricSearchResult[]>
     [Main.GET_SIMILAR]: { path: string; name: string }[]
     [Main.RESTORE_CLOUD_BACKUP]: Promise<{ success: boolean; error?: string }>
     [Main.MEDIA_FOLDER_COPY]: Promise<boolean>

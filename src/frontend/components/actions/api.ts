@@ -8,7 +8,6 @@ import { markItemsAsPlayed } from "../../converters/project"
 import { convertText } from "../../converters/txt"
 import { sendMain } from "../../IPC/main"
 import { slideTimelineSpeedMultiplier } from "../../stores"
-import { transposeText } from "../../utils/chordTranspose"
 
 import { obsSetScene, obsStartLivestream, obsStartRecording, obsStopLivestream, obsStopRecording } from "../../utils/obsTalk"
 import { save } from "../../utils/save"
@@ -26,11 +25,11 @@ import { startTimerById, startTimerByName, stopTimers } from "../helpers/timerTi
 import { clearAll, clearBackground, clearDrawing, clearOverlay, clearOverlays, clearScene, clearSlide, clearTimers, restoreOutput } from "../output/clear"
 import { fadePause, skipNext, skipPrev, spotifyPause, spotifyPlay } from "../output/preview/SpotifyManager"
 import { formatText } from "../show/formatTextEditor"
-import { getPlainEditorText } from "../show/getTextEditor"
+
 import { pauseTimeline, setTimelineTime, startTimeline, stopTimeline } from "../timeline/TimelinePlayback"
 import { runActionByName, runActionId, toggleAction } from "./actions"
 import { getActions, getCategories, getOutput, getOutputGroupName, getOutputSlideText, getPlayingAudioData, getPlayingAudioDuration, getPlayingAudioTime, getPlayingPlaylist, getPlayingVideoDuration, getPlayingVideoState, getPlayingVideoTime, getPlaylists, getProject, getProjects, getShow, getShowLayout, getShows, getSlide, getVariable, getVariables } from "./apiGet"
-import { addGroup, addToProject, audioSeekTo, changeDrawZoom, changeShowLayout, changeVariable, createProject, deleteProject, disableSlide, editTimer, getClearedState, getMediaLoopState, getPDFThumbnails, getPlainText, getShowGroups, getTimersDetailed, gotoGroup, moveStageConnection, muteChannel, pauseAudio, pauseTimerById, pauseTimerByName, playAudio, playMedia, rearrangeGroups, removeProjectItem, renameProject, selectEffectById, selectOverlayById, selectOverlayByIndex, selectOverlayByName, selectProjectById, selectProjectByIndex, selectProjectByName, selectShowById, selectShowByName, selectSlideByIndex, selectSlideByName, setNextSlideTimer, setShowAPI, setTemplate, startPlaylistByName, startProjectItemByName, stopAudio, stopTimerById, stopTimerByName, timerSeekAdd, timerSeekTo, toggleAudioRecording, toggleIcecast, toggleLock, toggleLogSongUsage, toggleMediaLoop, toggleMediaMute, toggleOutputRecording, toggleSttListening, updateVolumeValues, videoSeekTo } from "./apiHelper"
+import { addGroup, addToProject, audioSeekTo, changeDrawZoom, changeShowLayout, changeVariable, createProject, deleteProject, disableSlide, editTimer, getClearedState, getMediaLoopState, getPDFThumbnails, getPlainText, getShowGroups, getTimersDetailed, gotoGroup, moveStageConnection, muteChannel, pauseAudio, pauseTimerById, pauseTimerByName, playAudio, playMedia, rearrangeGroups, removeProjectItem, renameProject, selectEffectById, selectOverlayById, selectOverlayByIndex, selectOverlayByName, selectProjectById, selectProjectByIndex, selectProjectByName, selectShowById, selectShowByName, selectSlideByIndex, selectSlideByName, setNextSlideTimer, setShowAPI, setTemplate, startPlaylistByName, startProjectItemByName, stopAudio, stopTimerById, stopTimerByName, timerSeekAdd, timerSeekTo, toggleAudioRecording, toggleIcecast, toggleLock, toggleMediaLoop, toggleMediaMute, toggleOutputRecording, toggleSttListening, updateVolumeValues, videoSeekTo } from "./apiHelper"
 import { oscToAPI } from "./apiOSC"
 import { emitData } from "./emitters"
 import { sendRestCommandSync } from "./rest"
@@ -174,8 +173,6 @@ export const API_ACTIONS = {
     set_template: (data: API_id) => setTemplate(data.id),
     set_next_slide_timer: (data: API_numval) => setNextSlideTimer(data.value),
     change_slide_timeline_speed: (data: API_numval) => slideTimelineSpeedMultiplier.set(data.value ?? 1),
-    transpose_show_up: (data: API_id) => formatText(transposeText(getPlainEditorText(data.id), 1), data.id),
-    transpose_show_down: (data: API_id) => formatText(transposeText(getPlainEditorText(data.id), -1), data.id),
 
     // PRESENTATION
     next_slide: (_data?: any, { source }: { source?: string } = {}) => OutputHelper.advanceOutputs("next", source), // BC
@@ -315,7 +312,6 @@ export const API_ACTIONS = {
 
     // OTHER
     close: () => save(true),
-    toggle_log_song_usage: (data: API_toggle_specific) => toggleLogSongUsage(data),
 
     // ACTION
     name_run_action: (data: API_strval) => runActionByName(data.value, "api"), // BC

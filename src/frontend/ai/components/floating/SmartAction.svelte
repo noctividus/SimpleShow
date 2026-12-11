@@ -3,7 +3,6 @@
     import Icon from "../../../components/helpers/Icon.svelte"
     import MaterialButton from "../../../components/inputs/MaterialButton.svelte"
     import { aiSmartAction } from "../../../stores"
-    import { translateText } from "../../../utils/language"
     import AiRing from "./AiRing.svelte"
     import ConfidenceMeter from "./ConfidenceMeter.svelte"
 
@@ -49,15 +48,9 @@
                         <span style="font-weight: bold;">
                             {smartAction.content}
 
-                            
                         </span>
-                    {:else if smartAction?.action === "open_scripture"}
-                        <Icon id="scripture" white />
-
-                        <p>{translateText("main.open")}:</p>
-                        <span style="font-weight: bold;">
-                            {smartAction.content}
-                        </span>
+                    {:else}
+                        <span>{smartAction.content}</span>
                     {/if}
 
                     {#if smartAction?.confidence}

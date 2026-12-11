@@ -1,15 +1,12 @@
 <script lang="ts">
-    import { EXPORT } from "../../../../types/Channels"
     import type { Line, Show, TrimmedShow } from "../../../../types/Show"
-    import { activePopup, activeShow, activeTagFilter, categories, globalTags, popupData, shows, showsCache, special, templates, usageLog } from "../../../stores"
+    import { activePopup, activeShow, activeTagFilter, categories, globalTags, popupData, shows, showsCache, special, templates } from "../../../stores"
     import { hasNewerUpdate } from "../../../utils/common"
-    import { send } from "../../../utils/request"
     import { keysToID, sortByName } from "../../helpers/array"
     import Icon from "../../helpers/Icon.svelte"
     import { updateCachedShows } from "../../helpers/show"
     import { _show } from "../../helpers/shows"
     import T from "../../helpers/T.svelte"
-    import InputRow from "../../input/InputRow.svelte"
     import Button from "../../inputs/Button.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
@@ -77,22 +74,6 @@
         if (key === "alwaysPlaceEmptySlideFirst") updateCachedShows($showsCache)
     }
 
-    // usage log
-
-    let exportingUsageLog = false
-    let usageLogExported = false
-    function exportUsageLog() {
-        exportingUsageLog = true
-        setTimeout(() => {
-            usageLogExported = true
-            exportingUsageLog = false
-        }, 1000)
-        send(EXPORT, ["USAGE"], { content: $usageLog })
-    }
-    function resetUsageLog() {
-        usageLog.set({ all: [] })
-        usageLogExported = false
-    }
 </script>
 
 {#if $activeTagFilter?.length && !optionsOpen}
@@ -109,15 +90,6 @@
             <!-- this broke things more than it helps, use the template option instead -->
             <!-- <MaterialToggleSwitch label="settings.always_place_empty_slide_first" checked={$special.alwaysPlaceEmptySlideFirst || false} defaultValue={false} on:change={(e) => updateSpecial(e.detail, "alwaysPlaceEmptySlideFirst")} /> -->
             <MaterialToggleSwitch label="settings.transparent_slides" style="margin-bottom: 5px;" checked={$special.transparentSlides} defaultValue={false} on:change={(e) => updateSpecial(e.detail, "transparentSlides")} />
-
-            <MaterialToggleSwitch label="settings.log_song_usage" checked={$special.logSongUsage || false} defaultValue={false} on:change={(e) => updateSpecial(e.detail, "logSongUsage")} />
-            {#if $special.logSongUsage && $usageLog.all?.length}
-                <InputRow>
-                    <MaterialButton disabled={exportingUsageLog} style="width: 100%;" icon={usageLogExported ? "reset" : "export"} on:click={() => (usageLogExported ? resetUsageLog() : exportUsageLog())}>
-                        <T id="actions.{usageLogExported ? 'reset' : 'export'}_usage_log" />
-                    </MaterialButton>
-                </InputRow>
-            {/if}
 
             <MaterialButton
                 variant="outlined"

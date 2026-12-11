@@ -184,7 +184,7 @@ export class EditboxHelper {
 
         lines.forEach((line, i) => {
             const align = (typeof line.align === "string" ? line.align : "").replaceAll(lineStyleBg, "").replaceAll(lineStyleRadius, "") + ";"
-            currentStyle += align + lineStyleBg + lineStyleRadius // + line.chords?.map((a) => a.key)
+            currentStyle += align + lineStyleBg + lineStyleRadius
             const style = align || lineStyleBg || lineStyleRadius || listStyle ? 'style="' + align + lineStyleBg + lineStyleRadius + listStyle + '"' : ""
 
             const normalWrap = useNormalWrap || align.includes("justify") || align.includes("left") || JSON.stringify(line).includes("nowrap")
@@ -213,7 +213,7 @@ export class EditboxHelper {
                 let value = a.value?.replaceAll("\n", "<br>") || "<br>"
                 // if (value === " ") value = "&nbsp;"
 
-                // this will "hide" any HTML tags if any in the actual text content (not chords or text editor)
+                // this will "hide" any HTML tags if any in the actual text content
                 html += `<span data-freeshow-text="true" class="${a.customType && !a.customType.includes("jw") ? "custom" : ""}" ${plain ? `data-text-index="${tIndex}"` : textStyle} data-customtype='${a.customType || ""}' data-sourcedynamickey='${a.sourceDynamicKey || ""}' data-chords='${JSON.stringify(textChords)}'>` + value + "</span>"
             })
             html += "</div>"

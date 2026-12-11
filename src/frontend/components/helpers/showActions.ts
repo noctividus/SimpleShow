@@ -891,7 +891,7 @@ const replaceTokens = (str: string, id: string, inputs: string[] = []) => {
 const dynamicIdsCache = new Map<string, Set<string>>()
 function getValidDynamicIds(mode = ""): Set<string> {
     if (!dynamicIdsCache.has(mode)) {
-        const customIds = ["slide_text", "active_project_name", "active_layers", "active_styles", "output_windows_active", "outputs_locked", "stage_output_layout", "log_song_usage"]
+        const customIds = ["slide_text", "active_project_name", "active_layers", "active_styles", "output_windows_active", "outputs_locked", "stage_output_layout"]
         const ids = [...getDynamicIds(false, mode as any), ...deprecatedDynamicValues, ...customIds]
         const set = new Set(ids.flatMap((id) => [id, id.replace("$", "variable_"), id.replace(/(?:[+-]\d+)$/, "")]))
         dynamicIdsCache.set(mode, set)
@@ -917,7 +917,6 @@ export function replaceDynamicValues(text: string, { showId, layoutId, slideInde
 
     const currentShow = showId ? _show(showId).get() || null : null
     if (type === "show" && !currentShow) return ""
-
 
     const validIds = getValidDynamicIds(mode || "")
     const matches = text.match(/\{([^}]+)\}/g) || []
@@ -1103,8 +1102,6 @@ export function replaceDynamicValues(text: string, { showId, layoutId, slideInde
             const stageOutputId = getAllStageOutputs()?.[0]?.stageOutput || ""
             const stageLayoutName = get(stageShows)[stageOutputId]?.name || ""
             return stageLayoutName
-        } else if (dynamicId === "log_song_usage") {
-            return get(special).logSongUsage ? "true" : "false"
         }
 
         if (!dynamicValues[dynamicId]) return ""
@@ -1344,7 +1341,7 @@ function isGroupSlidesDisabled(ref: any[], index: number) {
 export function getGroupText({ outSlide, show, ref, slideIndex }, groupOffset: number = 0) {
     if (!show) return ""
 
-    // fallback to current slide text if scripture
+    // Fall back to the current slide text
     if (outSlide?.id === "temp") return getSlideText({ outSlide, show, ref, slideIndex }, groupOffset)
 
     const outIndex = outSlide?.index ?? slideIndex

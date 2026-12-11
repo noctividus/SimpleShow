@@ -2,13 +2,13 @@
 export function withoutScriptureSettings<T>(value: T): T {
     if (!value || typeof value !== "object" || Array.isArray(value)) return value
     const data: any = { ...value }
-    for (const key of ["scriptures", "scriptureSettings", "scripturesCache"]) delete data[key]
+    for (const key of ["scriptures", "scriptureSettings", "scripturesCache", "USAGE", "usageLog", "logSongUsage", "storedChordsData"]) delete data[key]
     if (data.drawerTabsData && typeof data.drawerTabsData === "object") {
         data.drawerTabsData = { ...data.drawerTabsData }
         delete data.drawerTabsData.scripture
     }
     for (const key of ["activeDrawerTab", "activeTab", "view"]) {
-        if (data[key] === "scripture") data[key] = "shows"
+        if (["scripture", "lyrics"].includes(data[key])) data[key] = "shows"
     }
     if (data.styles && typeof data.styles === "object") {
         data.styles = Object.fromEntries(Object.entries(data.styles).map(([id, value]) => {
@@ -16,6 +16,17 @@ export function withoutScriptureSettings<T>(value: T): T {
             for (const key of ["templateScripture", "templateScripture_2", "templateScripture_3", "templateScripture_4"]) delete style[key]
             return [id, style]
         }))
+    }
+    if (data.slidesOptions?.mode === "lyrics") data.slidesOptions = { ...data.slidesOptions, mode: "grid" }
+    if (data.editMode === "chords") data.editMode = "default"
+    if (data.activePopup === "choose_chord") data.activePopup = ""
+    if (data.special && typeof data.special === "object") {
+        data.special = { ...data.special }
+        delete data.special.logSongUsage
+    }
+    if (data.ai && typeof data.ai === "object") {
+        data.ai = { ...data.ai }
+        for (const key of ["scripture", "lyrics"]) delete data.ai[key]
     }
     return data
 }

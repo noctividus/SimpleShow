@@ -104,7 +104,7 @@ export type SelectIds =
     | "camera"
     | "microphone"
     | "player"
-   
+
     | "timer"
     | "global_timer"
     | "variable"
@@ -112,7 +112,6 @@ export type SelectIds =
     | "scene_overlay"
     | "interaction"
     | "audio_stream"
-    | "chord"
     | "midi"
     | "theme"
     | "style"
@@ -155,7 +154,7 @@ export interface Clipboard {
 
 export interface SlidesOptions {
     columns: number
-    mode: "grid" | "simple" | "groups" | "grouped" | "list" | "lyrics" | "text"
+    mode: "grid" | "simple" | "groups" | "grouped" | "list" | "text"
 }
 export interface MediaOptions {
     columns: number
@@ -237,14 +236,6 @@ export interface MainFilePaths {
     pictures: string
     videos: string
     music: string
-}
-
-export type LyricSearchResult = {
-    source: "Genius" | "Hymnary" | "Letras" | "Ultimate Guitar"
-    key: string
-    artist: string
-    title: string
-    originalQuery?: string
 }
 
 export interface DriveData {
@@ -416,7 +407,6 @@ export type Popups =
     | "import_calendar"
     | "edit_event"
     | "edit_chart"
-    | "choose_chord"
     | "choose_screen"
     | "choose_media_input"
     | "choose_output_input"

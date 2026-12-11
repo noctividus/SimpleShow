@@ -7,7 +7,7 @@ import type { Resolution, Styles } from "../../../types/Settings"
 import type { Item, Layout, LayoutRef, Media, OutSlide, Show, Slide, SlideData, Template, TemplateSettings, Transition } from "../../../types/Show"
 import { AudioAnalyser } from "../../audio/audioAnalyser"
 import { requestMain, sendMain } from "../../IPC/main"
-import { actions, activeFocus, activeProject, activeRename, activeScenes, activeShow, activeTimers, allOutputs, capturedOutputs, categories, connections, currentOutputSettings, customMessageCredits, disabledServers, effects, focusMode, lockedOverlays, media, outLocked, outputDisplay, outputs, outputSlideCache, outputState, overlays, overlayTimers, playerVideos, playingVideos, projects, scenes, serverData, showsCache, special, stageShows, styles, syncedOutputs, templates, theme, themes, transitionData, usageLog } from "../../stores"
+import { actions, activeFocus, activeProject, activeRename, activeScenes, activeShow, activeTimers, allOutputs, capturedOutputs, categories, connections, currentOutputSettings, customMessageCredits, disabledServers, effects, focusMode, lockedOverlays, media, outLocked, outputDisplay, outputs, outputSlideCache, outputState, overlays, overlayTimers, playerVideos, playingVideos, projects, scenes, serverData, showsCache, stageShows, styles, syncedOutputs, templates, theme, themes, transitionData } from "../../stores"
 
 import { isMainWindow, isOutputWindow, newToast } from "../../utils/common"
 import { translateText } from "../../utils/language"
@@ -114,7 +114,7 @@ export function setOutput(type: string, data: any, toggle = false, outputId = ""
     const resolvedOutputId = outputId ? resolveOutputId(outputId) || outputId : ""
     const outs = resolvedOutputId ? [resolvedOutputId] : allOutputIds
 
-    // track usage (& set attributionString)
+    // Set attribution text
     if (type === "slide" && data?.id) {
         const showReference = _show(data.id).get("reference")
         const slide = _show(data.id).get("slides")?.[ref[data.index]?.id] || {}
@@ -155,9 +155,6 @@ export function setOutput(type: string, data: any, toggle = false, outputId = ""
             setTimeout(() => outputSlideCache.set({}), 50)
 
             const currentOutSlideId = get(outputs)[outs?.[0]]?.out?.slide?.id || ""
-
-            // log usage if show is not currently outputted
-            if (currentOutSlideId !== data?.id) appendShowUsage(data.id)
 
             const overrideCategoryAction = ref[data?.index]?.data?.actions?.slideActions?.find((action) => Object.values(action.customData || {}).find((a1) => Object.entries(a1).find(([key, value]) => key === "overrideCategoryAction" && value === true)))
 
@@ -355,41 +352,6 @@ export function startFolderTimer(folderPath: string, file: { type: string; path:
 
     // newSlideTimer played from Preview.svelte
     setOutput("transition", { duration: timer, folderPath })
-}
-
-// WIP smarter logging (based on time or based on percentage played)
-let justLogged = ""
-const MAX_USAGE_LOG_ENTRIES = 1500
-function appendShowUsage(showId: string) {
-    if (!get(special).logSongUsage) return
-
-    const show = get(showsCache)[showId]
-    if (!show) return
-
-    // only log once in a row
-    if (show.name === justLogged) return
-    justLogged = show.name || ""
-
-    usageLog.update((a) => {
-        const metadata = show.meta || {}
-        // remove empty values
-        Object.keys(metadata).forEach((key) => {
-            if (!metadata[key]) delete metadata[key]
-        })
-
-        if (!a.all) a.all = []
-        a.all.push({
-            name: show.name,
-            time: Date.now(),
-            metadata
-        })
-
-        if (a.all.length > MAX_USAGE_LOG_ENTRIES) {
-            a.all = a.all.slice(-MAX_USAGE_LOG_ENTRIES)
-        }
-
-        return a
-    })
 }
 
 // break slide time recording
@@ -1421,7 +1383,7 @@ export function mergeWithTemplate(slideItems: Item[], templateItems: Item[], add
         // remove exiting styling & add new if set in template
         // WIP some keys are probably missing here...
         // NOTE: textFit is already handled above in the auto/textFit logic block
-        const extraStyles = ["chords", "actions", "specialStyle", "scrolling", "bindings", "conditions", "clickReveal", "lineReveal", "fit", "filter", "flipped", "flippedY", "blend"]
+        const extraStyles = ["actions", "specialStyle", "scrolling", "bindings", "conditions", "clickReveal", "lineReveal", "fit", "filter", "flipped", "flippedY", "blend"]
         extraStyles.forEach((key) => {
             // output style template: keep slide item bindings unless the template item has any set
             if (isOutputStyle && key === "bindings" && !templateItem[key]?.length) return
@@ -1519,7 +1481,6 @@ export function mergeWithTemplate(slideItems: Item[], templateItems: Item[], add
     remainingTemplateItems = remainingTemplateItems.map((a) => ({ ...a, fromTemplate: true }))
     // add behind existing items (any textboxes previously on top not in use will not be replaced by any underneath)
     newSlideItems = [...remainingTemplateItems, ...newSlideItems, ...(sortedTemplateItems.text || [])]
-
 
     return newSlideItems // .reverse()
 }

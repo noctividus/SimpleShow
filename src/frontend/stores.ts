@@ -1,7 +1,6 @@
 // ----- FreeShow -----
 // Here are all the global app variables
 
-
 import type { ICommonTagsResult } from "music-metadata"
 import { type Writable, writable } from "svelte/store"
 import type { ContentProviderId } from "../electron/contentProviders/base/types"
@@ -199,7 +198,6 @@ export const selectAllAudio: Writable<boolean> = writable(false)
 export const openToolsTab: Writable<string> = writable("")
 export const refreshSlideThumbnails: Writable<boolean> = writable(false)
 export const contextData: Writable<any> = writable({})
-export const storedChordsData: Writable<any> = writable({})
 export const photoApiCredits: Writable<any> = writable({})
 export const errorHasOccurred: Writable<boolean> = writable(false)
 export const disableDragging: Writable<boolean> = writable(false)
@@ -226,7 +224,6 @@ export const sttTempDisabled: Writable<boolean> = writable(false)
 export const undoHistory: Writable<(History | HistoryNew)[]> = writable([])
 export const redoHistory: Writable<(History | HistoryNew)[]> = writable([])
 export const historyCacheCount: Writable<number> = writable(75)
-export const usageLog: Writable<any> = writable({ all: [] })
 
 // SHOW
 export const shows: Writable<TrimmedShows> = writable({}) // {default}

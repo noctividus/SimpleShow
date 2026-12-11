@@ -6,7 +6,7 @@ import { getMainWindow, isProd, mainWindow, maximizeMain, setGlobalMenu } from "
 import type { MainResponses } from "../../types/IPC/Main"
 import { Main } from "../../types/IPC/Main"
 import { ToMain } from "../../types/IPC/ToMain"
-import type { ErrorLog, LyricSearchResult, OS } from "../../types/Main"
+import type { ErrorLog, OS } from "../../types/Main"
 import { completeLLM, fetchProviderModels } from "../ai/llm/llmProviders"
 import { setAiKey } from "../ai/setup/aiKeys"
 import { aiHandleLocalSetup, LocalModelManager } from "../ai/setup/LocalModelManager"
@@ -39,7 +39,6 @@ import { addToMediaFolder, bundleMediaFiles, createFolder, getDataFolderPath, ge
 import { listGraphicsDevices } from "../utils/gpu"
 import { getMachineId } from "../utils/helpers"
 import { getHidDevices, hidAwaitInput, hidClose } from "../utils/hid"
-import { LyricSearch } from "../utils/LyricSearch"
 import { closeMidiInPorts, getMidiInputs, getMidiOutputs, receiveMidi, sendMidi } from "../utils/midi"
 import { deleteShows, deleteShowsNotIndexed, getAllShows, getEmptyShows, refreshAllShows } from "../utils/shows"
 import { correctSpelling } from "../utils/spellcheck"
@@ -72,7 +71,6 @@ export const mainResponses: MainResponses = {
     [Main.THEMES]: () => getStore("THEMES"),
     [Main.DRIVE_API_KEY]: () => getStore("DRIVE_API_KEY"),
     [Main.HISTORY]: () => getStore("HISTORY"),
-    [Main.USAGE]: () => getStore("USAGE"),
     [Main.CACHE]: () => getStore("CACHE"),
     // WINDOW
     [Main.CLOSE]: () => closeMain(),
@@ -165,9 +163,6 @@ export const mainResponses: MainResponses = {
     [Main.GET_HID_DEVICES]: () => getHidDevices(true),
     [Main.RECEIVE_HID]: (data) => hidAwaitInput(data),
     [Main.CLOSE_HID]: (data) => hidClose(data),
-    // LYRICS
-    [Main.GET_LYRICS]: (data) => getLyrics(data),
-    [Main.SEARCH_LYRICS]: (data) => searchLyrics(data),
     // FILES
     [Main.RESTORE]: (data) => restoreFiles(data),
     [Main.RECORDER]: (data) => saveRecording(data),
@@ -320,10 +315,6 @@ function getVersion() {
     }
 }
 
-
-
-
-
 function getOS() {
     return { platform: os.platform(), name: os.hostname(), arch: os.arch() } as OS
 }
@@ -353,16 +344,6 @@ function checkRamUsage() {
 export const openURL = (url: string) => {
     shell.openExternal(url)
     return
-}
-
-async function searchLyrics({ artist, title }: { artist: string; title: string }) {
-    const songs = await LyricSearch.search(artist, title)
-    return songs
-}
-
-async function getLyrics({ song }: { song: LyricSearchResult }) {
-    const lyrics = await LyricSearch.get(song)
-    return { lyrics, source: song.source, title: song.title, artist: song.artist }
 }
 
 // GET DEVICE MEDIA PERMISSION
@@ -468,7 +449,6 @@ export function createLog(err: Error) {
         stack: err.stack
     } as ErrorLog
 }
-
 
 // STORE MEDIA AS BASE64
 // function storeMedia(files: { id: string; path: string }[]) {

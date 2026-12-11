@@ -1,8 +1,8 @@
 <script lang="ts">
-    import type { Line, SlideData } from "../../../../types/Show"
+    import type { SlideData } from "../../../../types/Show"
     import { activePopup, activeProject, activeShow, audioRouting, calendars, effectsLibrary, projects, selected, showsCache } from "../../../stores"
     import { renameCalendar } from "../../drawer/calendar/calendars"
-    import { clone, removeDuplicates } from "../../helpers/array"
+    import { removeDuplicates } from "../../helpers/array"
     import { history } from "../../helpers/history"
     import { getLayoutRef } from "../../helpers/show"
     import { _show } from "../../helpers/shows"
@@ -37,8 +37,6 @@
             const currentShow = $activeShow?.id || ""
             const layout = $showsCache[currentShow].layouts[layoutId] || {}
             groupName = layout.name || ""
-        } else if ($selected.id === "chord") {
-            groupName = selectionData[0]?.chord?.key || ""
         } else if ($selected.id === "audio_channel") {
             const channelId = selectionData[0]?.id
             const channel = ($audioRouting?.channels || []).find((m) => m.id === channelId)
@@ -167,25 +165,6 @@
                     return a
                 })
             }
-        },
-        chord: () => {
-            let chord = $selected.data[0]
-            let lines: Line[] = _show().slides([chord.slideId]).items([chord.itemIndex]).get("lines")[0][0]
-
-            // create first
-            if (!chord.chord) return
-
-            let newLines = clone(lines)
-            let chords = newLines[chord.index].chords
-            if (!Array.isArray(chords)) chords = []
-            chords.forEach((a, i: number) => {
-                if (a.id === chord.chord.id) newLines[chord.index].chords![i].key = newName
-            })
-
-            _show()
-                .slides([chord.slideId])
-                .items([chord.itemIndex])
-                .set({ key: "lines", values: [newLines] })
         },
         audio_channel: () => {
             const channelId = $selected.data?.[0]?.id

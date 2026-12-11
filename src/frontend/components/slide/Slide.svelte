@@ -45,7 +45,6 @@
     export let disableThumbnails = false
     export let centerPreview = false
 
-
     $: viewMode = $slidesOptions.mode || "grid"
     $: background = layoutSlide.background ? show.media[layoutSlide.background] : slide?.settings?.backgroundImage ? { path: slide.settings.backgroundImage } : null
 
@@ -173,14 +172,13 @@
         colorStyle = ""
         style = ""
         // $fullColors &&
-        if (viewMode !== "lyrics" || noQuickEdit) colorStyle += `background-color: black;` // ${color}
-        if (!$fullColors && (viewMode !== "lyrics" || noQuickEdit)) {
+        colorStyle += `background-color: black;` // ${color}
+        if (!$fullColors) {
             const rgb = hexToRgb(color || "")
             const isBlack = rgb.r < 30 && rgb.g < 30 && rgb.b < 30
             if (!isBlack) colorStyle += `color: ${color};`
         }
-        if (viewMode === "lyrics" && !noQuickEdit) colorStyle += "background-color: transparent;"
-        if (viewMode !== "grid" && viewMode !== "simple" && viewMode !== "groups" && viewMode !== "grouped" && !noQuickEdit && viewMode !== "lyrics") style += `width: calc(${100 / columns}% - 6px)`
+        if (viewMode !== "grid" && viewMode !== "simple" && viewMode !== "groups" && viewMode !== "grouped" && !noQuickEdit) style += `width: calc(${100 / columns}% - 6px)`
     }
 
     function fadeColor(hexColor: string | null, alpha = 0.7) {
@@ -277,7 +275,7 @@
     {/if}
     <!-- icons -->
     {#if icons && !altKeyPressed && viewMode !== "simple" && !$focusMode}
-        <Icons {slide} {timer} {layoutSlide} {background} {backgroundCount} {duration} {columns} {index} style={viewMode === "lyrics" ? "padding-top: 23px;" : ""} />
+        <Icons style="" {slide} {timer} {layoutSlide} {background} {backgroundCount} {duration} {columns} {index} />
         <Actions {slide} {columns} {index} actions={layoutSlide.actions || {}} />
     {/if}
     <!-- content -->
@@ -294,25 +292,19 @@
         <div style="width: 100%;height: 100%;">
             <SelectElem style={colorStyle} id="slide" data={{ index, showId }} draggable={!$focusMode && !isLocked} shiftRange={layoutSlides.map((_, index) => ({ index, showId }))} onlyRightClickSelect={$focusMode} selectable={!isLocked} trigger={list ? "column" : "row"}>
                 <!-- TODO: tab select on enter -->
-                {#if viewMode === "lyrics" && !noQuickEdit}
-                    <!-- border-bottom: 1px dashed {color}; -->
-                    <div class="label" data-title={removeTagsAndContent(name || "")} style="color: {color};margin-bottom: 5px;">
-                        <span style="color: var(--text);opacity: 0.85;font-size: 0.9em;">{index + 1}</span>
-                        <span class="text">{@html name === null || name === "." ? "" : name || "—"}</span>
-                    </div>
-                {/if}
+
                 <Zoomed
-                    background={slide.items?.length && (viewMode !== "lyrics" || noQuickEdit) ? (transparentOutput || $special.transparentSlides ? "var(--primary);" : slide.settings?.color || currentStyle.background || "black") : (viewMode !== "lyrics" || noQuickEdit ? fadeColor(color) : "") || "transparent"}
-                    checkered={viewMode !== "lyrics" && slide.items?.length > 0 && (transparentOutput || $special.transparentSlides) && !bg}
+                    background={slide.items?.length ? (transparentOutput || $special.transparentSlides ? "var(--primary);" : slide.settings?.color || currentStyle.background || "black") : fadeColor(color) || "transparent"}
+                    checkered={slide.items?.length > 0 && (transparentOutput || $special.transparentSlides) && !bg}
                     let:ratio
                     {resolution}
-                    zoom={viewMode !== "lyrics" || noQuickEdit}
-                    aspectRatio={viewMode !== "lyrics" || noQuickEdit}
-                    disableStyle={viewMode === "lyrics" && !noQuickEdit}
-                    relative={viewMode === "lyrics" && !noQuickEdit}
+                    zoom={true}
+                    aspectRatio={true}
+                    disableStyle={false}
+                    relative={false}
                 >
                     <!-- backgrounds -->
-                    {#if !altKeyPressed && bg && (viewMode !== "lyrics" || noQuickEdit) && (background || layers.includes("background"))}
+                    {#if !altKeyPressed && bg && (background || layers.includes("background"))}
                         {#key $refreshSlideThumbnails}
                             <div class="background" style="zoom: {1 / ratio};{slideFilter}" class:ghost={!background}>
                                 <MediaLoader name={translateText("error.load")} ghost={!background} path={mediaPath} {thumbnailPath} cameraGroup={bg.cameraGroup || ""} type={bg.type !== "player" ? bg.type : null} {mediaStyle} bind:duration getDuration />
@@ -322,7 +314,7 @@
                     {/if}
 
                     <!-- effects -->
-                    {#if !altKeyPressed && layoutSlide.effects?.length && (viewMode !== "lyrics" || noQuickEdit)}
+                    {#if !altKeyPressed && layoutSlide.effects?.length}
                         {#each layoutSlide.effects as id}
                             {#if $effects[id]?.placeUnderSlide === true}
                                 <Effect effect={{ id, ...$effects[id] }} preview />
@@ -331,7 +323,7 @@
                     {/if}
 
                     <!-- "underlays" -->
-                    {#if !altKeyPressed && layoutSlide.overlays?.length && (viewMode !== "lyrics" || noQuickEdit)}
+                    {#if !altKeyPressed && layoutSlide.overlays?.length}
                         {#each layoutSlide.overlays as id}
                             {#if $overlays[id]?.placeUnderSlide === true}
                                 {#each $overlays[id]?.items || [] as item}
@@ -344,7 +336,7 @@
                     <!-- text content -->
                     {#if slide.items}
                         {#each itemsList as item, i}
-                            {#if item && shouldItemBeShown(item, (item.type || "text") === "text" ? [] : itemsList, { outputId, id: showId, slideIndex: index }, conditionsUpdater, true) && (viewMode !== "lyrics" || item.type === undefined || ["text", "events", "list"].includes(item.type))}
+                            {#if item && shouldItemBeShown(item, (item.type || "text") === "text" ? [] : itemsList, { outputId, id: showId, slideIndex: index }, conditionsUpdater, true)}
                                 <!-- && (!item.clickReveal || output?.clickRevealed) -->
                                 <!-- filter={layoutSlide.filterEnabled?.includes("foreground") ? layoutSlide.filter : ""} -->
                                 <!-- backdropFilter={layoutSlide.filterEnabled?.includes("foreground") ? layoutSlide["backdrop-filter"] : ""} -->
@@ -363,21 +355,21 @@
                                         id: layoutSlide.id,
                                         origin: show.origin
                                     }}
-                                    style={viewMode !== "lyrics" || noQuickEdit}
-                                    smallFontSize={viewMode === "lyrics" && !noQuickEdit}
+                                    style={true}
+                                    smallFontSize={false}
                                     clickRevealed={!!output?.clickRevealed}
                                     {centerPreview}
                                     preview
                                     outputStyle={styleTemplateActive ? currentStyle : null}
                                     styleTemplateUsed={styleTemplateActive}
-                                    chords={item.chords?.enabled}
+
                                 />
                             {/if}
                         {/each}
                     {/if}
 
                     <!-- effects -->
-                    {#if !altKeyPressed && layoutSlide.effects?.length && (viewMode !== "lyrics" || noQuickEdit)}
+                    {#if !altKeyPressed && layoutSlide.effects?.length}
                         {#each layoutSlide.effects as id}
                             {#if $effects[id] && !$effects[id]?.placeUnderSlide}
                                 <Effect effect={{ id, ...$effects[id] }} preview />
@@ -386,7 +378,7 @@
                     {/if}
 
                     <!-- overlays -->
-                    {#if !altKeyPressed && layoutSlide.overlays?.length && (viewMode !== "lyrics" || noQuickEdit)}
+                    {#if !altKeyPressed && layoutSlide.overlays?.length}
                         {#each layoutSlide.overlays as id}
                             {#if $overlays[id] && !$overlays[id]?.placeUnderSlide}
                                 {#each $overlays[id]?.items || [] as item}
@@ -415,7 +407,7 @@
                     {/if}
 
                     <div data-title={name || ""} style="height: 2px;background-color: {color};" />
-                {:else if viewMode !== "lyrics" || noQuickEdit}
+                {:else}
                     <!-- style="width: {resolution.width * zoom}px;" -->
                     <div class="label" data-title={removeTagsAndContent(name || "")} style={$fullColors ? `background-color: ${color};color: ${getContrast(color || "")};` : `border-bottom: 2px solid ${color || "var(--primary-darkest)"};`}>
                         {#if name === null && $fullColors && $activePage === "show"}

@@ -24,7 +24,7 @@
     export let showPlayOnHover = false
     export let showApplyOnHover = false
     export let checkered = false
-    export let mode: "grid" | "list" | "lyrics" = "grid"
+    export let mode: "grid" | "list" = "grid"
     export let resolution: Resolution = getResolution(null, { $outputs, $styles })
     $: resolution = getResolution(resolution, { $outputs, $styles })
     $: mainWidth = width || (mode === "grid" ? 100 / $mediaOptions.columns : 100)

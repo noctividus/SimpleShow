@@ -13,7 +13,7 @@
     export let icon: null | string = null
     export let color: null | string = null
     export let white = false
-    export let mode: "grid" | "list" | "lyrics" = "grid"
+    export let mode: "grid" | "list" = "grid"
 
     // RENAME!! (duplicate of NavigationButton.svelte)
 

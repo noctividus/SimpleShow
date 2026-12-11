@@ -45,7 +45,6 @@
             else if (!getLayoutRef().some((a) => a.type === "child")) disabled = true
         },
         view_list: () => ($slidesOptions.mode === "list" ? (enabled = true) : ""),
-        view_lyrics: () => ($slidesOptions.mode === "lyrics" ? (enabled = true) : ""),
 
         rename: () => {
             if ($selected.id === "show" || $selected.id === "show_drawer") {

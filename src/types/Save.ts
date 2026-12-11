@@ -111,7 +111,6 @@ export interface SaveData {
     // CACHES
     CACHE: { text: any }
     HISTORY: { undo: (History | HistoryNew)[]; redo: (History | HistoryNew)[] }
-    USAGE: any
     // SAVE INFO DATA
     closeWhenFinished: boolean
     customTriggers: SaveActions

@@ -91,7 +91,6 @@ export const DEFAULT_DICTIONARY = {
         shows: "Shows",
         show: "Show",
         slide: "Slide",
-        lyrics: "Lyrics",
         end: "End",
         no_output: "No output",
         no_content: "No content",

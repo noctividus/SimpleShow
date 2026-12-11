@@ -3,7 +3,6 @@ export interface AiSettings {
     stt?: SttSettings
     llm?: LlmSettings
 
-    scripture?: AiScriptureSettings
 }
 
 interface SttSettings {
@@ -33,9 +32,4 @@ export interface SttEngineOptions {
 interface LlmSettings {
     provider?: string
     model?: string
-}
-
-export type ConfidenceLevels = "ask" | "highest" | "high" | "medium"
-interface AiScriptureSettings {
-    confidence?: ConfidenceLevels
 }

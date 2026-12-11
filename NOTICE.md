@@ -40,4 +40,12 @@ Modified source: https://github.com/noctividus/SimpleShow
 - Preserved the freeshow userData path, all user content (including the Bibles folder), Canva, S3/Google Drive cloud sync, general AI, Interactions, Calendar, neutral slide groups and FreeShow attribution.
 - Deferred Scripture AI code/settings and the default Bible/scriptureSettings definitions to Window 5. No dependencies removed: json-bible is still used by the deferred AI code. Other languages are unchanged.
 
+## Window 5 changes
+
+- Removed Scripture AI detection, its tests/options, default Bibles and Scripture settings; preserved speech-to-text captions and generic LLM features.
+- Removed chord editing/transposition, context menus, stage rendering/controls and chord-sheet PDF export; removed lyrics view/search and remote Lyrics/AddGroups/GroupsEdit pages. Neutral slide groups and generic remote pages remain.
+- Removed song usage logging, its store/persistence/API and CCLI metadata controls; removed unused English labels and the chord-transposer/json-bible dependencies.
+- Preserve Show.ts and legacy metadata, references, origins, chords, groups and live timer fields. Ignore obsolete settings and reset removed views/edit modes; keep legacy content, custom text styling and category icons readable. FreeShow userData path and attribution remain unchanged.
+- Kept Canva, S3/Google Drive sync, AI, Firebase Interactions and Calendar. Other languages remain for a later window.
+
 LICENSE and existing source copyright headers are unchanged. Distribute corresponding source for each binary build under GPL-3.0; recipients must have access even while this fork is private.
