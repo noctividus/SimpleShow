@@ -11,7 +11,7 @@ import { sendMain } from "../IPC/main"
 import { asyncPool, createFolder, deleteFile, deleteFolderAsync, doesPathExistAsync, getDataFolderPath, getFileStatsAsync, getTimePointString, loadShows, moveFileAsync, readFileAsync, readFolderAsync, writeFileAsync } from "../utils/files"
 import { clone, getMachineId } from "../utils/helpers"
 import { getS3SyncManager } from "./S3SyncManager"
-import { SyncLedger, type Changes } from "./syncLedger"
+import { isLegacySyncEntry, SyncLedger, type Changes } from "./syncLedger"
 
 export type SyncProviderId = "s3"
 const getManager = {
@@ -74,6 +74,10 @@ export async function syncData(data: { id: SyncProviderId; churchId: string; tea
     const downloadedShowIds: string[] = []
     let guardCloudModifiedAt = 0
 
+    const legacyFiles: { name: string; filePath: string }[] = []
+    const legacySettings: Record<string, any> = {}
+    const legacyChanges: Record<string, Record<string, string[]>> = { created: {}, deleted: {} }
+
     const provider = (data.id === "s3" ? getManager.s3() : null)
     if (!provider) return { success: false, error: "Sync provider not available. Try connecting again." }
 
@@ -81,15 +85,15 @@ export async function syncData(data: { id: SyncProviderId; churchId: string; tea
 
     console.log("Syncing to cloud")
 
-    if (data.method === "upload") {
-        const uploadResult = await uploadLocalData()
-        return await finish(uploadResult.success, uploadResult.error)
-    }
-
     // clear any uncleared previous data
     if (!DEBUG_MODE && (await doesPathExistAsync(EXTRACT_LOCATION))) await deleteFolderAsync(EXTRACT_LOCATION)
 
-    const cloudDataPath = await provider.getData(data.churchId, data.teamId, EXTRACT_LOCATION)
+    let cloudDataPath: string | null
+    try {
+        cloudDataPath = await provider.getData(data.churchId, data.teamId, EXTRACT_LOCATION)
+    } catch {
+        return await finish(false, "Could not read existing cloud data. No data was uploaded.")
+    }
     if (!cloudDataPath) {
         if (readOnly) return await finish(false, "No cloud data found.")
         const uploadResult = await uploadLocalData()
@@ -110,6 +114,32 @@ export async function syncData(data: { id: SyncProviderId; churchId: string; tea
     } catch (err) {
         console.error("Could not decompress cloud sync zip:", cloudDataPath, err)
         return await finish(false, "Could not read the downloaded cloud data. Please try again.")
+    }
+
+    // Carry retired data through archive rewrites without syncing it to local stores or disk.
+    // Upload mode also reads the old archive first so it cannot erase another device's Bibles.
+    for (const file of extractedFiles) {
+        const name = file.name.replace(/\\/g, "/")
+        if (/^(Bibles|SCRIPTURES)\//i.test(name)) {
+            legacyFiles.push({ name: file.name, filePath: file.content as string })
+        } else if (name === "SYNCED_SETTINGS.json") {
+            const settings = safeParseJSON(await readFileAsync(file.content as string))
+            for (const key of ["scriptures", "scriptureSettings", "scripturesCache"]) {
+                if (settings && key in settings) legacySettings[key] = settings[key]
+            }
+        } else if (name === changes_name) {
+            const changes = safeParseJSON(await readFileAsync(file.content as string))
+            for (const kind of ["created", "deleted"]) {
+                for (const [key, value] of Object.entries(changes?.[kind] || {})) {
+                    if (isLegacySyncEntry(key)) legacyChanges[kind][key] = value as string[]
+                }
+            }
+        }
+    }
+
+    if (data.method === "upload") {
+        const uploadResult = await uploadLocalData()
+        return await finish(uploadResult.success, uploadResult.error)
     }
 
     console.log("Files:", extractedFiles.length)
@@ -178,6 +208,7 @@ export async function syncData(data: { id: SyncProviderId; churchId: string; tea
         const cloudPath = file.content
 
         const normalizedName = file.name.replace(/\\/g, "/")
+        if (/^(Bibles|SCRIPTURES)\//i.test(normalizedName)) return
         if (normalizedName.startsWith("SHOWS/") && normalizedName.endsWith(".show")) {
             showsFound = true
             try {
@@ -351,6 +382,7 @@ export async function syncData(data: { id: SyncProviderId; churchId: string; tea
             // so conflicts fall back to whichever whole settings file is newer (see #3772).
             const cloudFileIsNewer = isNewDevice || (await isCloudNewerThanFile(localStore.path, modifiedDates[file.name]))
             for (const type of new Set([...Object.keys(cloudFileData), ...Object.keys(localData)])) {
+                if (["scriptures", "scriptureSettings", "scripturesCache"].includes(type)) continue
                 const object = cloudFileData[type]
                 const isCollection = SYNCED_SETTINGS_COLLECTIONS.includes(type)
                 if (!isCollection) {
@@ -447,7 +479,7 @@ export async function syncData(data: { id: SyncProviderId; churchId: string; tea
     async function uploadLocalData(): Promise<{ success: boolean; error?: string }> {
         let success = false
         try {
-            const zipPath = await compressUserData()
+            const zipPath = await compressUserData(legacyFiles, legacySettings, legacyChanges)
             if (zipPath) success = await provider!.uploadData(data.teamId, zipPath)
         } catch (err) {
             console.error("Could not upload data to cloud:", err)
@@ -563,11 +595,22 @@ function getLocalOnlyKeys(cloudKeys: any, localKeys: any): string[] {
 
 // WRITE USER DATA
 
-async function compressUserData(): Promise<string | null> {
+async function compressUserData(legacyFiles: { name: string; filePath: string }[], legacySettings: Record<string, any>, legacyChanges: Record<string, Record<string, string[]>>): Promise<string | null> {
     const backupResult = await startBackup({ isCloudSync: true })
     if (!backupResult?.entries?.length) return null
 
     const files = backupResult.entries
+    const settingsFile = files.find((file) => file.name === "SYNCED_SETTINGS.json")
+    if (settingsFile) {
+        const settings = safeParseJSON(settingsFile.filePath ? await readFileAsync(settingsFile.filePath) : String(settingsFile.content || "{}")) || {}
+        for (const key of ["scriptures", "scriptureSettings", "scripturesCache"]) delete settings[key]
+        settingsFile.content = JSON.stringify({ ...settings, ...legacySettings })
+        delete settingsFile.filePath
+    }
+    files.push(...legacyFiles)
+    for (const kind of ["created", "deleted"] as const) {
+        Object.assign(CHANGES[kind], legacyChanges[kind])
+    }
 
     // changes.json
     files.push({ name: changes_name, content: JSON.stringify(getLatestChanges()) })
@@ -710,12 +753,14 @@ export function markAsNewSync() {
 function removeDeviceRecords() {
     const deviceId = getDeviceId()
 
-    Object.values(CHANGES.deleted || {}).forEach((deviceIds) => {
+    Object.entries(CHANGES.deleted || {}).forEach(([key, deviceIds]) => {
+        if (isLegacySyncEntry(key)) return
         const index = deviceIds.indexOf(deviceId)
         if (index !== -1) deviceIds.splice(index, 1)
     })
 
-    Object.values(CHANGES.created || {}).forEach((deviceIds) => {
+    Object.entries(CHANGES.created || {}).forEach(([key, deviceIds]) => {
+        if (isLegacySyncEntry(key)) return
         const index = deviceIds.indexOf(deviceId)
         if (index !== -1) deviceIds.splice(index, 1)
     })

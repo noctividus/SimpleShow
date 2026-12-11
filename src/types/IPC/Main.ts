@@ -5,7 +5,7 @@ import type { Stats } from "fs"
 import type { S3Config } from "../../electron/cloud/s3/S3Client"
 import type { S3PublicConfig } from "../../electron/cloud/S3SyncManager"
 import type { SyncProviderId } from "../../electron/cloud/syncManager"
-import type { ContentFile, ContentLibraryCategory, ContentProviderId, MediaLicense } from "../../electron/contentProviders/base/types"
+import type { ContentFile, ContentLibraryCategory, ContentProviderId } from "../../electron/contentProviders/base/types"
 import type { _store } from "../../electron/data/store"
 import type { EncoderDetection } from "../../electron/streaming/encoderDetection"
 import type { TimecodeMode } from "../../electron/timecode/timecode"
@@ -156,10 +156,8 @@ export enum Main {
     PROVIDER_DISCONNECT = "PROVIDER_DISCONNECT",
     PROVIDER_STARTUP_LOAD = "PROVIDER_STARTUP_LOAD",
     // Content Library
-    GET_CONTENT_PROVIDERS = "GET_CONTENT_PROVIDERS",
     GET_CONTENT_LIBRARY = "GET_CONTENT_LIBRARY",
     GET_PROVIDER_CONTENT = "GET_PROVIDER_CONTENT",
-    CHECK_MEDIA_LICENSE = "CHECK_MEDIA_LICENSE",
     // Timecode
     TIMECODE_START = "TIMECODE_START",
     TIMECODE_STOP = "TIMECODE_STOP",
@@ -218,8 +216,8 @@ export interface MainSendPayloads {
     [Main.MEDIA_CODEC]: { path: string }
     [Main.MEDIA_TRACKS]: { path: string }
     [Main.WEBSITE_CAPTURE]: { id: string; action: "start" | "stop" | "input" | "nav" | "zoom" | "thumbnail" | "sync"; url?: string; width?: number; height?: number; input?: any; nav?: "back" | "forward" | "reload" | "home"; zoom?: number }
-    [Main.MEDIA_DOWNLOAD]: { url: string; contentFile?: any }
-    [Main.MEDIA_IS_DOWNLOADED]: { url: string; contentFile?: any }
+    [Main.MEDIA_DOWNLOAD]: { url: string }
+    [Main.MEDIA_IS_DOWNLOADED]: { url: string }
     [Main.NOW_PLAYING]: { filePath: string; name: string; unknownLang: string[]; format: string; duration: number }
     // [Main.MEDIA_BASE64]: { id: string; path: string }[]
     [Main.READ_AUDIO_METADATA]: { filePath: string }
@@ -262,13 +260,12 @@ export interface MainSendPayloads {
     [Main.S3_SYNC_GET_CONFIG]: undefined
     [Main.S3_SYNC_SET_CONFIG]: S3Config | null
     // Provider-based routing
-    [Main.PROVIDER_LOAD_SERVICES]: { providerId: ContentProviderId; cloudOnly?: boolean; data?: any }
+    [Main.PROVIDER_LOAD_SERVICES]: { providerId: ContentProviderId; data?: any }
     [Main.PROVIDER_DISCONNECT]: { providerId: ContentProviderId; scope?: string }
-    [Main.PROVIDER_STARTUP_LOAD]: { providerId: ContentProviderId; scope?: string; data?: any; cloudOnly?: boolean }
+    [Main.PROVIDER_STARTUP_LOAD]: { providerId: ContentProviderId; scope?: string }
     // Content Library
     [Main.GET_CONTENT_LIBRARY]: { providerId: ContentProviderId }
     [Main.GET_PROVIDER_CONTENT]: { providerId: ContentProviderId; key: string }
-    [Main.CHECK_MEDIA_LICENSE]: { providerId: ContentProviderId; mediaId: string }
     // Timecode
     [Main.TIMECODE_START]: { type: "send" | "receive"; mode: TimecodeMode; framerate?: number; data?: any }
     [Main.TIMECODE_VALUE]: number
@@ -344,7 +341,7 @@ export interface MainReturnPayloads {
     [Main.READ_EXIF]: Promise<{ id: string; exif: ExifData | undefined }>
     [Main.MEDIA_CODEC]: Promise<MediaCodecInfo>
     [Main.MEDIA_TRACKS]: Promise<{ path: string; tracks: Subtitle[] }>
-    [Main.MEDIA_IS_DOWNLOADED]: Promise<{ path: string; buffer: Buffer | null; protectedUrl?: string | null; isDownloading?: boolean } | null>
+    [Main.MEDIA_IS_DOWNLOADED]: Promise<{ path: string; buffer: Buffer | null; isDownloading?: boolean } | null>
     // [Main.MEDIA_BASE64]: { id: string; content: string }[]
     [Main.READ_AUDIO_METADATA]: Promise<any>
     [Main.CAPTURE_SLIDE]: Promise<{ base64: string } | null>
@@ -371,10 +368,8 @@ export interface MainReturnPayloads {
     [Main.PROVIDER_CONNECTIONS]: { [key in ContentProviderId]?: boolean }
     [Main.PROVIDER_DISCONNECT]: { success: boolean }
     // Content Library
-    [Main.GET_CONTENT_PROVIDERS]: { providerId: ContentProviderId; displayName: string; hasContentLibrary: boolean }[]
     [Main.GET_CONTENT_LIBRARY]: Promise<ContentLibraryCategory[]>
     [Main.GET_PROVIDER_CONTENT]: Promise<ContentFile[]>
-    [Main.CHECK_MEDIA_LICENSE]: Promise<MediaLicense | null>
     // Timecode
     [Main.TIMECODE_VALUE]: number | void
     [Main.TIMECODE_AUDIO_DATA]: Buffer | void

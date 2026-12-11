@@ -8,7 +8,7 @@ import type { CanvaAuthData, CanvaScopes } from "./CanvaProvider"
 
 const CANVA_OAUTH_AUTHORIZE_URL = "https://www.canva.com/api/oauth/authorize"
 const CANVA_OAUTH_TOKEN_URL = "https://api.canva.com/rest/v1/oauth/token"
-export const OAUTH_PORT = 5520
+const OAUTH_PORT = 5520
 const AUTH_REDIRECT_URL = `http://127.0.0.1:${OAUTH_PORT}/auth/complete` // "https://freeshow.app/auth_redirect"
 
 export class CanvaConnect {
@@ -20,8 +20,8 @@ export class CanvaConnect {
 
     private static initializeOAuthHelper(data?: any): void {
         if (!this.oauthHelper) {
-            let clientId: string = data?.canvaClientId || "" // getKey("canva_id")
-            let clientSecret: string = data?.canvaClientSecret || "" // getKey("canva_secret")
+            let clientId: string = data?.canvaClientId || ""
+            let clientSecret: string = data?.canvaClientSecret || ""
 
             const secrets = getStoreValue({ file: "ACCESS", key: "secrets" }) || {}
             if (!clientId || !clientSecret) {

@@ -341,7 +341,6 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     // "duplicate" removed as it was people did not get that it only duplicated the reference in project, and not the entire show (keyboard / menu bar shortcuts can be used)
     project_show: ["GROUP_rename_only", "remove", "SEPARATOR", "mark_played", "private"],
     project_show_placeholder: ["remove"],
-    project_show_placeholder_template: ["GROUP_rename_only", "remove"],
     project_section: ["GROUP_recolor", "remove"],
     project_overlay: ["remove", "SEPARATOR", "mark_played"],
     project_effect: ["remove"],

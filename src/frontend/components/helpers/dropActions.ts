@@ -226,33 +226,11 @@ export const dropActions = {
             })
         } else if (drag.id === "camera" || drag.id === "screen" || drag.id === "ndi" || drag.id === "omt" || drag.id === "blackmagic") {
             data = data.map((a) => ({ id: a.id, name: a.name, type: a.type || drag.id, data: { groupId: a.cameraGroup } }))
-        } else
+        }
 
         h.newData = { key: "shows", data: [] }
-        const activeShowObj = get(activeShow)
-        const isReplacingPlaceholderArea = !drop.data?.id && activeShowObj?.type === "show_placeholder"
-        const isReplacing = (drop.data?.type === "show_placeholder" && drop.center) || isReplacingPlaceholderArea
-        if (isReplacing) {
-            const replaceIndex = drop.data?.index !== undefined ? drop.data.index : activeShowObj?.index
-            const indexes = drag.id === "show" ? getIndexes(data) : []
-            const itemsToInsert = drag.id === "show" ? indexes.map((i) => projectShows[i]).filter(Boolean) : data
-            h.newData.data = projectShows
-                .map((show, i) => (i === replaceIndex ? itemsToInsert : indexes.includes(i) ? null : show))
-                .flat()
-                .filter(Boolean)
-
-            const newShowId = itemsToInsert[0]?.id
-            const newShowType = itemsToInsert[0]?.type || "show"
-            if (newShowId && replaceIndex !== undefined) {
-                setTimeout(() => {
-                    activeShow.set({ id: newShowId, type: newShowType, index: replaceIndex })
-                    activeEdit.set({ type: "show", slide: 0, items: [], showId: newShowId })
-                })
-            }
-        } else {
-            if (drag.id === "show") h.newData.data = mover(projectShows, getIndexes(data), drop.index)
-            else h.newData.data = addToPos(projectShows, data, drop.index)
-        }
+        if (drag.id === "show") h.newData.data = mover(projectShows, getIndexes(data), drop.index)
+        else h.newData.data = addToPos(projectShows, data, drop.index)
 
         return h
     },

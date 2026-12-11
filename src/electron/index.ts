@@ -3,7 +3,7 @@
 
 import path from "path"
 import type { Rectangle } from "electron"
-import { BrowserWindow, Menu, app, ipcMain, powerSaveBlocker, protocol, screen } from "electron"
+import { BrowserWindow, Menu, app, ipcMain, powerSaveBlocker, screen } from "electron"
 // Keep existing FreeShow settings. CommonJS executes this before store imports below.
 // Keep this before any app-ready work or future single-instance lock.
 const LEGACY_USER_DATA_FOLDER = "freeshow"
@@ -17,7 +17,6 @@ import { receiveAudio } from "./audio/receiveAudio"
 import { receiveBM } from "./blackmagic/bmdTalk"
 import { cloudConnect } from "./cloud/cloud"
 import { startExport } from "./data/export"
-import { cleanupProtectedCache, registerProtectedProtocol } from "./data/protected"
 import { config, setupStores } from "./data/store"
 import { receiveMain, sendMain } from "./IPC/main"
 import { receiveNDI } from "./ndi/talk"
@@ -98,19 +97,6 @@ if (hardwareAccelerationDisabled) {
     console.info("Hardware Acceleration Disabled")
 }
 
-protocol.registerSchemesAsPrivileged([
-    {
-        scheme: "freeshow-protected",
-        privileges: {
-            standard: true,
-            secure: true,
-            supportFetchAPI: true,
-            corsEnabled: true,
-            stream: true
-        }
-    }
-])
-
 // start when ready
 if (RECORD_STARTUP_TIME) console.time("Full startup")
 app.on("ready", async () => {
@@ -155,8 +141,6 @@ async function startApp() {
 
     await setupStores()
 
-    registerProtectedProtocol()
-    cleanupProtectedCache().catch((err) => console.error("Protected cache cleanup failed:", err))
 
     // Start servers initialization early (asynchronously)
     Promise.resolve()

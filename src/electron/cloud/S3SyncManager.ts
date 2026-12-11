@@ -106,6 +106,7 @@ class S3SyncManager {
             return filePath
         } catch (err) {
             this.handleError(err, isCurrent ? "download" : "")
+            if (isCurrent) throw err
             return null
         }
     }

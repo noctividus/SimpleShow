@@ -49,4 +49,12 @@ Modified source: https://github.com/noctividus/SimpleShow
 - Removed residual CCLI search/indexing, unused provider song/service types, obsolete toolbar icons and the lyrics help shortcut. Legacy metadata still resolves in saved dynamic text; unknown store value requests safely return null.
 - Kept Canva, S3/Google Drive sync, AI, Firebase Interactions and Calendar. Other languages remain for a later window.
 
+## Window 6 changes
+
+- Kept Canva and its OAuth/content browser, simplified the provider base/registry, and removed unused provider discovery, licensing, playback pingbacks, protected media encryption/protocol and key helpers.
+- Removed project placeholder creation, editing and replacement UI; old placeholders remain disabled entries and section items remain supported. Show.ts is unchanged; obsolete protected media references resolve as unavailable.
+- Ignore legacy Scripture collections and Bible folders during cloud synchronization, preserving their cloud archive contents and ledger records without downloading, deleting or generating tombstones. Uploads also preserve retired cloud content and abort on failed cloud reads.
+- Replaced obsolete sync test fixtures with shows/styles and added legacy sync regressions. Removed an unreferenced English placeholder label and obsolete media/stage fields; no dependencies removed.
+- Preserved FreeShow userData paths, attribution, Canva, S3/Google Drive sync, general AI, Firebase Interactions, Calendar and neutral slide groups. Other languages remain for a later window.
+
 LICENSE and existing source copyright headers are unchanged. Distribute corresponding source for each binary build under GPL-3.0; recipients must have access even while this fork is private.

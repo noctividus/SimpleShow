@@ -245,18 +245,6 @@ export function history(obj: History, shouldUndo: null | boolean = null) {
         })
     }
 
-    // restore correct opened project item when undoing (currently directed at undoing a Placeholder replacement)
-    if (obj.id === "UPDATE" && obj.location?.page === "show" && (obj.newData?.key === "shows" || obj.oldData?.key === "shows")) {
-        const projectId = obj.oldData?.id || obj.newData?.id || get(activeProject)
-        if (projectId && get(activeProject) === projectId) {
-            const showIndex = get(activeShow)?.index
-            const item = get(projects)[projectId]?.shows?.[showIndex ?? -1]
-            if (showIndex !== undefined && showIndex !== null && item?.type === "show_placeholder") {
-                activeShow.set({ id: item.id, type: "show_placeholder", index: showIndex })
-            }
-        }
-    }
-
     // deselect selected
     // not when in edit mode, changing slide layouts/items (changing multiple selected slides OR changing slide transition), or when context menu is active
     if (obj.location?.page !== "edit" && obj.id !== "SHOW_LAYOUT" && obj.id !== "setItems" && !get(contextActive)) {

@@ -56,8 +56,8 @@
     // let files: File[] = []
 
     let specialTabs = ["online", "inputs"]
-    $: isProviderSection = contentProviders.some((p) => p.providerId === active)
-    $: notFolders = ["all", ...specialTabs, ...contentProviders.map((p) => p.providerId)]
+    $: isProviderSection = active === "canva" && !!$providerConnections.canva
+    $: notFolders = ["all", ...specialTabs, ...($providerConnections.canva ? ["canva"] : [])]
     $: isLocalFolder = !!(active && $mediaFolders[active])
     $: rootPath = isLocalFolder ? $mediaFolders[active!]?.path || "" : ""
 
@@ -112,23 +112,6 @@
 
         if (active === "inputs") inputsTab = id
         else if (active === "online") onlineTab = id
-    }
-
-    // Content providers with libraries, and are currently connected
-    let contentProviders: { providerId: ContentProviderId; displayName: string; hasContentLibrary: boolean }[] = []
-    $: if ($providerConnections) getProviders()
-    function getProviders() {
-        requestMain(Main.GET_CONTENT_PROVIDERS).then((allProviders) => {
-            if (!allProviders) return
-            contentProviders = allProviders.filter((p) => p.hasContentLibrary && $providerConnections[p.providerId])
-        })
-    }
-
-    $: if ($providerConnections) {
-        requestMain(Main.GET_CONTENT_PROVIDERS).then((allProviders) => {
-            if (!allProviders) return
-            contentProviders = allProviders.filter((p) => p.hasContentLibrary && $providerConnections[p.providerId])
-        })
     }
 
     $: activeProviderId = (isProviderSection && active ? active : null) as ContentProviderId | null

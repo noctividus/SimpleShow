@@ -128,39 +128,8 @@
         }
     }
 
-    // Pingback after 30 playing seconds on videos where tracking is required
-    let pingbackTime = 0
-    let pingbackInterval: NodeJS.Timeout | null = null
-    $: if (path && !$currentWindow) setupPingback()
-    function setupPingback() {
-        pingbackTime = 0
-        if (pingbackInterval) clearInterval(pingbackInterval)
-
-        pingbackInterval = setInterval(() => {
-            if (videoData.paused) return
-
-            pingbackTime++
-            if (pingbackTime < 30) return
-
-            if (pingbackInterval) clearInterval(pingbackInterval)
-            sendPingback()
-        }, 1000)
-    }
-    function sendPingback() {
-        const pingbackUrl = $media[path]?.pingbackUrl
-        if (!pingbackUrl) return
-
-        console.log(`[Provider] Sending pingback after 30s playback:`, { url: pingbackUrl, method: "GET", path: path })
-        fetch(pingbackUrl, { method: "GET", mode: "no-cors" })
-            .then(() => console.log(`[Provider] Pingback sent successfully to: ${pingbackUrl}`))
-            .catch((error) => {
-                console.error(`[Provider] Pingback failed:`, error)
-            })
-    }
-
     onDestroy(() => {
         unsubscribeSync?.()
-        if (pingbackInterval) clearInterval(pingbackInterval)
 
         const cleanupVideo = (el: HTMLVideoElement | null | undefined) => {
             if (!el) return

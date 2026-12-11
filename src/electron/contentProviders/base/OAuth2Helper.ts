@@ -22,7 +22,7 @@ interface OAuth2Config {
 /**
  * PKCE (Proof Key for Code Exchange) helper methods
  */
-export class PKCEHelper {
+class PKCEHelper {
     static generateCodeVerifier(): string {
         const buffer = Buffer.alloc(32)
         randomFillSync(buffer)

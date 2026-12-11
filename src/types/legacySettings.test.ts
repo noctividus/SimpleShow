@@ -53,3 +53,15 @@ describe("legacy chord, lyrics and usage settings", () => {
         expect(JSON.stringify(old)).toBe(before)
     })
 })
+
+describe("retired provider navigation", () => {
+    it("resets saved provider tabs while preserving Canva and folder navigation", () => {
+        const old = { activeDrawerTab: "churchApps", drawerTabsData: { media: { activeSubTab: "amazinglife", enabled: true } } }
+        expect(withoutScriptureSettings(old)).toEqual({ activeDrawerTab: "shows", drawerTabsData: { media: { activeSubTab: "all", enabled: true } } })
+        expect(old.drawerTabsData.media.activeSubTab).toBe("amazinglife")
+        for (const tab of ["canva", "my-media-folder"]) {
+            const settings = { drawerTabsData: { media: { activeSubTab: tab } } }
+            expect(withoutScriptureSettings(settings)).toEqual(settings)
+        }
+    })
+})

@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest"
 import { SyncLedger, type Changes } from "./syncLedger"
 
 const ID = "SYNCED_SETTINGS"
-const KEY = "scriptures/x"
-const INST = "SYNCED_SETTINGS_scriptures/x"
+const KEY = "styles/x"
+const INST = "SYNCED_SETTINGS_styles/x"
 
 function makeChanges(devices: string[], overrides: Partial<Changes> = {}): Changes {
     return { version: "0.1.1", devices, modified: {}, deleted: {}, created: {}, ...overrides }
@@ -182,12 +182,12 @@ describe("SyncLedger — per-item merge (#3335)", () => {
             // in real use the ledger records who created what: A created 'eng', B created 'zz'
             const changes = makeChanges(["A", "B"], {
                 created: {
-                    "SYNCED_SETTINGS_scriptures/eng": ["A"],
-                    "SYNCED_SETTINGS_scriptures/zz": ["B"]
+                    "SYNCED_SETTINGS_styles/eng": ["A"],
+                    "SYNCED_SETTINGS_styles/zz": ["B"]
                 }
             })
             const ledger = new SyncLedger({ changes, deviceId: "B" })
-            const merged = ledger.mergeCollection(ID, "scriptures", cloud, local)
+            const merged = ledger.mergeCollection(ID, "styles", cloud, local)
 
             expect(merged.eng).toBeDefined() // A's King James survives
             expect(merged.zz).toBeDefined() // B's new bible survives
@@ -196,13 +196,28 @@ describe("SyncLedger — per-item merge (#3335)", () => {
 
         it("NEW behavior still propagates a real deletion (doesn't blindly union)", () => {
             // 'eng' was actually deleted (marked in the ledger), B still has it locally
-            const changes = makeChanges(["A", "B"], { deleted: { "SYNCED_SETTINGS_scriptures/eng": ["A"] } })
+            const changes = makeChanges(["A", "B"], { deleted: { "SYNCED_SETTINGS_styles/eng": ["A"] } })
             const localWithEng = { rv: { name: "RV" }, eng: { name: "King James" } }
             const cloudWithoutEng = { rv: { name: "RV" } }
             const ledger = new SyncLedger({ changes, deviceId: "B" })
-            const merged = ledger.mergeCollection(ID, "scriptures", cloudWithoutEng, localWithEng)
+            const merged = ledger.mergeCollection(ID, "styles", cloudWithoutEng, localWithEng)
 
             expect(merged.eng).toBeUndefined() // deletion propagated, not resurrected
         })
+    })
+})
+
+describe("legacy scripture ledger entries", () => {
+    it("ignores existing records and never creates tombstones or uploads", () => {
+        const changes = makeChanges(["A", "B"], { deleted: { "SYNCED_SETTINGS_scriptures/old": ["B"] } })
+        const before = JSON.parse(JSON.stringify(changes))
+        const ledger = new SyncLedger({ changes, deviceId: "A" })
+        expect(ledger.resolveCloudEntry(ID, "scriptures/cloud", false).action).toBe("skip")
+        expect(ledger.resolveLocalEntry(ID, "scriptures/old").action).toBe("skip")
+        expect(ledger.mergeCollection(ID, "scriptures", { cloud: {} }, { old: {} })).toEqual({ old: {} })
+        ledger.markAsCreated(ID, "scriptures/new")
+        ledger.markAsDeleted("SCRIPTURES", "old.txt")
+        expect(changes).toEqual(before)
+        expect(ledger.localMergedIn).toBe(false)
     })
 })

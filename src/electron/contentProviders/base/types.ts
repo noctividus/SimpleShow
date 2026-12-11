@@ -10,12 +10,7 @@ export type ContentProviderId = "canva"
 export enum ContentProviderErrorType {
     AUTHENTICATION_FAILED = "AUTHENTICATION_FAILED",
     TOKEN_EXPIRED = "TOKEN_EXPIRED",
-    NETWORK_ERROR = "NETWORK_ERROR",
-    INVALID_SCOPE = "INVALID_SCOPE",
-    RATE_LIMITED = "RATE_LIMITED",
-    RESOURCE_NOT_FOUND = "RESOURCE_NOT_FOUND",
-    PERMISSION_DENIED = "PERMISSION_DENIED",
-    UNKNOWN_ERROR = "UNKNOWN_ERROR"
+    NETWORK_ERROR = "NETWORK_ERROR"
 }
 
 export class ContentProviderError extends Error {
@@ -31,16 +26,6 @@ export class ContentProviderError extends Error {
 }
 
 /**
- * Status information for content providers
- */
-export interface ContentProviderStatus {
-    connected: boolean
-    lastSync?: Date
-    error?: ContentProviderError
-    scope?: string
-}
-
-/**
  * Category tree structure for content library
  */
 export interface ContentLibraryCategory {
@@ -48,15 +33,6 @@ export interface ContentLibraryCategory {
     thumbnail?: string
     children?: ContentLibraryCategory[]
     key?: string
-}
-
-/**
- * Result of a provider license check. `null` from checkMediaLicense means
- * the item is not licensed or the check failed.
- */
-export interface MediaLicense {
-    pingbackUrl: string
-    expiresAt: number // unix ms; license is valid while Date.now() < expiresAt
 }
 
 /**
@@ -68,8 +44,6 @@ export interface ContentFile {
     fileSize: number
     type: "image" | "video"
     name?: string
-    decryptionKey?: string
-    mediaId?: string // Provider-specific media ID for tracking
-    pingbackUrl?: string // URL to ping after 30+ seconds of playback
+    mediaId?: string // Canva design ID
     providerId?: ContentProviderId // ID of the content provider this file came from
 }

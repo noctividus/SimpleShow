@@ -10,7 +10,7 @@ import { resetSyncManagerModule, setLocalFileModified, syncData } from "./syncMa
 const h = vi.hoisted(() => {
     const fs = require("fs")
     const path = require("path")
-    const scratchRoot = path.join(require("os").tmpdir(), "ss-w2")
+    const scratchRoot = path.join(require("os").tmpdir(), "ss-win")
     fs.mkdirSync(scratchRoot, { recursive: true })
     const tempRoot = fs.mkdtempSync(path.join(scratchRoot, "sync-"))
     const tempDir = path.join(tempRoot, "temp")
@@ -306,15 +306,10 @@ describe("syncManager tests", () => {
         }
         // clear local data directories to have a clean slate for each test
         const showsDir = getDataFolderPath("shows")
-        const scripturesDir = path.join(h.tempDir, "Bibles")
         if (fs.existsSync(showsDir)) {
             fs.rmSync(showsDir, { recursive: true, force: true })
         }
-        if (fs.existsSync(scripturesDir)) {
-            fs.rmSync(scripturesDir, { recursive: true, force: true })
-        }
         fs.mkdirSync(showsDir, { recursive: true })
-        fs.mkdirSync(scripturesDir, { recursive: true })
 
         // Reset mock provider zip
         mockProviderInstance.mockCloudZipPath = null
@@ -326,6 +321,49 @@ describe("syncManager tests", () => {
 
     afterAll(() => {
         fs.rmSync(h.tempRoot, { recursive: true, force: true })
+    })
+
+    it("does not overwrite cloud data when the archive cannot be read", async () => {
+        const upload = vi.spyOn(mockProviderInstance, "uploadData")
+        const download = vi.spyOn(mockProviderInstance, "getData").mockRejectedValueOnce(new Error("Read failed"))
+        try {
+            const result = await syncData({ id: "s3", churchId: "test-church", teamId: "test-team", method: "upload" })
+            expect(result.success).toBe(false)
+            expect(upload).not.toHaveBeenCalled()
+        } finally {
+            download.mockRestore()
+            upload.mockRestore()
+        }
+    })
+
+    it.each(["merge", "upload", "read_only", "replace"] as const)("ignores legacy scriptures without deleting local or cloud data (%s)", async (method) => {
+        resetSyncManagerModule()
+        h.currentMachineId = "test-device-id"
+        createStores()
+        const biblePath = path.join(h.tempDir, "Bibles", "local.txt")
+        fs.mkdirSync(path.dirname(biblePath), { recursive: true })
+        fs.writeFileSync(biblePath, "local legacy content")
+        const scriptures = { legacy: { name: "Old Bible" } }
+        const retiredCreated = { "SYNCED_SETTINGS_scriptures/legacy": ["other-device-id"] }
+        const retiredDeleted = { "SCRIPTURES_old.txt": ["other-device-id"] }
+        await createCloudState([
+            { name: "Bibles/cloud.txt", content: "cloud legacy content" },
+            { name: "SYNCED_SETTINGS.json", content: JSON.stringify({ scriptures, categories: {} }) }
+        ], { created: retiredCreated, deleted: retiredDeleted })
+        _store.SYNCED_SETTINGS!.store = { categories: { local: { name: "Local category" } } }
+        const result = await syncData({ id: "s3", churchId: "test-church", teamId: "test-team", method })
+        expect(result.success).toBe(true)
+        expect(_store.SYNCED_SETTINGS!.store).not.toHaveProperty("scriptures")
+        expect(fs.readFileSync(biblePath, "utf8")).toBe("local legacy content")
+        expect(fs.existsSync(path.join(h.tempDir, "Bibles", "cloud.txt"))).toBe(false)
+        const files = await decompressZipStream(mockProviderInstance.mockCloudZipPath!, false)
+        expect(files.find((file) => file.name === "Bibles/cloud.txt")?.content).toBe("cloud legacy content")
+        const settings = JSON.parse(files.find((file) => file.name === "SYNCED_SETTINGS.json")!.content as string)
+        expect(settings.scriptures).toEqual(scriptures)
+        const changes = JSON.parse(files.find((file) => file.name === "changes.json")!.content as string)
+        expect(Object.fromEntries(Object.entries(changes.created).filter(([key]) => key.includes("scriptures")))).toEqual(retiredCreated)
+        expect(Object.fromEntries(Object.entries(changes.deleted).filter(([key]) => key.startsWith("SCRIPTURES")))).toEqual(retiredDeleted)
+        if (method === "merge" || method === "upload") expect(settings.categories.local.name).toBe("Local category")
     })
 
     it("should upload local data to cloud (upload method)", async () => {
@@ -406,11 +444,11 @@ describe("syncManager tests", () => {
     })
 
     it("should merge local and cloud changes (merge method)", async () => {
-        // 1. Create a cloud state (with a project, a show, a bible)
+        // 1. Create a cloud state (with a project, a show, another show)
         const showsDir = getDataFolderPath("shows")
-        const scripturesDir = path.join(h.tempDir, "Bibles")
+        const extraShowsDir = getDataFolderPath("shows")
         await writeFileAsync(path.join(showsDir, "show-A.show"), JSON.stringify(["show-A-id", { name: "Show A", slides: [] }]))
-        await writeFileAsync(path.join(scripturesDir, "Bible-A.txt"), "Genesis 1:1")
+        await writeFileAsync(path.join(extraShowsDir, "extra-A.show"), JSON.stringify(["extra-A", { name: "Extra A", slides: [] }]))
         if (_store.PROJECTS) {
             _store.PROJECTS.store = {
                 projects: {
@@ -427,14 +465,14 @@ describe("syncManager tests", () => {
             method: "upload"
         })
 
-        // 2. Modify local state (create show-B, create proj-B, create Bible-B)
+        // 2. Modify local state (create show-B, create proj-B, create extra-B)
         // Also delete show-A, proj-A locally to see if it deletes in cloud or what
         await writeFileAsync(path.join(showsDir, "show-B.show"), JSON.stringify(["show-B-id", { name: "Show B", slides: [] }]))
-        await writeFileAsync(path.join(scripturesDir, "Bible-B.txt"), "Exodus 1:1")
+        await writeFileAsync(path.join(extraShowsDir, "extra-B.show"), JSON.stringify(["extra-B", { name: "Extra B", slides: [] }]))
 
-        // Remove show-A and Bible-A locally (simulating deletion)
+        // Remove show-A and extra-A locally (simulating deletion)
         fs.unlinkSync(path.join(showsDir, "show-A.show"))
-        fs.unlinkSync(path.join(scripturesDir, "Bible-A.txt"))
+        fs.unlinkSync(path.join(extraShowsDir, "extra-A.show"))
 
         if (_store.PROJECTS) {
             _store.PROJECTS.store = {
@@ -456,11 +494,11 @@ describe("syncManager tests", () => {
 
         expect((syncResult as any).success).toBe(true)
 
-        // Show B and Bible B should exist locally
+        // Show B and Extra B should exist locally
         expect(fs.existsSync(path.join(showsDir, "show-B.show"))).toBe(true)
-        expect(fs.existsSync(path.join(scripturesDir, "Bible-B.txt"))).toBe(true)
+        expect(fs.existsSync(path.join(extraShowsDir, "extra-B.show"))).toBe(true)
 
-        // Verify that Show B and Bible B are now locally present
+        // Verify that Show B and Extra B are now locally present
         const localShows = fs.readdirSync(showsDir)
         expect(localShows).toContain("show-B.show")
     })

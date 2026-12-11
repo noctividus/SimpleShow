@@ -1,213 +1,29 @@
 import { getContentProviderAccess } from "../data/contentProviders"
 import { CanvaProvider } from "./canva/CanvaProvider"
-import type { ContentProvider } from "./base/ContentProvider"
-import { ContentProviderFactory } from "./base/ContentProvider"
 import type { ContentProviderId } from "./base/types"
 
-/**
- * Registry for all content providers in the application.
- * Provides a unified interface for managing different content providers.
- */
 export class ContentProviderRegistry {
-    private static initialized = false
+    private static canva: CanvaProvider | null = null
 
-    /**
-     * Initialize all content providers
-     */
-    static initialize(): void {
-        if (this.initialized) return
-
-        // Register all available content providers
-        ContentProviderFactory.register("canva", CanvaProvider)
-
-        this.initialized = true
-        // console.log("Content provider registry initialized")
+    static getProvider(providerId: ContentProviderId): CanvaProvider | null {
+        if (providerId !== "canva") return null // Ignore obsolete provider IDs in saved data.
+        return this.canva ??= new CanvaProvider()
     }
 
-    /**
-     * Get a content provider by name
-     */
-    static getProvider<T extends ContentProvider = ContentProvider>(providerId: ContentProviderId): T | null {
-        this.ensureInitialized()
-        return ContentProviderFactory.getProvider<T>(providerId)
+    static getConnectedProviders(): { canva?: boolean } {
+        const provider = this.getProvider("canva")!
+        return { canva: provider.supportedScopes.some((scope) => !!getContentProviderAccess("canva", scope)) }
     }
 
-    /**
-     * Get all registered provider names
-     */
-    static getAvailableProviders(): ContentProviderId[] {
-        this.ensureInitialized()
-        return ContentProviderFactory.getRegisteredProviders()
-    }
-
-    /**
-     * The providers that already hold an access token, so the app knows what is connected before
-     * any sync has run this session.
-     */
-    static getConnectedProviders(): { [key in ContentProviderId]?: boolean } {
-        this.ensureInitialized()
-
-        const connections: { [key in ContentProviderId]?: boolean } = {}
-        this.getAvailableProviders().forEach((providerId) => {
-            const provider = this.getProvider(providerId)
-            const hasAccess = (provider?.supportedScopes || []).some((scope) => !!getContentProviderAccess(providerId, scope))
-            if (hasAccess) connections[providerId] = true
-        })
-
-        return connections
-    }
-
-    /**
-     * Connect to a content provider
-     */
-    static async connect(providerId: ContentProviderId, scope: string): Promise<boolean> {
-        this.ensureInitialized()
-
-        const provider = this.getProvider(providerId)
-        if (!provider) {
-            console.error(`Content provider '${providerId}' not found`)
-            return false
-        }
-
-        try {
-            const result = await provider.connect(scope as any)
-            return !!result
-        } catch (error) {
-            console.error(`Failed to connect to ${providerId}:`, error)
-            return false
-        }
-    }
-
-    /**
-     * Disconnect from a content provider
-     */
     static disconnect(providerId: ContentProviderId, scope?: string): void {
-        this.ensureInitialized()
-
-        const provider = this.getProvider(providerId)
-        if (!provider) {
-            console.error(`Content provider '${providerId}' not found`)
-            return
-        }
-
-        try {
-            provider.disconnect(scope as any)
-        } catch (error) {
-            console.error(`Failed to disconnect from ${providerId}:`, error)
-        }
+        this.getProvider(providerId)?.disconnect(scope as any)
     }
 
-    /**
-     * Load services from a content provider
-     */
-    static async loadServices(providerId: ContentProviderId, cloudOnly: boolean, data: any): Promise<void> {
-        this.ensureInitialized()
-
-        const provider = this.getProvider(providerId)
-        if (!provider) {
-            console.error(`Content provider '${providerId}' not found`)
-            return
-        }
-
-        if (cloudOnly) {
-            await this.connect(providerId, provider.supportedScopes[0])
-            return
-        }
-
-        try {
-            await provider.loadServices(data)
-        } catch (error) {
-            console.error(`Failed to load services from ${providerId}:`, error)
-            throw error
-        }
+    static async loadServices(providerId: ContentProviderId, data?: any): Promise<void> {
+        await this.getProvider(providerId)?.loadServices(data)
     }
 
-    /**
-     * Perform startup load for a content provider
-     */
-    static async startupLoad(providerId: ContentProviderId, scope: string, data?: any, cloudOnly?: boolean): Promise<void> {
-        this.ensureInitialized()
-
-        const provider = this.getProvider(providerId)
-        if (!provider) {
-            console.error(`Content provider '${providerId}' not found`)
-            return
-        }
-
-        if (!getContentProviderAccess(providerId, scope)) {
-            return
-        }
-
-        if (cloudOnly) {
-            await this.connect(providerId, provider.supportedScopes[0])
-            return
-        }
-
-        try {
-            await provider.startupLoad(scope as any, data)
-        } catch (error) {
-            console.error(`Failed to perform startup load for ${providerId}:`, error)
-        }
-    }
-
-    /**
-     * Export data to a content provider (if supported)
-     */
-    static async exportData(providerId: ContentProviderId, data: any): Promise<void> {
-        this.ensureInitialized()
-
-        const provider = this.getProvider(providerId)
-        if (!provider) {
-            console.error(`Content provider '${providerId}' not found`)
-            return
-        }
-
-        if (!provider.exportData) {
-            console.warn(`Content provider '${providerId}' does not support data export`)
-            return
-        }
-
-        try {
-            await provider.exportData(data)
-        } catch (error) {
-            console.error(`Failed to export data to ${providerId}:`, error)
-            throw error
-        }
-    }
-
-    /**
-     * Check if a provider supports a specific scope
-     */
-    static supportsScope(providerId: ContentProviderId, scope: string): boolean {
-        this.ensureInitialized()
-
-        const provider = this.getProvider(providerId)
-        if (!provider) {
-            return false
-        }
-
-        return provider.supportedScopes.includes(scope)
-    }
-
-    /**
-     * Get supported scopes for a provider
-     */
-    static getSupportedScopes(providerId: ContentProviderId): readonly string[] {
-        this.ensureInitialized()
-
-        const provider = this.getProvider(providerId)
-        if (!provider) {
-            return []
-        }
-
-        return provider.supportedScopes
-    }
-
-    private static ensureInitialized(): void {
-        if (!this.initialized) {
-            this.initialize()
-        }
+    static async startupLoad(providerId: ContentProviderId, scope: string): Promise<void> {
+        await this.getProvider(providerId)?.startupLoad(scope as any)
     }
 }
-
-ContentProviderRegistry.initialize()

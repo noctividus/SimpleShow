@@ -37,26 +37,6 @@
         loadLibrary()
     })
 
-    let prevProviderId = providerId
-    $: if (providerId !== prevProviderId) {
-        prevProviderId = providerId
-        const saved = $openedMediaFolders[providerId]
-        if (saved?.currentCategory) {
-            currentPath = saved.currentPath || []
-            currentCategory = saved.currentCategory
-            viewingContent = saved.viewingContent ?? !!saved.currentCategory.key
-            content = saved.content || []
-            if (!content.length && currentCategory?.key) loadContent(currentCategory.key)
-        } else {
-            currentPath = []
-            currentCategory = null
-            content = []
-            viewingContent = false
-        }
-        library = []
-        loadLibrary()
-    }
-
     function save() {
         openedMediaFolders.update((a) => {
             if (currentCategory) a[providerId] = { currentPath, currentCategory, viewingContent, content }

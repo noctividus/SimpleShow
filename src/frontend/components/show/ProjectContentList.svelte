@@ -79,7 +79,7 @@
     function getContextMenuId(type: ShowType | undefined) {
         if ((type || "show") === "show") return "show"
         if (type === "video" || type === "image") return "media"
-        if (type === "show_placeholder") return isTemplate ? "show_placeholder_template" : "show_placeholder"
+        if (type === "show_placeholder") return "show_placeholder"
         return type
     }
 
@@ -89,11 +89,6 @@
         history({ id: "UPDATE", newData: { key: "shows", index }, oldData: { id: projectId }, location: { page: "show", id: "section" + (isTemplate ? "_template" : "") } })
     }
 
-    function addShowPlaceholder() {
-        let activeShowIndex = $activeShow?.index !== undefined ? $activeShow?.index + 1 : null
-        let index: number = activeShowIndex ?? projectItemsList.length ?? 0
-        history({ id: "UPDATE", newData: { key: "shows", index }, oldData: { id: projectId }, location: { page: "show", id: "project_show_placeholder" } })
-    }
 
     $: activeProjectParent = $activeProject ? currentProject?.parent || "" : ""
     $: projectReadOnly = readOnly || profile[activeProjectParent] === "read" || tree.find((a) => a.id === activeProjectParent)?.readOnly
@@ -289,7 +284,7 @@
                             {:else if show.type === "DIVIDER"}
                                 <div style="border-top: 1px solid var(--primary-lighter);margin: 5px 0;"></div>
                             {:else}
-                                <SelectElem id="show" dropAbove={isFirst} triggerOnHover data={projectSelectData[index]} shiftRange={projectSelectData} {fileOver} borders={show.type === "show_placeholder" ? "all" : "edges"} trigger="column" draggable={!isLocked} selectable={!isLocked}>
+                                <SelectElem id="show" dropAbove={isFirst} triggerOnHover data={projectSelectData[index]} shiftRange={projectSelectData} {fileOver} borders="edges" trigger="column" draggable={!isLocked} selectable={!isLocked}>
                                     {#if show.type === "section"}
                                         <MaterialButton
                                             {isActive}
@@ -450,13 +445,6 @@
                 </div>
             </MaterialButton>
 
-            {#if isTemplate}
-                <MaterialButton variant="outlined" icon="slide" title="new.placeholder" on:click={addShowPlaceholder} white>
-                    <div class="label">
-                        <p><T id="new.placeholder" /></p>
-                    </div>
-                </MaterialButton>
-            {/if}
 
             
 

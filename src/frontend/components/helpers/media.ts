@@ -2,7 +2,6 @@
 // This is for media/file functions
 
 import { get } from "svelte/store"
-import type { ContentProviderId } from "../../../electron/contentProviders/base/types"
 import { Main } from "../../../types/IPC/Main"
 import type { FileFolder, MediaStyle, Subtitle } from "../../../types/Main"
 import type { Cropping, Styles } from "../../../types/Settings"
@@ -797,70 +796,18 @@ export function cropImageToBase64(imagePath: string, crop: Partial<Cropping> | u
 }
 
 export async function downloadOnlineMedia(url: string) {
+    if (url?.startsWith("freeshow-protected://")) return ""
     if (!url?.startsWith("http")) return url
 
-    const mediaData = get(media)[url]
-    const downloadedPath = await requestMain(Main.MEDIA_IS_DOWNLOADED, { url, contentFile: mediaData?.contentFile })
+    const downloadedPath = await requestMain(Main.MEDIA_IS_DOWNLOADED, { url })
 
     if (downloadedPath?.isDownloading) return url
 
-    const providerId = mediaData?.contentFile?.providerId
-    const mediaId = mediaData?.contentFile?.mediaId
-    const needsLicense = !!(providerId && mediaId)
-
-    if (downloadedPath?.protectedUrl) {
-        if (!needsLicense || isLicenseValid(mediaData) || !navigator.onLine) return downloadedPath.protectedUrl
-        const refreshed = await refreshMediaLicense(url, providerId, mediaId)
-        if (refreshed) return downloadedPath.protectedUrl
-        return url
-    }
     if (downloadedPath?.path) return downloadedPath.path
 
-    if (needsLicense && !isLicenseValid(mediaData) && navigator.onLine) await refreshMediaLicense(url, providerId, mediaId)
 
-    const updatedMediaData = get(media)[url]
-    sendMain(Main.MEDIA_DOWNLOAD, { url, contentFile: updatedMediaData?.contentFile })
+    sendMain(Main.MEDIA_DOWNLOAD, { url })
     return url
-}
-
-function isLicenseValid(mediaData: MediaStyle | undefined): boolean {
-    const exp = mediaData?.licenseExpiresAt
-    return typeof exp === "number" && exp > Date.now()
-}
-
-// share one IPC call instead of racing.
-const licenseRefreshInFlight = new Map<string, Promise<boolean>>()
-
-function refreshMediaLicense(url: string, providerId: ContentProviderId, mediaId: string): Promise<boolean> {
-    const existing = licenseRefreshInFlight.get(url)
-    if (existing) return existing
-
-    const promise = (async () => {
-        const license = await requestMain(Main.CHECK_MEDIA_LICENSE, { providerId, mediaId })
-        if (!license) {
-            if (get(media)[url]?.licenseExpiresAt !== undefined) {
-                media.update((m) => {
-                    if (m[url]) delete m[url].licenseExpiresAt
-                    return m
-                })
-            }
-            return false
-        }
-
-        media.update((m) => {
-            if (!m[url]) m[url] = {}
-            m[url].licenseExpiresAt = license.expiresAt
-            if (!m[url].contentFile) m[url].contentFile = {}
-            m[url].contentFile.pingbackUrl = license.pingbackUrl
-            return m
-        })
-        return true
-    })().finally(() => {
-        licenseRefreshInFlight.delete(url)
-    })
-
-    licenseRefreshInFlight.set(url, promise)
-    return promise
 }
 
 export async function getMediaFileFromClipboard(e: ClipboardEvent): Promise<string | null> {

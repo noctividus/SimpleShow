@@ -24,6 +24,11 @@ export type LedgerInit = {
     isNewDevice?: boolean
 }
 
+// Retired collections remain opaque in old ledgers: never create or acknowledge tombstones.
+export function isLegacySyncEntry(instanceId: string): boolean {
+    return /^(SYNCED_SETTINGS_scriptures(?:[/_.]|$)|SCRIPTURES(?:_|$)|Bibles(?:[/_]|$))/i.test(instanceId)
+}
+
 export class SyncLedger {
     changes: Changes
     cloudChanges: Changes | null
@@ -71,6 +76,7 @@ export class SyncLedger {
 
     markAsDeleted(storeId: string, key: string) {
         const instanceId = SyncLedger.instanceId(storeId, key)
+        if (isLegacySyncEntry(instanceId)) return
         this.unmarkAsCreated(storeId, key)
         this.markAs("deleted", instanceId)
         this.deletedNow.push(instanceId)
@@ -78,6 +84,7 @@ export class SyncLedger {
 
     markAsCreated(storeId: string, key: string) {
         const instanceId = SyncLedger.instanceId(storeId, key)
+        if (isLegacySyncEntry(instanceId)) return
         this.unmarkAsDeleted(storeId, key)
         this.markAs("created", instanceId)
     }
@@ -113,6 +120,7 @@ export class SyncLedger {
     // Resolves cloud entry status (create/skip/delete/download/upload) based on local existence.
     // Newest copy wins for items with "modified" fields; collections default to upload.
     resolveCloudEntry(storeId: string, key: string, localExists: boolean, cloudIsNewer = false): { action: EntryAction } {
+        if (isLegacySyncEntry(SyncLedger.instanceId(storeId, key))) return { action: "skip" }
         // exists only in cloud
         if (!localExists) {
             if (this.isNewDevice) return { action: "create" }
@@ -152,6 +160,7 @@ export class SyncLedger {
 
     // Item present only locally (not in cloud snapshot). Resolves actions based on deletion history.
     resolveLocalEntry(storeId: string, key: string): { action: EntryAction } {
+        if (isLegacySyncEntry(SyncLedger.instanceId(storeId, key))) return { action: "skip" }
         if (this.isNewDevice) {
             this.markAsCreated(storeId, key)
             this.localMergedIn = true

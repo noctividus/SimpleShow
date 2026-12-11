@@ -2,13 +2,18 @@
 export function withoutScriptureSettings<T>(value: T): T {
     if (!value || typeof value !== "object" || Array.isArray(value)) return value
     const data: any = { ...value }
+    const retiredProviders = ["planningcenter", "pco", "churchApps", "b1", "amazingLife", "amazinglife", "onStage", "onstage"]
     for (const key of ["scriptures", "scriptureSettings", "scripturesCache", "USAGE", "usageLog", "logSongUsage", "storedChordsData"]) delete data[key]
     if (data.drawerTabsData && typeof data.drawerTabsData === "object") {
         data.drawerTabsData = { ...data.drawerTabsData }
         delete data.drawerTabsData.scripture
+        const mediaTab = data.drawerTabsData.media
+        if (mediaTab && retiredProviders.includes(mediaTab.activeSubTab)) {
+            data.drawerTabsData.media = { ...mediaTab, activeSubTab: "all" }
+        }
     }
     for (const key of ["activeDrawerTab", "activeTab", "view"]) {
-        if (["scripture", "lyrics"].includes(data[key])) data[key] = "shows"
+        if (["scripture", "lyrics", ...retiredProviders].includes(data[key])) data[key] = "shows"
     }
     if (data.styles && typeof data.styles === "object") {
         data.styles = Object.fromEntries(Object.entries(data.styles).map(([id, value]) => {

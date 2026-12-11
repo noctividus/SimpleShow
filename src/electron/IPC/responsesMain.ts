@@ -16,7 +16,7 @@ import { getAudioMetadata } from "../audio/audio"
 import { openNowPlaying, setPlayingState, unsetPlayingAudio } from "../audio/nowPlaying"
 import { CaptureHelper } from "../capture/CaptureHelper"
 import { getS3PublicConfig, setS3Config } from "../cloud/S3SyncManager"
-import { canSync, getSyncTeams, hasTeamData, markAsNewSync, restoreCloudBackup, syncData } from "../cloud/syncManager"
+import { canSync, getSyncTeams, hasTeamData, restoreCloudBackup, syncData } from "../cloud/syncManager"
 import { ContentProviderRegistry } from "../contentProviders/ContentProviderRegistry"
 import { deleteBackup, getBackups, restoreFiles } from "../data/backup"
 import { getLocalIPs } from "../data/bonjour"
@@ -188,27 +188,15 @@ export const mainResponses: MainResponses = {
     [Main.S3_SYNC_SET_CONFIG]: (data) => setS3Config(data),
     // Provider-based routing
     [Main.PROVIDER_LOAD_SERVICES]: async (data) => {
-        if (data.cloudOnly) markAsNewSync()
-        await ContentProviderRegistry.loadServices(data.providerId, data.cloudOnly || false, data.data)
+        await ContentProviderRegistry.loadServices(data.providerId, data.data)
     },
     [Main.PROVIDER_CONNECTIONS]: () => ContentProviderRegistry.getConnectedProviders(),
     [Main.PROVIDER_DISCONNECT]: (data) => {
         ContentProviderRegistry.disconnect(data.providerId, data.scope)
         return { success: true }
     },
-    [Main.PROVIDER_STARTUP_LOAD]: (data) => ContentProviderRegistry.startupLoad(data.providerId, data.scope || "", data.data, data.cloudOnly),
+    [Main.PROVIDER_STARTUP_LOAD]: (data) => ContentProviderRegistry.startupLoad(data.providerId, data.scope || ""),
     // Content Library
-    [Main.GET_CONTENT_PROVIDERS]: () => {
-        const providers = ContentProviderRegistry.getAvailableProviders()
-        return providers.map((providerId) => {
-            const provider = ContentProviderRegistry.getProvider(providerId)
-            return {
-                providerId,
-                displayName: provider?.displayName || providerId,
-                hasContentLibrary: provider?.hasContentLibrary || false
-            }
-        })
-    },
     [Main.GET_CONTENT_LIBRARY]: async (data) => {
         const provider = ContentProviderRegistry.getProvider(data.providerId)
         if (!provider?.getContentLibrary) {
@@ -224,14 +212,6 @@ export const mainResponses: MainResponses = {
             return []
         }
         return await provider.getContent(data.key)
-    },
-    [Main.CHECK_MEDIA_LICENSE]: async (data) => {
-        const provider = ContentProviderRegistry.getProvider(data.providerId)
-        if (!provider?.checkMediaLicense) {
-            console.error(`Provider ${data.providerId} does not support checkMediaLicense`)
-            return null
-        }
-        return await provider.checkMediaLicense(data.mediaId)
     },
     // Timecode
     [Main.TIMECODE_START]: (data) => timecodeStart(data),

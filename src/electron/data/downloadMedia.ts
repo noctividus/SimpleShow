@@ -2,10 +2,8 @@ import fs from "fs"
 import path from "path"
 import { Readable } from "stream"
 import { ToMain } from "../../types/IPC/ToMain"
-import { ContentProviderFactory } from "../contentProviders/base/ContentProvider"
 import { sendToMain } from "../IPC/main"
-import { doesPathExist, getDataFolderPath, getMimeType } from "../utils/files"
-import { encryptFile, getProtectedPath, registerProtectedMediaFile } from "./protected"
+import { doesPathExist, getDataFolderPath } from "../utils/files"
 import { filePathHashCode } from "./thumbnails"
 
 // Shared streaming downloader
@@ -37,7 +35,7 @@ async function streamDownload(url: string, outputPath: string, onData?: (chunk: 
 }
 
 const downloading = new Set<string>()
-export async function downloadMedia({ url, contentFile }: { url: string; contentFile?: any }) {
+export async function downloadMedia({ url }: { url: string }) {
     if (!url?.startsWith("http") || url?.startsWith("blob:")) return
 
     if (downloading.has(url)) return
@@ -47,22 +45,7 @@ export async function downloadMedia({ url, contentFile }: { url: string; content
 
     console.info("Downloading online media: " + url)
 
-    const outputPath = getMediaThumbnailPath(url, contentFile)
-
-    // Check if provider-based encryption is needed
-    if (contentFile?.providerId) {
-        const provider = ContentProviderFactory.getProvider(contentFile.providerId)
-        if (provider?.shouldEncrypt?.(url, contentFile.pingbackUrl)) {
-            const encryptionKey = provider.getEncryptionKey?.()
-            if (!encryptionKey) {
-                console.error(`Provider ${contentFile.providerId} requires encryption but did not provide an encryption key`)
-                removeFromDownloading()
-                return
-            }
-            encryptFile(url, outputPath, encryptionKey).finally(removeFromDownloading)
-            return
-        }
-    }
+    const outputPath = getMediaThumbnailPath(url)
 
     try {
         let downloadedSize = 0
@@ -83,51 +66,21 @@ export async function downloadMedia({ url, contentFile }: { url: string; content
     }
 }
 
-export async function checkIfMediaDownloaded({ url, contentFile }: { url: string; contentFile?: any }) {
+export async function checkIfMediaDownloaded({ url }: { url: string }) {
     if (!url?.startsWith("http")) return null
     if (downloading.has(url)) return { path: url, buffer: null, isDownloading: true }
 
-    const outputPath = getMediaThumbnailPath(url, contentFile)
+    const outputPath = getMediaThumbnailPath(url)
     if (!doesPathExist(outputPath)) return null
-
-    if (contentFile?.providerId) {
-        const provider = ContentProviderFactory.getProvider(contentFile.providerId)
-        if (provider?.shouldEncrypt?.(url, contentFile.pingbackUrl)) {
-            try {
-                const protectedUrl = registerProtectedMediaFile({
-                    filePath: outputPath,
-                    providerId: contentFile.providerId,
-                    mimeType: getMimeTypeFromContentFile(contentFile, outputPath)
-                })
-                return protectedUrl ? { path: outputPath, buffer: null, protectedUrl } : null
-            } catch (err) {
-                console.error(`Failed to prepare protected media: ${url}`, err)
-                return null
-            }
-        }
-    }
 
     return { path: outputPath, buffer: null }
 }
 
-function getMediaThumbnailPath(url: string, contentFile?: any) {
-    // Check if provider-based encryption is needed
-    if (contentFile?.providerId) {
-        const provider = ContentProviderFactory.getProvider(contentFile.providerId)
-        if (provider?.shouldEncrypt?.(url, contentFile.pingbackUrl)) return getProtectedPath(url)
-    }
-
+function getMediaThumbnailPath(url: string) {
     const urlWithoutQuery = url.split("?")[0]
     const extension = path.extname(urlWithoutQuery)
     const fileName = `${filePathHashCode(url)}${extension}`
     const outputFolder = getDataFolderPath("onlineMedia")
 
     return path.join(outputFolder, fileName)
-}
-
-function getMimeTypeFromContentFile(contentFile: any, fallbackPath: string) {
-    if (typeof contentFile?.mimeType === "string") return contentFile.mimeType
-    if (contentFile?.type === "image") return "image/jpeg"
-    if (contentFile?.type === "video") return "video/mp4"
-    return getMimeType(fallbackPath) || "application/octet-stream"
 }
