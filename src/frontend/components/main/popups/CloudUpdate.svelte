@@ -9,7 +9,7 @@
 
     // change.name
     // change.action: "upload", "download", "upload_failed", "download_failed"
-    // change.type: "show", "config", "bible"
+    // change.type: "show", "config"
     // change.count: (changed "shows")
 </script>
 

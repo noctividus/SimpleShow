@@ -32,8 +32,8 @@
 
     $: chordCount = Slide ? getSlideChords(Slide).length : 0
 
-    // no need to add chords on scripture/events
-    $: chordsHidden = !!currentShow?.reference?.type
+    // Generated shows manage their own content. Legacy references use normal editing.
+    $: chordsHidden = ["calendar", "canva", "interaction"].includes(currentShow?.reference?.type || "")
     $: chordsDisabled = !Slide || isLocked || (chordCount < 1 && !getSlideText(Slide))
 
     $: if ($editMode === "chords" && (chordsHidden || chordsDisabled)) editMode.set("default")

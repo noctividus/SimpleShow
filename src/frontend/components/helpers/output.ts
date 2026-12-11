@@ -1607,7 +1607,6 @@ function removeTextValue(items: Item[]) {
     items.forEach((item) => {
         if (!item.lines) return
 
-        // && !text.value?.includes("{scripture")
         const hasDynamicValue = item.lines.some((line) => line.text?.some((text) => text.value?.includes("{")))
 
         item.lines = item.lines.map((line) => {

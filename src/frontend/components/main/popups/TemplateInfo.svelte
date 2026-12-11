@@ -11,8 +11,6 @@
     const showId = $activeShow?.id || ""
     const currentShow = $showsCache[showId]
 
-    const referenceType = currentShow?.reference?.type
-
     const outputStyleId = getFirstActiveOutput()?.style || ""
     const outputStyleTemplate = allOutputsHasStyleTemplate() ? $styles[outputStyleId]?.template || "" : ""
     const enableStylePreview = !!(outputStyleTemplate && $special.styleTemplatePreview !== false && $templates[outputStyleTemplate])
@@ -28,7 +26,7 @@
 
     const showTemplateId = currentShow?.settings?.template || ""
     const showTemplateIcon = !!(showTemplateId && $templates[showTemplateId])
-    let enableShowTemplate = showTemplateIcon && (!referenceType || referenceType === "scripture" || open)
+    let enableShowTemplate = showTemplateIcon
 
     function openStylePage() {
         activeStyle.set(outputStyleId)

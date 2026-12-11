@@ -266,7 +266,7 @@ export async function initializeRemote(id: string) {
     }
 
     // Send targeted initial state to this connection
-    // Use sendData so the proper OUT payload is constructed (handles scripture 'temp' etc.)
+    // Use sendData to construct the OUT payload.
     sendData(REMOTE, { id, channel: "OUT" })
     sendData(REMOTE, { id, channel: "OUT_DATA" })
 

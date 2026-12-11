@@ -24,7 +24,7 @@
     $: isLocked = currentShow?.locked || profile.global === "read" || profile[currentShow?.category || ""] === "read"
 
     $: currentShow = $showsCache[showId]
-    $: hasReference = !!currentShow?.reference
+    $: hasReference = ["calendar", "canva", "interaction"].includes(currentShow?.reference?.type || "")
     $: layouts = currentShow?.layouts
 
     $: isTemplate = !!$editingProjectTemplate
@@ -156,14 +156,13 @@
 
     // TEMPLATE
 
-    $: referenceType = currentShow?.reference?.type
     $: outputStyleId = getFirstActiveOutput($outputs)?.style || ""
     $: outputStyleTemplate = allOutputsHasStyleTemplate() ? $styles[outputStyleId]?.template || "" : ""
     $: enableStylePreview = !!(outputStyleTemplate && $special.styleTemplatePreview !== false && $templates[outputStyleTemplate])
 
     $: showTemplateId = currentShow?.settings?.template || ""
     $: showTemplateIcon = !!(showTemplateId && $templates[showTemplateId])
-    $: enableShowTemplate = showTemplateIcon && (!referenceType || referenceType === "scripture" || open)
+    $: enableShowTemplate = showTemplateIcon
 </script>
 
 <svelte:window on:mousedown={mousedown} />

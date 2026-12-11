@@ -250,8 +250,8 @@ export async function loadShows(s: string[], deleting = false) {
 let updateTimeout: NodeJS.Timeout | null = null
 let tempCache: { [key: string]: string } = {}
 export function saveTextCache(id: string, show: Show) {
-    // don't cache scripture/calendar shows text or archived categories
-    if (!show?.slides || show?.reference?.type || get(categories)[show.category || ""]?.isArchive) return
+    // Skip generated shows and archived categories; legacy references remain searchable.
+    if (!show?.slides || ["calendar", "canva", "interaction"].includes(show?.reference?.type || "") || get(categories)[show.category || ""]?.isArchive) return
 
     const txt = getTextCacheString(show)
     tempCache[id] = txt

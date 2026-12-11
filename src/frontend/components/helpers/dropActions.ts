@@ -638,7 +638,6 @@ function dropFileInDrawerNavigation(drag) {
 
     // WIP drop .show/.json into show categories???
     // WIP drop .template
-    // WIP drop bibles??
 }
 
 export function addDrawerFolder(file: any, type: "media" | "audio") {

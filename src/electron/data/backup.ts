@@ -25,7 +25,7 @@ export async function startBackup({ customTriggers, isCloudSync }: { customTrigg
         })
     )
 
-    // bibles are not backed up because they are located in the Bibles folder
+    // External content folders are not included in the backup.
     if (isCloudSync) {
         await syncStores("MEDIA") // sync media data
     } else {

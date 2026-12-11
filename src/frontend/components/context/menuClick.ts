@@ -56,7 +56,7 @@ interface ObjData {
 export function menuClick(id: string, enabled = true, menu: ContextMenuItem | null = null, contextElem: HTMLElement | null = null, actionItem: HTMLElement | null = null, sel: Selected | null = null) {
     if (!clickActions[id]) return console.error("MISSING CONTEXT: ", id)
 
-    if (sel?.id) sel.id = sel.id.split("___")[0] as SelectIds // different selection ID, same action (currently used to seperate scripture navigation buttons)
+    if (sel?.id) sel.id = sel.id.split("___")[0] as SelectIds // different selection ID, same action
 
     const obj = { sel, actionItem, enabled, contextElem, menu }
     console.info("MENU CLICK: " + id, obj)

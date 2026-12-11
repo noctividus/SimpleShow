@@ -5,7 +5,7 @@
     import Button from "../../../../common/components/Button.svelte"
 
     // "show" or "edit" mode
-    // activeTab will now track this mode instead of "shows"/"scripture"/etc
+    // activeTab tracks the selected mode.
 </script>
 
 <div class="top">

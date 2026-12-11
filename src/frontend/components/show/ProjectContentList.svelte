@@ -436,7 +436,7 @@
 
 {#if projectId && !$projectView && !$focusMode && !recentlyUsedList.length && !projectReadOnly}
     {#if addMenuOpen}
-        <!-- new show, new media, new PDF/PPT?, new scripture, new section -->
+        <!-- new show, new media, new PDF/PPT?, new section -->
         <div class="addMenu" transition:fade={{ duration: 80 }} role="none" on:click={() => (addMenuOpen = false)}>
             <!-- createShow -->
             <MaterialButton variant="outlined" icon="slide" title="tooltip.show" on:click={() => openSearch("shows")}>

@@ -40,7 +40,7 @@ export const receiver = {
         if (storedPwd && storedPwd.length) localStorage.password = storedPwd
         _set("isConnected", true)
 
-        // Request current output data which should include scripture state
+        // Request current output data.
         send("API:get_output")
     },
 
@@ -116,7 +116,6 @@ export const receiver = {
     CATEGORIES: (data: any) => {
         _.categories.set(data)
     },
-    // SCRIPTURE_CHAPTERS and SCRIPTURE_VERSES are handled by GET_SCRIPTURE's bibleUpdate handling
     SEARCH_SHOWS: (data: any) => {
         if (data && data.results !== undefined) {
             _set("showSearchResults", data)

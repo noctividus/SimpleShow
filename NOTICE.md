@@ -31,4 +31,13 @@ Modified source: https://github.com/noctividus/SimpleShow
 - Removed direct mdb-reader, protobufjs, better-sqlite3 and @types/better-sqlite3 dependencies. Retained Word extraction and chord-transposer; protobuf remains transitively required by Firebase.
 - Preserved FreeShow data paths, Show.ts fields, native show/project/template/overlay/stage formats and Bible import behavior (including the Bible-only portion of OpenSong). Legacy text-formatting settings are ignored.
 
+## Window 4 changes
+
+- Removed the Scripture drawer, Bible import/converters and Electron IPC, verse-of-the-day UI, Scripture reference UI, remote pages and stage items.
+- Removed Scripture stores and persistence keys, dynamic values, and Scripture style/template overrides. The start_scripture, scripture_next and scripture_previous API actions and their MIDI/OSC entries were intentionally removed.
+- Removed the unused server verse helper, Scripture slide-generation helper, default Scripture template category, stale UI code and unreferenced English labels. Existing saved categories, icons and text formatting remain readable.
+- Ignore legacy scriptures/scriptureSettings and drawerTabsData.scripture settings, reset obsolete navigation to Shows, and ignore saved Scripture style overrides. Old shows with Scripture references use normal editing, layout and search controls; Show.ts data fields remain unchanged.
+- Preserved the freeshow userData path, all user content (including the Bibles folder), Canva, S3/Google Drive cloud sync, general AI, Interactions, Calendar, neutral slide groups and FreeShow attribution.
+- Deferred Scripture AI code/settings and the default Bible/scriptureSettings definitions to Window 5. No dependencies removed: json-bible is still used by the deferred AI code. Other languages are unchanged.
+
 LICENSE and existing source copyright headers are unchanged. Distribute corresponding source for each binary build under GPL-3.0; recipients must have access even while this fork is private.
