@@ -23,7 +23,7 @@
         const defaultKeys = Object.keys(initializeMetadata({}))
         Object.entries(meta).forEach(([key, value]) => {
             if (!value && defaultKeys.includes(key) && $customMetadata.disabled?.includes(key)) return
-            if (key !== "CCLI") values[key] = value
+            if (key.toUpperCase() !== "CCLI") values[key] = value
         })
     }
 
@@ -74,7 +74,7 @@
 
 <section>
     <div class="context #metadata_tools" style="padding: 10px;">
-        {#each Object.entries(values).filter(([key]) => key !== "CCLI") as [key, value]}
+        {#each Object.entries(values) as [key, value]}
             {@const isDefault = !!$dictionary.meta?.[key]}
             {@const label = isDefault ? translateText(`meta.${key}`) : `<span style="text-transform: capitalize;">${key}</span>`}
             {@const shouldAutofill = (!value || (key === "number" && !currentShow?.quickAccess?.number)) && (autofillValues[key]?.() || (key === "number" && value))}
@@ -89,11 +89,6 @@
     </div>
 
     <Tip value="tips.display_metadata" style="margin: 0 10px;" bottom={10} />
-
-    <!-- <h5><T id="meta.tags" /></h5>
-    <div class="tags" style="display: flex;flex-direction: column;">
-        <Tags />
-    </div> -->
 </section>
 
 <style>

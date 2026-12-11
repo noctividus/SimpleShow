@@ -182,7 +182,7 @@ export function initializeMetadata({ number = "", title = "", artist = "", autho
 export function getCustomMetadata() {
     const defaultKeys = Object.keys(initializeMetadata({}))
 
-    const customKeys = get(customMetadata).custom?.filter(Boolean) || []
+    const customKeys = get(customMetadata).custom?.filter((key) => key && key.toUpperCase() !== "CCLI") || []
     const values: { [key: string]: string } = {}
 
     defaultKeys.forEach((key) => {

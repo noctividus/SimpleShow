@@ -32,12 +32,6 @@ export async function setShow(id: string, value: "delete" | Show): Promise<Show>
             if (!value.layouts) value.layouts = {}
             if (!value.media) value.media = {}
 
-            // set metadata (CCLI) in quickAccess
-            if (value.meta.CCLI && !value.quickAccess?.metadata?.CCLI) {
-                if (!value.quickAccess?.metadata) value.quickAccess.metadata = {}
-                value.quickAccess.metadata.CCLI = value.meta.CCLI
-            }
-
             value = await convertOldShowValues(value)
         }
     }

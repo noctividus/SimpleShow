@@ -122,7 +122,7 @@ function dynamicValueString(text: string) {
     text = text.replace("meta_", "").replace("time_", "")
     if (!text.length) return ""
 
-    if (text === "bpm" || text === "ccli") return text.toUpperCase()
+    if (text === "bpm") return text.toUpperCase()
 
     // return text.split("_").map((a) => `${a[0].toUpperCase()}${a.slice(1)}`).join(" ")
     return text[0].toUpperCase() + text.slice(1).replaceAll("_", " ")
