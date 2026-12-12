@@ -114,7 +114,7 @@
 
 <svelte:window on:mousedown={handleMousedown} on:keydown|capture={handleKeydown} />
 
-{#if !isLocked && (isStage ? $activeStage.id : $activeEdit.slide !== undefined || $activeEdit.type === "overlay" || $activeEdit.type === "template")}
+{#if !isLocked && (isStage ? $activeStage.id : $activeEdit.slide !== undefined || $activeEdit.type === "overlay")}
     {#if isOpen}
         <div class="addMenu" transition:fade={{ duration: 80 }} style="overflow: visible;">
             <div class="menu-content">

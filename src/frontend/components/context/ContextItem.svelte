@@ -2,7 +2,7 @@
     import { AudioPlayer } from "../../audio/audioPlayer"
     import { cameraManager } from "../../media/cameraManager"
     import { getLinkedItemStatus } from "../edit/scripts/itemHelpers"
-    import { actions, activeEdit, activePage, activeProject, activeRecording, activeShow, categories, colorbars, dictionary, disabledServers, drawerTabsData, effects, effectsLibrary, events, forceClock, globalTags, livePrepare, media, mediaFolders, os, outputs, overlayCategories, overlays, projects, redoHistory, scenes, selected, shows, showsCache, slideDeleteHighlight, slidesOptions, special, spellcheck, stageShows, styles, templateCategories, timers, topContextActive, undoHistory } from "../../stores"
+    import { actions, activeEdit, activePage, activeProject, activeRecording, activeShow, categories, colorbars, dictionary, disabledServers, drawerTabsData, effects, effectsLibrary, events, forceClock, globalTags, livePrepare, media, mediaFolders, os, outputs, overlayCategories, overlays, projects, redoHistory, scenes, selected, shows, showsCache, slideDeleteHighlight, slidesOptions, special, spellcheck, stageShows, styles, timers, topContextActive, undoHistory } from "../../stores"
     import { translateText } from "../../utils/language"
     import { closeContextMenu } from "../../utils/shortcuts"
     import { isOutputRecording } from "../drawer/live/recorder"
@@ -67,7 +67,6 @@
             const categoryStores = {
                 category_shows: () => $categories,
                 category_overlays: () => $overlayCategories,
-                category_templates: () => $templateCategories
             }
 
             const isArchive = !!categoryStores[$selected.id || ""]?.()[$selected.data[0]]?.isArchive

@@ -1,13 +1,11 @@
 <script lang="ts">
     import type { Metadata } from "../../../../types/Settings"
-    import { activeEdit, activePage, activePopup, categories, currentMetadataPopupData, popupData, styles, templates } from "../../../stores"
+    import { activePopup, categories, currentMetadataPopupData, popupData, styles } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { clone } from "../../helpers/array"
     import Icon from "../../helpers/Icon.svelte"
     import { metadataDisplayValues } from "../../helpers/show"
-    import InputRow from "../../input/InputRow.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
-    import MaterialPopupButton from "../../inputs/MaterialPopupButton.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
     import Tip from "../Tip.svelte"
 
@@ -31,9 +29,6 @@
     }
 
     $: display = currentValue.display || (type === "style" ? "default" : "never")
-    $: templateAll = currentValue.templateAll || "metadata"
-    $: template = currentValue.template || (display === "always" ? templateAll : "metadata")
-    $: templateFirst = currentValue.templateFirst || (display === "always" ? templateAll : template)
 
     // VALUES
 
@@ -55,12 +50,8 @@
             return
         }
 
-        if (key === "template" && value === "metadata") {
-            changeMetadata("templateFirst", value)
-        }
-        if (display === "always" && (key === "template" || key === "templateFirst") && value === templateAll) {
-            value = ""
-        }
+
+
 
         currentValue[key] = value
 
@@ -106,13 +97,6 @@
         }
     }
 
-    function editTemplate(id: string) {
-        // activeDrawerTab.set("templates")
-        activeEdit.set({ type: "template", id, items: [] })
-        activePage.set("edit")
-        activePopup.set(null)
-    }
-
     $: displayValues = type === "style" ? [{ id: "default", name: "example.default" }, ...metadataDisplayValues] : metadataDisplayValues
 
     let showMore = currentValue.ignoreEmpty ?? false
@@ -141,36 +125,10 @@
     <MaterialButton class="popup-options {showMore ? 'active' : ''}" icon="options" iconSize={1.3} title={showMore ? "actions.close" : "create_show.more_options"} on:click={() => (showMore = !showMore)} white />
 
     <div style="margin-top: 20px;">
-        {#if display === "always"}
-            <InputRow>
-                <MaterialPopupButton label="meta.meta_template" value={templateAll} defaultValue="metadata" name={$templates[templateAll]?.name} popupId="select_template" icon="templates" data={{ revert: "metadata_display" }} on:change={(e) => changeMetadata("templateAll", e.detail)} />
-                {#if templateAll && $templates[templateAll]}
-                    <MaterialButton title="titlebar.edit" icon="edit" on:click={() => editTemplate(templateAll)} />
-                {/if}
-            </InputRow>
-        {/if}
-
-        {#if display === "first_last" || display === "always"}
-            <InputRow>
-                <MaterialPopupButton label="meta.meta_template (show_at.first)" value={templateFirst} defaultValue={display === "always" ? templateAll : template} name={$templates[templateFirst]?.name} popupId="select_template" icon="templates" data={{ revert: "metadata_display" }} on:change={(e) => changeMetadata("templateFirst", e.detail)} />
-                {#if templateFirst && $templates[templateFirst]}
-                    <MaterialButton title="titlebar.edit" icon="edit" on:click={() => editTemplate(templateFirst)} />
-                {/if}
-            </InputRow>
-        {/if}
-
-        <InputRow>
-            <MaterialPopupButton label="meta.meta_template{display === 'first_last' || display === 'always' ? ' (show_at.last)' : ''}" value={template} defaultValue={display === "always" ? templateAll : "metadata"} name={$templates[template]?.name} popupId="select_template" icon="templates" data={{ revert: "metadata_display" }} on:change={(e) => changeMetadata("template", e.detail)} />
-            {#if template && $templates[template]}
-                <MaterialButton title="titlebar.edit" icon="edit" on:click={() => editTemplate(template)} />
-            {/if}
-        </InputRow>
-
         {#if showMore}
             <MaterialToggleSwitch label="meta.ignore_empty" checked={currentValue.ignoreEmpty} defaultValue={false} on:change={(e) => changeMetadata("ignoreEmpty", e.detail)} />
         {/if}
 
-        <Tip value="tips.metadata_customize" top={20} />
     </div>
 {/if}
 

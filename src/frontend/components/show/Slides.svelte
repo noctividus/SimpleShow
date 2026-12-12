@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte"
-    import { activeEdit, activeFocus, activePage, cachedShowsData, categories, focusMode, groups, notFound, outLocked, outputs, outputSlideCache, showsCache, slidesOptions, special, templates } from "../../stores"
+    import { activeEdit, activeFocus, activePage, cachedShowsData, focusMode, groups, notFound, outLocked, outputs, outputSlideCache, showsCache, slidesOptions, special } from "../../stores"
     import { hasNewerUpdate } from "../../utils/common"
     import { getAccess } from "../../utils/profile"
     import { customActionActivation } from "../actions/actions"
@@ -168,40 +168,6 @@
     }
 
     $: gridMode = mode === "grid" || mode === "simple" || mode === "groups" || mode === "grouped"
-
-    // apply any group templates whenever a new slide group is added/updated
-    let previousTemplateSignature = ""
-    $: if (showId && loaded) {
-        const templateSignature = layoutSlides
-            .map((layoutSlide) => {
-                const slide = currentShow?.slides?.[layoutSlide.id]
-                const slideTemplate = slide?.settings?.template
-                const groupTemplate = slide?.globalGroup && $groups[slide.globalGroup]?.template
-                return slideTemplate || groupTemplate || ""
-            })
-            .join("|")
-
-        if (templateSignature && templateSignature !== previousTemplateSignature) setTimeout(updateTemplate, 100)
-        previousTemplateSignature = templateSignature
-    }
-
-    // update show by its template
-    $: if (showId && loaded) setTimeout(updateTemplate, 100)
-    function updateTemplate() {
-        if (!loaded) return
-
-        let currentTemplate = currentShow?.settings?.template || ""
-        let createItems = false
-
-        // override with category template if any
-        const categoryTemplate = $categories[currentShow?.category || ""]?.template || ""
-        if (categoryTemplate && $templates[categoryTemplate]) {
-            currentTemplate = categoryTemplate
-            createItems = true
-        }
-
-        history({ id: "TEMPLATE", save: false, newData: { id: currentTemplate, data: { createItems } }, location: { page: "show" } })
-    }
 
     $: if (showId && $special.capitalize_words) capitalizeWords()
     function capitalizeWords() {

@@ -16,7 +16,7 @@ import type { History, HistoryNew } from "../types/History"
 import type { ActiveEdit, Clipboard, Interaction, Media, MediaOptions, NumberObject, OS, Popups, Profiles, Selected, SlidesOptions, Variable } from "../types/Main"
 import type { Folders, Projects, ShowRef } from "../types/Projects"
 import type { Dictionary, Styles, Themes } from "../types/Settings"
-import type { Action, CustomFont, Emitter, ID, Overlays, Scene, ShowGroups, ShowList, Shows, ShowType, SlideTimer, Tag, Templates, Transition, TrimmedShows } from "../types/Show"
+import type { Action, CustomFont, Emitter, ID, Overlays, Scene, ShowGroups, ShowList, Shows, ShowType, SlideTimer, Tag, Transition, TrimmedShows } from "../types/Show"
 import type { ServerData } from "../types/Socket"
 import type { ActiveStage, StageLayouts } from "../types/Stage"
 import type { Categories, DrawerTabs, EditMode, PlayerVideos, SettingsTabs, TopViews } from "../types/Tabs"
@@ -96,7 +96,6 @@ export const currentMetadataPopupData: Writable<any> = writable(null)
 export const editingProjectTemplate: Writable<string> = writable("")
 export const showNotesActive: Writable<boolean> = writable(false)
 export const slideNotesActive: Writable<boolean> = writable(false)
-export const templateApplied: Writable<boolean> = writable(false)
 export const activeAudioEffects: Writable<string> = writable("")
 export const openedInteractionId: Writable<string> = writable("")
 export const activeInteractions: Writable<string[]> = writable([])
@@ -300,8 +299,6 @@ export const audioEffectPresets: Writable<AudioEffectPresets> = writable({}) // 
 export const playerVideos: Writable<PlayerVideos> = writable({}) // {default}
 
 // TEMPLATES
-export const templateCategories: Writable<Categories> = writable({}) // {default}
-export const templates: Writable<Templates> = writable({}) // {default}
 export const globalRegexes: Writable<{ [key: string]: { label: string; value: string } }> = writable({}) // {}
 
 // CALENDAR
@@ -455,8 +452,6 @@ export const $ = {
     overlays,
     audioFolders,
     playerVideos,
-    templateCategories,
-    templates,
     events,
     drawSettings,
     stageShows,

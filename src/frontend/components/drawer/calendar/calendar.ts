@@ -178,7 +178,7 @@ export async function createSlides(currentEvents: any[], showId = "") {
     createCategory("events", "event", { isDefault: true, isArchive: true })
 
     const layoutId = _show(showId).get("settings.activeLayout") || "default"
-    const show: Show = clone(_show(showId).get() || new ShowObj(false, "events", layoutId, new Date().getTime(), false))
+    const show: Show = clone(_show(showId).get() || new ShowObj(false, "events", layoutId, new Date().getTime()))
 
     show.slides = slides
     show.layouts = { [layoutId]: { name: translateText("example.default"), notes: "", slides: layouts } }

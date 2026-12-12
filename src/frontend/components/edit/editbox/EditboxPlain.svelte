@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
     import type { Item, Slide } from "../../../../types/Show"
-    import { activeEdit, activeShow, outputs, overlays, templates } from "../../../stores"
+    import { activeEdit, activeShow, outputs, overlays } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { menuClick } from "../../context/menuClick"
     import Icon from "../../helpers/Icon.svelte"
@@ -44,14 +44,13 @@
         function getItems() {
             let slide = {}
             if ($activeEdit.type === "overlay") slide = $overlays
-            else if ($activeEdit.type === "template") slide = $templates
 
             slideItems = slide[$activeEdit.id!]?.items
         }
 
         if (!slideItems) return
 
-        if ($activeEdit.type === "overlay" || $activeEdit.type === "template") {
+        if ($activeEdit.type === "overlay") {
             history({
                 id: "UPDATE",
                 oldData: { id: $activeEdit.id },
@@ -85,7 +84,6 @@
         function getItems() {
             let slide = {}
             if ($activeEdit.type === "overlay") slide = $overlays
-            else if ($activeEdit.type === "template") slide = $templates
 
             slideItems = slide[$activeEdit.id!]?.items
         }
@@ -95,7 +93,7 @@
         let actions = clone(slideItems[index].actions)
         delete actions[action]
 
-        if ($activeEdit.type === "overlay" || $activeEdit.type === "template") {
+        if ($activeEdit.type === "overlay") {
             history({
                 id: "UPDATE",
                 oldData: { id: $activeEdit.id },

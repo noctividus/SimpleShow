@@ -22,7 +22,7 @@ import { getCurrentTimerValue, getTimeUntilClock, playPauseGlobal } from "../dra
 import { getDynamicValue } from "../edit/scripts/itemHelpers"
 import { getTextLines } from "../edit/scripts/textStyle"
 import { clearBackground, clearOverlays, clearTimers } from "../output/clear"
-import { activeEdit, activeFocus, activeInteractions, activePage, activeProject, activeRecording, activeShow, allOutputs, audioChannelsData, audioData, cachedDynamicValues, customMetadata, dictionary, dynamicValueData, editingProjectTemplate, focusMode, interactions, media, outLocked, outputDisplay, outputs, overlays, playerVideos, playingAudio, playingMetronome, playingVideoState, projects, projectTemplates, shows, showsCache, slideTimers, special, stageShows, streamStats, styles, templates, timers, variables } from "./../../stores"
+import { activeEdit, activeFocus, activeInteractions, activePage, activeProject, activeRecording, activeShow, allOutputs, audioChannelsData, audioData, cachedDynamicValues, customMetadata, dictionary, dynamicValueData, editingProjectTemplate, focusMode, interactions, media, outLocked, outputDisplay, outputs, overlays, playerVideos, playingAudio, playingMetronome, playingVideoState, projects, projectTemplates, shows, showsCache, slideTimers, special, stageShows, streamStats, styles, timers, variables } from "./../../stores"
 import { clone, keysToID, sortByName } from "./array"
 import { downloadOnlineMedia, encodeFilePath, getExtension, getFileName, getMedia, getMediaStyle, getMediaType, locateMediaFile, removeExtension } from "./media"
 import { defaultLayers, getActiveOutputs, getAllActiveOutputIds, getAllNormalOutputs, getAllStageOutputs, getFirstActiveOutput, getFirstOutput, getWindowOutputId, isOutCleared, refreshOut, resolveOutputId, resolveOutputIds, setOutput, startFolderTimer } from "./output"
@@ -457,7 +457,7 @@ export function updateOut(showId: string, index: number, layout: LayoutRef[], ex
         setTimeout(() => {
             playSlideActions(data.actions!.slideActions!, outputIds, index)
         }, actionTimeout)
-    } else playOutputStyleTemplateActions(outputIds)
+    }
 
     function nextSlideTimers(outputId) {
         // clear any active slide timers
@@ -495,23 +495,6 @@ function playSlideActions(slideActions: SlideAction[], outputIds: string[] = [],
         runAction(a, { slideIndex, source: "slide" })
     })
 
-    playOutputStyleTemplateActions(outputIds)
-}
-
-// play any output style template actions
-function playOutputStyleTemplateActions(outputIds: string[]) {
-    outputIds.forEach((outputId) => {
-        const outputStyleId = get(outputs)[outputId]?.style || ""
-        if (!outputStyleId) return
-
-        const styleTemplateId = get(styles)[outputStyleId]?.template || ""
-        if (!styleTemplateId) return
-
-        const templateSettings = get(templates)[styleTemplateId]?.settings?.actions
-        if (!Array.isArray(templateSettings) || !templateSettings.length) return
-
-        templateSettings.forEach((action) => runAction(action, { source: "slide" }))
-    })
 }
 
 export function startShowSync(showId: string) {
@@ -575,63 +558,6 @@ export function changeOutputStyle(data: API_output_style) {
     const targetId = data.outputId ? resolveOutputId(data.outputId) || data.outputId : null
     const outputIds = targetId ? [targetId] : getAllNormalOutputs().map((a) => a.id)
     outputIds.forEach((outputId) => changeSingleOutputStyle(outputId, data.styleId || ""))
-}
-
-function playGroup(globalGroupIds: string[], { showRef, outSlide, currentShowId }, extra = true, direction: "next" | "previous" = "next") {
-    if (!globalGroupIds.length || get(outLocked)) return
-
-    let targetIndex
-    let fallbackIndex
-    let firstMatchingGroup
-
-    showRef.forEach((ref) => {
-        if (!globalGroupIds.includes(ref.id) || ref.data?.disabled) return
-
-        if (firstMatchingGroup === undefined) firstMatchingGroup = ref.layoutIndex
-
-        if (direction === "next") {
-            // play first matching group after current
-            if (outSlide?.index === undefined || targetIndex !== undefined || ref.layoutIndex <= outSlide.index) return
-            targetIndex = ref.layoutIndex
-        } else {
-            // play last matching group before current
-            fallbackIndex = ref.layoutIndex // track last for looping
-            if (outSlide?.index === undefined || ref.layoutIndex >= outSlide.index) return
-            targetIndex = ref.layoutIndex
-        }
-    })
-
-    const index = targetIndex ?? fallbackIndex ?? firstMatchingGroup
-    if (index === undefined) return
-
-    const activeLayout = _show(currentShowId).get("settings.activeLayout")
-
-    // don't output if already outputted
-    if (outSlide?.id === currentShowId && outSlide?.layout === activeLayout && outSlide?.index === index) return
-
-    // WIP duplicate of "slideClick" in Slides.svelte
-    const data = showRef[index]?.data
-    checkActionTrigger(data, index)
-    // allow custom actions to trigger first
-    setTimeout(() => {
-        setOutput("slide", { id: currentShowId, layout: activeLayout, index, line: 0 })
-        updateOut(currentShowId, index, showRef, extra, "")
-    })
-
-    setTimeout(() => {
-        // defocus search input
-        ;(document.activeElement as any)?.blur()
-    }, 10)
-
-    return true
-}
-
-export function playNextGroup(globalGroupIds: string[], { showRef, outSlide, currentShowId }, extra = true) {
-    return playGroup(globalGroupIds, { showRef, outSlide, currentShowId }, extra, "next")
-}
-
-export function playPreviousGroup(globalGroupIds: string[], { showRef, outSlide, currentShowId }, extra = true) {
-    return playGroup(globalGroupIds, { showRef, outSlide, currentShowId }, extra, "previous")
 }
 
 // go to next slide if current output slide has nextAfterMedia action

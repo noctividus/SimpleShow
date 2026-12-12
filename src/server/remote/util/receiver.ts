@@ -127,12 +127,6 @@ export const receiver = {
     OVERLAY_CATEGORIES: (data: any) => {
         _set("overlayCategories", data)
     },
-    TEMPLATES: (data: any) => {
-        _set("templates", data)
-    },
-    TEMPLATE_CATEGORIES: (data: any) => {
-        _set("templateCategories", data)
-    },
     ACTIONS: (data: any) => {
         _set("actions", data)
     },
@@ -161,10 +155,6 @@ export const receiver = {
     GET_OVERLAYS: (data: any) => {
         overlays.set(data.overlays)
         _set("overlayCategories", data.categories)
-    },
-    GET_TEMPLATES: (data: any) => {
-        _set("templates", data.templates)
-        _set("templateCategories", data.categories)
     },
     GET_FUNCTIONS: (data: any) => {
         _set("actions", data.actions)

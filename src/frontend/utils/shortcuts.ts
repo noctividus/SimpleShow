@@ -141,7 +141,7 @@ const keys = {
 }
 
 export function shouldOpenReplace() {
-    return get(activePage) === "edit" && get(activeEdit) && ((get(activeEdit).type || "show") === "show" || get(activeEdit).type === "overlay" || get(activeEdit).type === "template")
+    return get(activePage) === "edit" && get(activeEdit) && ((get(activeEdit).type || "show") === "show" || get(activeEdit).type === "overlay")
 }
 
 export function keydown(e: KeyboardEvent) {
@@ -464,7 +464,6 @@ function createNew() {
     else if (selectId.includes("category_")) { if (selectId.includes("calendar")) activePopup.set("import_calendar")
         else history({ id: "UPDATE", location: { page: "drawer", id: selectId } })
     } else if (selectId === "overlay") history({ id: "UPDATE", location: { page: "drawer", id: "overlay" } })
-    else if (selectId === "template") history({ id: "UPDATE", location: { page: "drawer", id: "template" } })
     else if (selectId === "global_timer") activePopup.set("timer")
     else if (["action", "variable"].includes(selectId)) activePopup.set(selectId as any)
     else if (get(activePage) === "edit") addItem("text")

@@ -66,7 +66,6 @@ const drawerPages: { [key: string]: DrawerTabIds } = {
     audio: "audio",
     overlays: "overlays",
     effects: "overlays",
-    templates: "templates",
     calendar: "calendar",
     functions: "functions",
 

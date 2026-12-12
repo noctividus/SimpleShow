@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Item, Slide } from "../../../../types/Show"
-    import { activeEdit, activeShow, isOptimizedMode, openToolsTab, os, outputs, showsCache, templates, variables } from "../../../stores"
+    import { activeEdit, activeShow, isOptimizedMode, openToolsTab, os, outputs, showsCache, variables } from "../../../stores"
     import { startResizing } from "../../../utils/cursor"
     import { translateText } from "../../../utils/language"
     import { getAccess } from "../../../utils/profile"
@@ -245,7 +245,6 @@
     // fixed letter width
     $: fixedWidth = item?.type === "timer" || item?.type === "clock" ? "font-feature-settings: 'tnum' 1;" : ""
 
-    $: noTextMode = ref?.type === "template" && $templates[ref?.id]?.settings?.mode === "item"
 
     // Cutout Shape
     let dragShapeOutside: string | null = null
@@ -312,7 +311,7 @@
     {#if !plain}
         <EditboxPlain {item} {slide} {index} {ratio} hideMovebox={cropActive} />
     {/if}
-    {#if item?.lines && !noTextMode}
+    {#if item?.lines}
         <EditboxLines {item} {ref} {index} {editIndex} {plain} {isLocked} shapeOutsideOverride={dragShapeOutside} />
     {:else if previewItem}
         {#if previewItem.type === "media" || previewItem.type === "camera"}

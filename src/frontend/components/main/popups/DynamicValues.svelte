@@ -153,13 +153,7 @@
                     a[edit.id!].modified = Date.now()
                     return a
                 })
-            } else if (edit.type === "template") {
-                templates.update((a) => {
-                    a[edit.id!].items = updateItemText(a[edit.id!].items)
-                    a[edit.id!].modified = Date.now()
-                    return a
-                })
-            }
+            } else 
 
             refreshEditSlide.set(true)
             finish()

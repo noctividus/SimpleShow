@@ -6,7 +6,7 @@ import { hidInListen } from "../components/actions/hid"
 import { getAllActiveOutputIds, getAllNormalOutputs, updateSyncedOutputs } from "../components/helpers/output"
 import { loadShows } from "../components/helpers/setShow"
 import { getShowCacheId, syncCachedShows, updateCachedShow, updateCachedShows, updateShowsList } from "../components/helpers/show"
-import { actions, actionTags, activeProject, activeShow, activeTimers, audioChannelsData, audioData, audioRouting, cachedShowsData, categories, colorbars, customMessageCredits, customMetadata, draw, drawSettings, drawTool, driveKeys, effects, events, folders, globalRegexes, groups, livePrepare, media, metronome, metronomeTimer, openedFolders, outputs, outputSlideCache, overlayCategories, overlays, playerVideos, playingAudio, playingVideoState, projects, refreshSlideThumbnails, runningActions, shows, showsCache, slideTimelineSpeedMultiplier, special, stageShows, styles, syncedOutputs, templateCategories, templates, theme, themes, timeFormat, timers, timerTags, transitionData, variables, variableTags } from "../stores"
+import { actions, actionTags, activeProject, activeShow, activeTimers, audioChannelsData, audioData, audioRouting, cachedShowsData, categories, colorbars, customMessageCredits, customMetadata, draw, drawSettings, drawTool, driveKeys, effects, events, folders, globalRegexes, groups, livePrepare, media, metronome, metronomeTimer, openedFolders, outputs, outputSlideCache, overlayCategories, overlays, playerVideos, playingAudio, playingVideoState, projects, refreshSlideThumbnails, runningActions, shows, showsCache, slideTimelineSpeedMultiplier, special, stageShows, styles, syncedOutputs, theme, themes, timeFormat, timers, timerTags, transitionData, variables, variableTags } from "../stores"
 import { hasNewerUpdate } from "./common"
 import { driveConnect } from "./drive"
 import { convertBackgrounds, getFilteredAudioChannels } from "./remoteTalk"
@@ -73,31 +73,6 @@ export function storeSubscriber() {
         if (await hasNewerUpdate("LISTENER_GROUPS", 50)) return
 
         send(OUTPUT, ["GROUPS"], data)
-    })
-    templates.subscribe(async (data) => {
-        if (await hasNewerUpdate("LISTENER_TEMPLATES", 50)) return
-
-        send(OUTPUT, ["TEMPLATES"], data)
-        send(REMOTE, ["TEMPLATES"], data)
-
-        // set all loaded shows to false, so show style can be updated from template again
-        cachedShowsData.update((a) => {
-            Object.keys(a).forEach((id) => {
-                const customId = getShowCacheId(id, get(showsCache)[id])
-                if (!a[customId]?.template) return
-                a[customId].template.slidesUpdated = false
-            })
-
-            return a
-        })
-        // Object.keys(get(cachedShowsData)).forEach(id => {
-        //     if (get(showsCache)[id]?.settings?.template === id) // set false
-        // });
-    })
-    templateCategories.subscribe(async (data) => {
-        if (await hasNewerUpdate("LISTENER_TEMPLATE_CATEGORIES", 50)) return
-
-        send(REMOTE, ["TEMPLATE_CATEGORIES"], data)
     })
     overlays.subscribe(async (data) => {
         if (await hasNewerUpdate("LISTENER_OVERLAYS", 50)) return
@@ -400,8 +375,6 @@ const initalOutputData = {
     TRANSITION: "transitionData",
     SHOWS: "showsCache",
     CATEGORIES: "categories",
-
-    TEMPLATES: "templates",
     OVERLAYS: "overlays",
     EVENTS: "events",
     GROUPS: "groups",

@@ -10,13 +10,12 @@
         category_shows: (icon: string) => categories.update((a) => changeIcon(a, icon)),
         category_media: (icon: string) => mediaFolders.update((a) => changeIcon(a, icon)),
         category_overlays: (icon: string) => overlayCategories.update((a) => changeIcon(a, icon)),
-        category_templates: (icon: string) => templateCategories.update((a) => changeIcon(a, icon)),
         slide_icon: (icon: string, path: string) => addItem("icon", icon, path ? { path } : { color: customIconsColors[icon] })
     }
 
     const boxed = $selected.id !== "slide_icon"
     const active = $selected.id === "slide_icon" ? "" : $selected.data?.[0] || ""
-    const activeIcon = $selected.id === "category_shows" ? $categories[active]?.icon : $selected.id === "category_overlays" ? $overlayCategories[active]?.icon : $selected.id === "category_templates" ? $templateCategories[active]?.icon : ""
+    const activeIcon = $selected.id === "category_shows" ? $categories[active]?.icon : $selected.id === "category_overlays" ? $overlayCategories[active]?.icon : ""
 
     const changeIcon = (a: any, icon: string) => {
         $selected.data.forEach((b) => {

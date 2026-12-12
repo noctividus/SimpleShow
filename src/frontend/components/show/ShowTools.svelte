@@ -5,10 +5,8 @@
     import Tabs from "../main/Tabs.svelte"
     import Media from "./tools/Media.svelte"
     import Metadata from "./tools/Metadata.svelte"
-    import SlideGroups from "./tools/SlideGroups.svelte"
 
     const tabs: TabsObj = {
-        groups: { name: "tools.groups", icon: "groups" },
         metadata: { name: "tools.metadata", icon: "info" },
         media: { name: "tools.media", icon: "media", remove: true }
     }
@@ -43,9 +41,7 @@
     <Tabs {tabs} bind:active />
 
     {#if currentShow}
-        {#if active === "groups"}
-            <SlideGroups />
-        {:else if active === "media"}
+        {#if active === "media"}
             <div class="content">
                 <Media />
             </div>

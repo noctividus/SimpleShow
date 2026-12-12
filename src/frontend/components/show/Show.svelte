@@ -59,7 +59,7 @@
 </script>
 
 <div class="double">
-    <div id="showArea" class="main" class:highlight={$templateApplied}>
+    <div id="showArea" class="main">
         {#if show}
             {#if show.type === "video" || show.type === "image" || show.type === "player"}
                 <MediaPreview />

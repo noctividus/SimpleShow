@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte"
     import type { Condition, ConditionValue } from "../../../../types/Show"
-    import { activeEdit, activeShow, activeStage, overlays, popupData, showsCache, stageShows, templates } from "../../../stores"
+    import { activeEdit, activeShow, activeStage, overlays, popupData, showsCache, stageShows } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { checkConditionValue, isConditionMet } from "../../edit/scripts/itemHelpers"
     import { getItemText, getSlideText } from "../../edit/scripts/textStyle"
@@ -32,7 +32,7 @@
     const isTemplate = edit.type === "template"
 
     let itemIndex = isStage ? stageElem.id || $activeStage.items[0] : Number(edit.items[0] || 0)
-    let slide = isStage ? $stageShows[$activeStage.id || ""] : isOverlay ? $overlays[edit.id!] : isTemplate ? $templates[edit.id!] : $showsCache[showId]?.slides?.[slideId]
+    let slide = isStage ? $stageShows[$activeStage.id || ""] : isOverlay ? $overlays[edit.id!] : $showsCache[showId]?.slides?.[slideId]
     let item = slide?.items[itemIndex]
     let itemText = (item.type || "text") === "text" || isStage || isTemplate ? getItemText(item) : getSlideText(slide as any)
 
@@ -41,7 +41,7 @@
     const itemOptions = Object.entries(slide?.items || {})?.map(([a, i]) => ({ value: a, label: getItemText(i).slice(0, 30) || i.type, data: (isStage ? "" : Number(a) + 1).toString() }))
     function updateItemIndex(e: any) {
         itemIndex = isStage ? e.detail : Number(e.detail)
-        slide = isStage ? $stageShows[$activeStage.id || ""] : isOverlay ? $overlays[edit.id!] : isTemplate ? $templates[edit.id!] : $showsCache[showId]?.slides?.[slideId]
+        slide = isStage ? $stageShows[$activeStage.id || ""] : isOverlay ? $overlays[edit.id!] : $showsCache[showId]?.slides?.[slideId]
         item = slide?.items[itemIndex]
         itemText = getItemText(item)
 
@@ -111,13 +111,6 @@
 
         if (isOverlay) {
             overlays.update((a) => {
-                if (!a[edit.id!]?.items?.[itemIndex]) return a
-                a[edit.id!].items[itemIndex].conditions = conditions
-                a[edit.id!].modified = Date.now()
-                return a
-            })
-        } else if (isTemplate) {
-            templates.update((a) => {
                 if (!a[edit.id!]?.items?.[itemIndex]) return a
                 a[edit.id!].items[itemIndex].conditions = conditions
                 a[edit.id!].modified = Date.now()

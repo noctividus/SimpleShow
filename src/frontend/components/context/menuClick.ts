@@ -12,9 +12,8 @@ import { markItemsAsPlayed } from "../../converters/project"
 import { sendMain } from "../../IPC/main"
 import { cameraManager } from "../../media/cameraManager"
 import { changeSlideGroups, mergeSlides, mergeTextboxes, splitItemInTwo, VIRTUAL_BREAK_CHAR } from "../../show/slides"
-import { actions, activeActionTagFilter, activeAudioEffects, activeDrawerTab, activeEdit, activeFocus, activeMediaTagFilter, activePage, activePlayerTagFilter, activePopup, activeRecording, activeRename, activeShow, activeStage, activeStyle, activeTagFilter, activeTimers, activeVariableTagFilter, audioChannelsData, audioFolders, categories, colorbars, currentOutputSettings, drawer, drawerTabsData, editingProjectTemplate, editMode, effects, effectsLibrary, eventEdit, events, focusMode, forceClock, guideActive, interactions, livePrepare, media, mediaFolders, mediaOptions, openedInteractionId, outLocked, outputs, overlayCategories, overlays, playerVideos, popupData, previousShow, profiles, projects, projectTemplates, projectView, quickSearchActive, refreshEditSlide, scenes, selected, settingsTab, showRecentlyUsedProjects, shows, showsCache, slidesOptions, sorted, special, stageShows, styles, templateCategories, templates, themes, toggleOutputEnabled, variables } from "../../stores"
+import { actions, activeActionTagFilter, activeAudioEffects, activeDrawerTab, activeEdit, activeFocus, activeMediaTagFilter, activePage, activePlayerTagFilter, activePopup, activeRecording, activeRename, activeShow, activeStage, activeStyle, activeTagFilter, activeTimers, activeVariableTagFilter, audioChannelsData, audioFolders, categories, colorbars, currentOutputSettings, drawer, drawerTabsData, editingProjectTemplate, editMode, effects, effectsLibrary, eventEdit, events, focusMode, forceClock, guideActive, interactions, livePrepare, media, mediaFolders, mediaOptions, openedInteractionId, outLocked, outputs, overlayCategories, overlays, playerVideos, popupData, previousShow, profiles, projects, projectTemplates, projectView, quickSearchActive, refreshEditSlide, scenes, selected, settingsTab, showRecentlyUsedProjects, shows, showsCache, slidesOptions, sorted, special, stageShows, styles, themes, toggleOutputEnabled, variables } from "../../stores"
 import { escapeRegExp, hideDisplay, isOutputWindow, newToast, triggerFunction, wait } from "../../utils/common"
-import { setExampleTemplates } from "../../utils/createData"
 import { translateText } from "../../utils/language"
 import { confirmCustom } from "../../utils/popup"
 import { send } from "../../utils/request"
@@ -35,7 +34,7 @@ import { history, redo, undo } from "../helpers/history"
 import { getExtension, getFileName, getMediaLayerType, getMediaStyle, getMediaType, removeExtension, splitPath } from "../helpers/media"
 import { defaultOutput, getCurrentStyle, getFirstActiveOutput, isOutputBound, resolveOutputId, setOutput, toggleOutput, toggleOutputs, updateActiveSceneOutputs } from "../helpers/output"
 import { select } from "../helpers/select"
-import { bindSlidesToOutput, checkName, formatToFileName, getLayoutRef, openShow, removeTemplatesFromShow, updateShowsList } from "../helpers/show"
+import { bindSlidesToOutput, checkName, formatToFileName, getLayoutRef, openShow, updateShowsList } from "../helpers/show"
 import { changeSingleOutputStyle, sendMidi } from "../helpers/showActions"
 import { _show } from "../helpers/shows"
 import { getMenuTagId, openTagManager, toggleSelectionTags, toggleTagFilter } from "../helpers/tags"
@@ -465,7 +464,7 @@ const clickActions = {
     },
     reset_defaults: () => {
         const activeTab = get(activeDrawerTab)
-        if (activeTab === "templates") setExampleTemplates()
+        
 
     },
 
@@ -653,7 +652,7 @@ const clickActions = {
         const slides = data.map((a) => ({ group: removeExtension(a.name || a.path || ""), color: null, settings: {}, notes: "", items: [] }))
 
         const layoutId = uid()
-        const show = new ShowObj(false, "presentation", layoutId, Date.now(), false)
+        const show = new ShowObj(false, "presentation", layoutId, Date.now())
         const folderName = splitPath(data[0]?.path).at(-2) || ""
         show.name = checkName(translateText("create_show.slideshow") + (folderName ? `" "${folderName}` : ""))
 
@@ -717,22 +716,6 @@ const clickActions = {
         popupData.set({ id })
         activePopup.set("category_action")
     },
-    category_template: (obj: ObjData) => {
-        const id = obj.sel?.data[0]
-        if (!id) return
-
-        const selectedTemplate = get(categories)[id]?.template
-
-        popupData.set({ active: selectedTemplate, allowEmpty: true, trigger: (value) => setCategoryTemplate(value) })
-        activePopup.set("select_template")
-
-        function setCategoryTemplate(templateId: string) {
-            categories.update((a) => {
-                a[id].template = templateId
-                return a
-            })
-        }
-    },
     metadata_display: (obj: ObjData) => {
         if (obj.sel?.id === "category_shows") {
             const ids = obj.sel.data || []
@@ -744,7 +727,6 @@ const clickActions = {
         const categoryStores = {
             category_shows: () => categories.update(toggleArchive),
             category_overlays: () => overlayCategories.update(toggleArchive),
-            category_templates: () => templateCategories.update(toggleArchive)
         }
 
         if (!categoryStores[obj.sel?.id || ""]) return
@@ -868,7 +850,7 @@ const clickActions = {
             const mediaType = currentShow?.type || projectShowRef?.type || mediaData?.contentFile?.type || getMediaType(getExtension(path))
 
             const layoutId = uid()
-            const show = new ShowObj(false, "presentation", layoutId, Date.now(), false)
+            const show = new ShowObj(false, "presentation", layoutId, Date.now())
             show.name = checkName(name)
 
             const slideId = uid()
@@ -886,26 +868,7 @@ const clickActions = {
 
     // project
     export: (obj: ObjData) => {
-        if (obj.sel?.id === "template") {
-            const id = obj.sel.data[0]
-            const template = get(templates)[id]
-            if (!template) return
-
-            const files: string[] = []
-            template.items.forEach((item) => {
-                if (item.type === "media") getFile(item.src)
-            })
-            getFile(template.settings?.backgroundPath)
-
-            send(EXPORT, ["TEMPLATE"], { name: formatToFileName(template.name), file: { template: { id, ...template }, files } })
-
-            function getFile(path: string | undefined) {
-                if (!path) return
-                files.push(path)
-            }
-
-            return
-        }
+        
 
         if (obj.sel?.id === "overlay") {
             const id = obj.sel.data[0]
@@ -1034,9 +997,6 @@ const clickActions = {
         else activeRename.set("project_" + id)
 
         history({ id: "UPDATE", newData: { data: project }, oldData: { id }, location: { page: "show", id: "project_template" } })
-    },
-    remove_template: () => {
-        removeTemplatesFromShow(get(activeShow)?.id || "", "", true)
     },
 
     // slide views
@@ -1364,8 +1324,6 @@ const clickActions = {
                 })
                 return a
             })
-
-            removeTemplatesFromShow(get(activeShow)?.id || "", slideRef.id)
         }
     },
     overlay_actions: (obj: ObjData) => {
@@ -1376,16 +1334,6 @@ const clickActions = {
         const existingActions = Array.isArray(overlay.actions) ? overlay.actions : []
 
         popupData.set({ mode: "overlay", overlayId, existing: existingActions.map((a) => a.triggers?.[0]) })
-        activePopup.set("action")
-    },
-    template_actions: (obj: ObjData) => {
-        const templateId = obj.sel?.data[0]
-        const template = get(templates)[templateId]
-        if (!template) return
-
-        const existingActions = template.settings?.actions || []
-
-        popupData.set({ mode: "template", templateId, existing: existingActions.map((a) => a.triggers?.[0]) })
         activePopup.set("action")
     },
     scene_actions: (obj: ObjData) => {
@@ -1791,8 +1739,6 @@ const clickActions = {
             location: { page: "edit", show: get(activeShow)!, slide: slideRef.id, items, override: "itembind_" + slideRef.id + "_items_" + items.join(",") }
         })
         // _show().slides([slideID!]).set({ key: "items", value: items })
-
-        removeTemplatesFromShow(get(activeShow)?.id || "", slideRef.id)
     },
     bind_effect: (obj: ObjData) => {
         const id = obj.menu?.id
@@ -2226,7 +2172,7 @@ export async function format(id: string, obj: ObjData, data: any = null) {
     if (editing.id) {
         let currentItems: Item[] = []
         if (editing.type === "overlay") currentItems = get(overlays)[editing.id]?.items || []
-        if (editing.type === "template") currentItems = get(templates)[editing.id]?.items || []
+        
 
         const newItems: Item[] = []
         currentItems.forEach((item) => {

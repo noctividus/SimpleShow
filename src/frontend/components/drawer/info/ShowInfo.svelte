@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Line, Show, TrimmedShow } from "../../../../types/Show"
-    import { activePopup, activeShow, activeTagFilter, categories, globalTags, popupData, shows, showsCache, special, templates } from "../../../stores"
+    import { activePopup, activeShow, activeTagFilter, categories, globalTags, popupData, shows, showsCache, special } from "../../../stores"
     import { hasNewerUpdate } from "../../../utils/common"
     import { keysToID, sortByName } from "../../helpers/array"
     import Icon from "../../helpers/Icon.svelte"
@@ -57,9 +57,8 @@
         })
     }
 
-    $: template = fullShow?.settings?.template ? ($templates[fullShow.settings.template]?.name ?? "error.not_found") || "main.unnamed" : "main.none"
 
-    $: info = [{ label: "info.created", value: created, type: "date" }, { label: "info.modified", value: modified, type: "date" }, { label: "info.used", value: used, type: "date" }, { label: "info.category", value: category }, ...(Object.keys($globalTags).length ? [{ label: "meta.tags", value: tags.join(", ") }] : []), { label: "info.slides", value: Object.keys(fullShow?.slides || {}).length }, { label: "info.words", value: words }, { label: "info.template", value: template }]
+    $: info = [{ label: "info.created", value: created, type: "date" }, { label: "info.modified", value: modified, type: "date" }, { label: "info.used", value: used, type: "date" }, { label: "info.category", value: category }, ...(Object.keys($globalTags).length ? [{ label: "meta.tags", value: tags.join(", ") }] : []), { label: "info.slides", value: Object.keys(fullShow?.slides || {}).length }, { label: "info.words", value: words }]
 
     // OPTIONS
 

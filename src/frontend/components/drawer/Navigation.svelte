@@ -5,7 +5,6 @@
     import FunctionsTabs from "./navigation/FunctionsTabs.svelte"
     import MediaTabs from "./navigation/MediaTabs.svelte"
     import ShowsTabs from "./navigation/ShowsTabs.svelte"
-    import TemplatesTabs from "./navigation/TemplatesTabs.svelte"
 
     export let id: "shows" | "media" | "overlays" | "audio" | "effects" | "calendar" | "functions" | "templates" | "timers"
 </script>
@@ -21,10 +20,7 @@
                 {:else if id === "media"}
                     <MediaTabs />
                 {:else if id === "audio"}
-                    <AudioTabs />
-                {:else if id === "templates"}
-                    <TemplatesTabs />
-                {:else if id === "functions"}
+                    <AudioTabs />                {:else if id === "functions"}
                     <FunctionsTabs />
                 {/if}
             </DropArea>

@@ -2,16 +2,7 @@ import type { SaveListSettings, SaveListSyncedSettings } from "../../types/Save"
 
 export const defaultConfig = { loaded: false, maximized: true, bounds: { width: 800, height: 600, x: 0, y: 0 }, dataPath: null, disableHardwareAcceleration: null, graphicsDevice: null }
 
-export const defaultGroups = {
-    break: { name: "break", default: true, color: "#f5255e" },
-    bridge: { name: "transition", default: true, color: "#f52598", shortcut: "B" },
-    chorus: { name: "title", default: true, color: "#f525d2", shortcut: "C" },
-    intro: { name: "intro", default: true, color: "#d525f5" },
-    outro: { name: "outro", default: true, color: "#a525f5" },
-    pre_chorus: { name: "section", default: true, color: "#8825f5" },
-    tag: { name: "note", default: true, color: "#7525f5" },
-    verse: { name: "content", default: true, color: "#5825f5", shortcut: "V" }
-}
+export const defaultGroups = {}
 
 export const defaultSettings: { [key in SaveListSettings]: any } = {
     initialized: false,
@@ -86,10 +77,6 @@ export const defaultSyncedSettings: { [key in SaveListSyncedSettings]: any } = {
         presentation: { name: "category.presentation", icon: "presentation", default: true }
     },
     drawSettings: {},
-    templateCategories: {
-        song: { name: "category.media", icon: "media", default: true },
-        presentation: { name: "category.presentation", icon: "presentation", default: true }
-    },
     styles: {},
     profiles: {},
     timers: {

@@ -11,11 +11,10 @@
     import FunctionsInfo from "./FunctionsInfo.svelte"
     import MediaInfo from "./MediaInfo.svelte"
     import ShowInfo from "./ShowInfo.svelte"
-    import TemplateInfo from "./TemplateInfo.svelte"
 
     export let id: string
 
-    const hasOptions = ["shows", "media", "templates", "calendar"]
+    const hasOptions = ["shows", "media", "calendar"]
     let optionsOpen = false
     $: if (id) optionsOpen = false
 </script>
@@ -26,10 +25,7 @@
     {:else if !$forceClock && id === "media"}
         <MediaInfo {optionsOpen} />
     {:else if !$forceClock && id === "audio"}
-        <AudioInfo />
-    {:else if !$forceClock && id === "templates"}
-        <TemplateInfo {optionsOpen} />
-    {:else if !$forceClock && id === "calendar"}
+        <AudioInfo />    {:else if !$forceClock && id === "calendar"}
         <CalendarInfo {optionsOpen} />
     {:else if !$forceClock && id === "functions"}
         <FunctionsInfo />

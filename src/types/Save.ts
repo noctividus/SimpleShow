@@ -12,7 +12,6 @@ export type SaveList = SaveListSettings | SaveListSyncedSettings | "themes" | "e
 export type SaveListSyncedSettings =
     | "categories"
     | "drawSettings"
-    | "templateCategories"
     | "styles"
     | "profiles"
     | "timers"

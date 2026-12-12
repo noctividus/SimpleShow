@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { activePopup, groupNumbers, groups, groupsMoreOptionsEnabled, special, templates } from "../../../stores"
+    import { groupNumbers, groups, groupsMoreOptionsEnabled, special } from "../../../stores"
     import { newToast } from "../../../utils/common"
     import { translateText } from "../../../utils/language"
     import { isGroupHidden } from "../../../utils/profile"
@@ -8,8 +8,6 @@
     import { history } from "../../helpers/history"
     import InputRow from "../../input/InputRow.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
-    import MaterialColorInput from "../../inputs/MaterialColorInput.svelte"
-    import MaterialPopupButton from "../../inputs/MaterialPopupButton.svelte"
     import MaterialTextInput from "../../inputs/MaterialTextInput.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
 
@@ -42,16 +40,7 @@
         }
     }
 
-    const defaultGroups = {
-        break: { name: "break", default: true, color: "#f5255e" },
-        bridge: { name: "transition", default: true, color: "#f52598", shortcut: "B" },
-        chorus: { name: "title", default: true, color: "#f525d2", shortcut: "C" },
-        intro: { name: "intro", default: true, color: "#d525f5" },
-        outro: { name: "outro", default: true, color: "#a525f5" },
-        pre_chorus: { name: "section", default: true, color: "#8825f5" },
-        tag: { name: "note", default: true, color: "#7525f5" },
-        verse: { name: "content", default: true, color: "#5825f5", shortcut: "V" }
-    }
+    const defaultGroups = {}
 
     function addGroup() {
         // if (!value.group.length) {
@@ -62,13 +51,6 @@
         let value = { group: "", groupColor: "#ffffff" }
         history({ id: "UPDATE", newData: { data: { name: value.group, color: value.groupColor } }, location: { page: "none", id: "global_group" } })
         // value.group = ""
-    }
-
-    function updateSpecial(key: string, value: any) {
-        special.update((a) => {
-            a[key] = value
-            return a
-        })
     }
 
     function reset() {
@@ -88,47 +70,12 @@
 <div style="min-width: calc(100vw - var(--navigation-width) * 2 - 51px);">
     {#if showMore}
         <MaterialToggleSwitch label="settings.auto_group_numbers" checked={$groupNumbers} defaultValue={true} on:change={(e) => groupNumbers.set(e.detail)} />
-        <MaterialToggleSwitch style="margin-bottom: 10px;" label="settings.shortcuts_on_slides" checked={$special.groupShortcutPreview} defaultValue={false} on:change={(e) => updateSpecial("groupShortcutPreview", e.detail)} />
     {/if}
 
     {#if g.length}
         {#each g as group}
             <InputRow>
                 <MaterialTextInput label="inputs.name" style="flex: 1;" value={group.name} on:change={(e) => changeGroup(e.detail, group.id)} />
-                <MaterialColorInput label="edit.color" noLabel style="flex: 0;min-width: 200px;" value={group.color} on:input={(e) => changeGroup(e.detail, group.id, "color")} />
-                <MaterialPopupButton
-                    label="groups.group_shortcut"
-                    style="width: 28%;"
-                    id={group.id}
-                    value={group.shortcut}
-                    name={typeof group.shortcut === "string" ? group.shortcut.toUpperCase() : ""}
-                    icon="shortcut"
-                    popupId="assign_shortcut"
-                    data={{
-                        revert: $activePopup,
-                        existingShortcuts: g.filter((a) => a.id !== group.id && a.shortcut).map((a) => a.shortcut),
-                        mode: "global_group"
-                    }}
-                    on:change={(e) => changeGroup(e.detail, group.id, "shortcut")}
-                    allowEmpty
-                />
-                <!-- template -->
-                {#if showMore}
-                    <MaterialPopupButton
-                        label="groups.group_template"
-                        style="width: 22%;"
-                        value={group.template}
-                        name={$templates[group.template || ""]?.name}
-                        icon="templates"
-                        popupId="select_template"
-                        data={{
-                            action: "select_template",
-                            revert: $activePopup
-                        }}
-                        on:change={(e) => changeGroup(e.detail, group.id, "template")}
-                        allowEmpty
-                    />
-                {/if}
 
                 <MaterialButton
                     style="flex: 0;"

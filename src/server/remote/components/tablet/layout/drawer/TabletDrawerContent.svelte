@@ -12,7 +12,6 @@
     let TabletDrawerShows: any = null
     let TabletDrawerMedia: any = null
     let TabletDrawerAudio: any = null
-    let TabletDrawerTemplates: any = null
     let TabletDrawerCalendar: any = null
     let TabletDrawerFunctions: any = null
 
@@ -26,9 +25,7 @@
     $: if (loaded.includes("audio") && !TabletDrawerAudio) {
         import("./pages/TabletDrawerAudio.svelte").then((m) => (TabletDrawerAudio = m.default))
     }
-    $: if (loaded.includes("templates") && !TabletDrawerTemplates) {
-        import("./pages/TabletDrawerTemplates.svelte").then((m) => (TabletDrawerTemplates = m.default))
-    }
+
     $: if (loaded.includes("calendar") && !TabletDrawerCalendar) {
         import("./pages/TabletDrawerCalendar.svelte").then((m) => (TabletDrawerCalendar = m.default))
     }
@@ -64,13 +61,7 @@
     {/if}
 
 
-    {#if loaded.includes("templates")}
-        <div style="display: {id === 'templates' ? 'contents' : 'none'}">
-            {#if TabletDrawerTemplates}
-                <svelte:component this={TabletDrawerTemplates} {searchValue} />
-            {/if}
-        </div>
-    {/if}
+    
 
 
 

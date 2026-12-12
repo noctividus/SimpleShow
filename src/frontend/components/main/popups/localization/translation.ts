@@ -1,8 +1,7 @@
 import { get } from "svelte/store"
 import type { Item, Line } from "../../../../../types/Show"
-import { showsCache, templates } from "../../../../stores"
+import { showsCache } from "../../../../stores"
 import { newToast } from "../../../../utils/common"
-import { createDoubleTemplate } from "../../../../utils/createData"
 import { getItemTextArray } from "../../../edit/scripts/textStyle"
 import { clone, sortByName } from "../../../helpers/array"
 import { history } from "../../../helpers/history"
@@ -98,12 +97,6 @@ export async function translateShow(showId: string, languageCode: string) {
 
     history({ id: "UPDATE", newData: { key: "slides", data: slides }, oldData: { id: showId }, location: { id: "show_key", page: "show" } })
 
-    // set custom template
-    if (onlyOneTextbox) {
-        // show.settings?.template
-        if (!get(templates).double) createDoubleTemplate()
-        history({ id: "TEMPLATE", save: false, newData: { id: "double", location: { page: "none", override: "show#" + showId } } })
-    }
 }
 
 export function removeTranslationFromShow(showId: string, langId = "") {
@@ -124,5 +117,4 @@ export function removeTranslationFromShow(showId: string, langId = "") {
 
     history({ id: "UPDATE", newData: { key: "slides", data: slides }, oldData: { id: showId }, location: { id: "show_key", page: "show" } })
 
-    if (!langId) history({ id: "TEMPLATE", save: false, newData: { id: "default", location: { page: "none", override: "show#" + showId } } })
 }

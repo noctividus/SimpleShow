@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Item } from "../../../../types/Show"
-    import { activeDrawerTab, activeEdit, activePage, activeShow, showsCache, templates } from "../../../stores"
+    import { activeEdit, activePage, activeShow, showsCache } from "../../../stores"
     import { mediaExtensions } from "../../../values/extensions"
     import { clone } from "../../helpers/array"
     import { history } from "../../helpers/history"
@@ -10,7 +10,6 @@
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import MaterialColorInput from "../../inputs/MaterialColorInput.svelte"
     import MaterialFilePicker from "../../inputs/MaterialFilePicker.svelte"
-    import MaterialPopupButton from "../../inputs/MaterialPopupButton.svelte"
     import ItemsList from "./ItemsList.svelte"
 
     $: slideId = getLayoutRef()[$activeEdit.slide || 0]?.id
@@ -25,7 +24,6 @@
     $: if ($showsCache || editSlide) setValues()
     function setValues() {
         settings = {
-            template: editSlide?.settings?.template,
             color: editSlide?.settings?.color || "",
             backgroundImage: editSlide?.settings?.backgroundImage || ""
         }
@@ -42,12 +40,6 @@
             newData,
             location: { page: "edit", show: $activeShow!, slide: slideId }
         })
-    }
-
-    function editTemplate(id: string) {
-        activeDrawerTab.set("templates")
-        activeEdit.set({ type: "template", id, items: [] })
-        activePage.set("edit")
     }
 
     $: bgImage = settings.backgroundImage
@@ -91,24 +83,9 @@
         </InputRow>
 
         <InputRow>
-            <!-- {#if groupTemplate && !settings.template}
-                <span style="display: flex;align-items: center;padding: 0 10px;font-size: 0.8em;opacity: 0.7;"><T id="settings.overrided_value" /></span>
-            {/if} -->
-            <MaterialPopupButton
-                label="show.slide_template"
-                value={settings.template}
-                name={$templates[settings.template || ""]?.name}
-                popupId="select_template"
-                icon="templates"
-                on:change={(e) => {
-                    settings.template = e.detail
-                    update()
-                }}
-                allowEmpty
-            />
-            {#if settings.template && $templates[settings.template]}
-                <MaterialButton title="titlebar.edit" icon="edit" on:click={() => editTemplate(settings.template || "")} />
-            {/if}
+            
+            
+            
         </InputRow>
     </div>
 

@@ -13,7 +13,7 @@ import { checkFFmpeg, checkWindowCapture, startScene, toggleOutputs } from "../c
 import { migrateOutputsRtmp } from "../components/helpers/rtmpDestinations"
 import { defaultThemes } from "../components/settings/tabs/defaultThemes"
 import { sendMain } from "../IPC/main"
-import { actionTags, actions, activePopup, activeProject, ai, alertUpdates, audioChannelsData, audioEffectPresets, audioEffects, audioFolders, audioPlaylists, audioStreams, autoOutput, autosave, calendarAddShow, calendars, categories, cloudSyncData, contentProviderData, customFonts, customMetadata, customizedIcons, deletedDefaults, disabledServers, drawSettings, drawer, drawerTabsData, driveData, effects, effectsLibrary, emitters, fullColors, globalRegexes, globalTags, groupNumbers, groups, interactions, labelsDisabled, language, loaded, loadedState, activeScenes, maxConnections, mediaFolders, mediaOptions, mediaTags, metronome, obsData, openedFolders, os, outLocked, outputs, playerTags, playerVideos, ports, profiles, projectView, resized, scenes, serverData, showRecentlyUsedProjects, slidesOptions, sorted, special, splitLines, styles, templateCategories, theme, themes, timeFormat, timecode, timeline, timerTags, timers, transitionData, variableTags, variables, version, videoMarkers } from "./../stores"
+import { actionTags, actions, activePopup, activeProject, ai, alertUpdates, audioChannelsData, audioEffectPresets, audioEffects, audioFolders, audioPlaylists, audioStreams, autoOutput, autosave, calendarAddShow, calendars, categories, cloudSyncData, contentProviderData, customFonts, customMetadata, customizedIcons, deletedDefaults, disabledServers, drawSettings, drawer, drawerTabsData, driveData, effects, effectsLibrary, emitters, fullColors, globalRegexes, globalTags, groupNumbers, groups, interactions, labelsDisabled, language, loaded, loadedState, activeScenes, maxConnections, mediaFolders, mediaOptions, mediaTags, metronome, obsData, openedFolders, os, outLocked, outputs, playerTags, playerVideos, ports, profiles, projectView, resized, scenes, serverData, showRecentlyUsedProjects, slidesOptions, sorted, special, splitLines, styles, theme, themes, timeFormat, timecode, timeline, timerTags, timers, transitionData, variableTags, variables, version, videoMarkers } from "./../stores"
 import { normalizeCloudSyncSettings } from "./cloudSyncSettings"
 import { checkForUpdates } from "./checkForUpdates"
 import { isMainWindow, startAutosave } from "./common"
@@ -285,7 +285,6 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
     resized: (v: any) => resized.set(v),
     slidesOptions: (v: any) => slidesOptions.set(v),
     splitLines: (v: any) => splitLines.set(v),
-    templateCategories: (v: any) => templateCategories.set(v),
     timers: (v: any) => timers.set(v),
     variables: (v: any) => variables.set(v),
     scenes: (v: any) => scenes.set(v),

@@ -3,7 +3,7 @@
     import { get } from "svelte/store"
     import { OUTPUT } from "../../../../types/Channels"
     import type { Transition } from "../../../../types/Show"
-    import { activeEdit, activePopup, activeShow, overlays, popupData, selected, showsCache, styles, templates, transitionData } from "../../../stores"
+    import { activeEdit, activePopup, activeShow, overlays, popupData, selected, showsCache, styles, transitionData } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { send } from "../../../utils/request"
     import { easings, transitionTypes } from "../../../utils/transitions"
@@ -61,7 +61,7 @@
             if (indexes.some((i) => !slideItems[i])) return
             let actions = indexes.map((i) => slideItems[i].actions)
 
-            if ($activeEdit.type === "overlay" || $activeEdit.type === "template") {
+            if ($activeEdit.type === "overlay") {
                 history({
                     id: "UPDATE",
                     oldData: { id: $activeEdit.id },
@@ -175,7 +175,6 @@
     let slideItems: any[] = []
     if (isItem) {
         if ($activeEdit.type === "overlay") slideItems = $overlays[$activeEdit.id || ""]?.items || []
-        else if ($activeEdit.type === "template") slideItems = $templates[$activeEdit.id || ""]?.items || []
         else slideItems = _show().get("slides")?.[slideRef.id]?.items || []
     }
     let firstItem = slideItems[$activeEdit.items[0]] || {}

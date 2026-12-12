@@ -3,7 +3,7 @@
     import { uid } from "uid"
     import type { Item, Line } from "../../../../types/Show"
     import { copySlideLayoutProperties } from "../../../show/slides"
-    import { activeEdit, activeShow, activeStage, isOptimizedMode, overlays, redoHistory, refreshListBoxes, stageShows, templates } from "../../../stores"
+    import { activeEdit, activeShow, activeStage, isOptimizedMode, overlays, redoHistory, refreshListBoxes, stageShows } from "../../../stores"
     import { newToast } from "../../../utils/common"
     import { getNormalizedKey, isFormattingKey } from "../../../utils/shortcuts"
     import T from "../../helpers/T.svelte"
@@ -242,7 +242,6 @@
         if (item) item.lines = newLines
 
         if ($activeEdit.type === "overlay") overlays.update(setNewLines)
-        else if ($activeEdit.type === "template") templates.update(setNewLines)
         else if (ref.type === "stage") {
             stageShows.update((a) => {
                 if (!a[$activeStage.id!]?.items?.[ref.id]) return a

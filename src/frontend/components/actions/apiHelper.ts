@@ -1,21 +1,18 @@
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist"
 import { get } from "svelte/store"
 import { STAGE } from "../../../types/Channels"
-import type { History } from "../../../types/History"
-import type { DropData, Selected, Variable } from "../../../types/Main"
+import type { Variable } from "../../../types/Main"
 import { isChannelRecording, startChannelRecording, stopAllChannelRecordings, stopChannelRecording, toggleChannelRecording } from "../../audio/audioChannelRecorder"
 import { clearAudio } from "../../audio/audioFading"
 import { AudioPlayer } from "../../audio/audioPlayer"
 import { AudioPlaylist } from "../../audio/audioPlaylist"
 import { dbToGain } from "../../audio/dBUtils"
-import { activeEdit, activePage, activeProject, activeShow, activeTimers, audioChannelsData, audioPlaylists, audioRouting, draw, drawSettings, drawTool, folders, groupNumbers, groups, media, outLocked, outputs, pdfImports, playingAudio, playingMetronome, projects, refreshEditSlide, selected, shows, showsCache, sortedShowsList, special, sttTempDisabled, styles, timers, variables } from "../../stores"
+import { activeEdit, activePage, activeProject, activeShow, activeTimers, audioChannelsData, audioPlaylists, audioRouting, draw, drawSettings, drawTool, folders, groupNumbers, groups, media, outLocked, outputs, pdfImports, playingAudio, playingMetronome, projects, refreshEditSlide, shows, showsCache, sortedShowsList, special, sttTempDisabled, styles, timers, variables } from "../../stores"
 import { newToast } from "../../utils/common"
 import { send } from "../../utils/request"
 import { isOutputRecording, startOutputRecording, stopOutputRecording } from "../drawer/live/recorder"
 import { getDynamicValue } from "../edit/scripts/itemHelpers"
 import { keysToID, removeDeleted, sortByName } from "../helpers/array"
-import { ondrop } from "../helpers/drop"
-import { dropActions } from "../helpers/dropActions"
 import { history } from "../helpers/history"
 
 import { encodeFilePath, getExtension, getFileName, getMediaLayerType, getMediaStyle, getMediaType, removeExtension } from "../helpers/media"
@@ -29,7 +26,7 @@ import { VideoPlayer } from "../media/video/videoPlayer"
 import { clearBackground, clearSlide } from "../output/clear"
 import { getPlainEditorText } from "../show/getTextEditor"
 import { getSlideGroups } from "../show/tools/groups"
-import type { API_add_to_project, API_create_project, API_disable_slide, API_draw_zoom, API_edit_timer, API_group, API_id_index, API_id_value, API_layout, API_media, API_output_lock, API_rearrange, API_seek, API_slide_index, API_toggle_id, API_toggle_specific, API_variable, API_volume } from "./api"
+import type { API_add_to_project, API_create_project, API_disable_slide, API_draw_zoom, API_edit_timer, API_id_index, API_id_value, API_layout, API_media, API_output_lock, API_seek, API_slide_index, API_toggle_id, API_toggle_specific, API_variable, API_volume } from "./api"
 
 export function selectShowById(id: string) {
     if (typeof id !== "string" || !id) return
@@ -61,32 +58,6 @@ function setActiveShowById(showId: string) {
     const projectIndex = projectShows.findIndex((item) => item.id === showId)
 
     activeShow.set(projectIndex >= 0 ? { ...projectShows[projectIndex], index: projectIndex } : { id: showId, type: "show" })
-}
-
-// WIP duplicate of Preview.svelte checkGroupShortcuts()
-export function gotoGroup(dataGroupId: string) {
-    if (get(outLocked)) return
-
-    const currentOutput = getFirstActiveOutput()
-    const outSlide = currentOutput?.out?.slide
-    const currentShowId = outSlide?.id || (get(activeShow) !== null ? (get(activeShow)!.type === undefined || get(activeShow)!.type === "show" ? get(activeShow)!.id : null) : null)
-    if (!currentShowId) return
-
-    const showRef = getLayoutRef(currentShowId)
-    const groupIds = showRef.map((a) => a.id)
-    const showGroups = groupIds.length ? _show(currentShowId).slides(groupIds).get() : []
-    if (!showGroups.length) return
-
-    const globalGroupIds: string[] = []
-    Object.keys(get(groups)).forEach((groupId: string) => {
-        if (groupId !== dataGroupId) return
-
-        showGroups.forEach((slide) => {
-            if (slide.globalGroup === groupId) globalGroupIds.push(slide.id)
-        })
-    })
-
-    playNextGroup(globalGroupIds, { showRef, outSlide, currentShowId })
 }
 
 export function selectProjectById(id: string) {
@@ -571,32 +542,6 @@ export async function getShowGroups(id: string) {
     return { id, value: getSlideGroups(id) }
 }
 
-export async function rearrangeGroups(data: API_rearrange) {
-    await loadShows([data.showId])
-
-    const trigger = data.to > data.from ? "end" : ""
-    const pos = trigger === "end" ? 1 : 0
-
-    const ref = getLayoutRef(data.showId)
-    const dragIndex = ref.find((a) => a.type === "parent" && a.index === data.from)?.layoutIndex
-    let dropIndex = (ref.find((a) => a.type === "parent" && a.index === data.to + pos)?.layoutIndex || 0) - pos
-    if (isNaN(dropIndex) || dropIndex < 0) dropIndex = ref.length
-
-    const drag: Selected = { id: "slide", data: [{ index: dragIndex, showId: data.showId }] }
-    const drop: DropData = { id: "slides", data: { index: dropIndex }, index: dropIndex + pos, center: false } // , trigger, center: false
-
-    const h = await dropActions.slide({ drag, drop }, { location: { page: get(activePage) } } as History)
-    if (h && h.id) history(h)
-}
-
-export async function addGroup(data: API_group) {
-    await loadShows([data.showId])
-
-    selected.set({ id: "group", data: [{ id: data.groupId, showId: data.showId }] })
-    ondrop(null, "slide")
-    selected.set({ id: null, data: [] })
-}
-
 export function setNextSlideTimer(time: number) {
     const value = time || 0
 
@@ -637,20 +582,6 @@ export function setNextSlideTimer(time: number) {
     }
 
     history({ id: "SHOW_LAYOUT", newData: { key: "end", data: !!value, indexes: [indexes[indexes.length - 1]] }, location: { page: "show", override: "change_slide_action_loop" } })
-}
-
-export function setTemplate(templateId: string) {
-    const showId = get(activeShow)?.id
-    if (!showId) {
-        // newToast("empty.show")
-        return
-    }
-    if (_show(showId).get("locked")) {
-        newToast("show.locked")
-        return
-    }
-
-    history({ id: "TEMPLATE", newData: { id: templateId, data: { createItems: true } }, location: { page: "none", override: "show#" + showId } })
 }
 
 // PRESENTATION

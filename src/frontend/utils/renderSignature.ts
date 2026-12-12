@@ -123,18 +123,7 @@ function bindingsIn(_id: string, output: Output): string[][] {
     for (const overlayId of out?.overlays || []) sources.push(sent.OVERLAYS?.[overlayId])
     for (const effectId of out?.effects || []) sources.push(sent.EFFECTS?.[effectId])
 
-    const templates = sent.TEMPLATES || {}
-    const seen = new Set<string>()
-    const queue = [...sources]
-    while (queue.length) {
-        const value = queue.shift()
-        collect(value, lists)
-        for (const tid of templateIds(value, templates)) {
-            if (seen.has(tid)) continue
-            seen.add(tid)
-            queue.push(templates[tid])
-        }
-    }
+    for (const value of sources) collect(value, lists)
     return lists
 }
 
@@ -147,17 +136,6 @@ function layoutRef(show: any, layoutId: string | undefined): { id: string; paren
         for (const childId of show?.slides?.[entry.id]?.children || []) refs.push({ id: childId, parent: entry.id, data: entry.children?.[childId] || {} })
     }
     return refs
-}
-
-function templateIds(value: any, templates: { [id: string]: any }, out: string[] = [], depth = 0): string[] {
-    if (!value || depth > 64) return out
-    if (typeof value === "string") {
-        if (templates[value]) out.push(value)
-        return out
-    }
-    if (typeof value !== "object") return out
-    for (const v of Array.isArray(value) ? value : Object.values(value)) templateIds(v, templates, out, depth + 1)
-    return out
 }
 
 function collect(value: any, lists: string[][], depth = 0) {

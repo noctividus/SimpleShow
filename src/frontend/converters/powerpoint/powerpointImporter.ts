@@ -71,7 +71,7 @@ export function convertPowerpoint(files: any[]) {
 
             // create show
             const layoutID = uid()
-            const show: Show = new ShowObj(false, categoryId, layoutID, 0, false)
+            const show: Show = new ShowObj(false, categoryId, layoutID, 0)
             show.name = checkName(name)
             show.origin = "powerpoint"
             show.settings.customFonts = fonts

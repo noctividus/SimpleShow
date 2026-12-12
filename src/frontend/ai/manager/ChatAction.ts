@@ -5,13 +5,13 @@ import type { Item, Overlay, Slide } from "../../../types/Show"
 import { history } from "../../components/helpers/history"
 import { getLayoutRef } from "../../components/helpers/show"
 import { getStyles, removeText } from "../../components/helpers/style"
-import { activeEdit, activeShow, overlays, refreshEditSlide, showsCache, templates } from "../../stores"
+import { activeEdit, activeShow, overlays, refreshEditSlide, showsCache } from "../../stores"
 import { newToast } from "../../utils/common"
 import { translateText } from "../../utils/language"
 import { send } from "../../utils/request"
 
 export interface FreeShowAction {
-    type: "APPLY_TO_SLIDE" | "CREATE_SLIDE" | "CREATE_TEMPLATE" | "CREATE_OVERLAY" | "CREATE_OUTPUT"
+    type: "APPLY_TO_SLIDE" | "CREATE_SLIDE" | "CREATE_OVERLAY" | "CREATE_OUTPUT"
     data: {
         name?: string
         color?: string | null
@@ -36,7 +36,6 @@ export interface FreeShowAction {
 export const chatActionLabels: Record<string, string> = {
     APPLY_TO_SLIDE: "timer.create",
     CREATE_SLIDE: "new.slide",
-    CREATE_TEMPLATE: "new.template",
     CREATE_OVERLAY: "new.overlay",
     CREATE_OUTPUT: "settings.new_output"
 }
@@ -88,17 +87,7 @@ export class ChatAction {
                 refreshEditSlide.set(true)
                 newToast(translateText("actions.done"))
                 return
-            } else if (active.type === "template") {
-                history({
-                    id: "UPDATE",
-                    newData: { data: formattedItems, key: "items" },
-                    oldData: { id: active.id },
-                    location: { page: "edit", id: "template_items", override: "ai_generated_items" }
-                })
-                refreshEditSlide.set(true)
-                newToast(translateText("actions.done"))
-                return
-            }
+            } else 
         }
 
         if (action.type === "CREATE_OVERLAY") {
@@ -116,19 +105,7 @@ export class ChatAction {
             return
         }
 
-        if (action.type === "CREATE_TEMPLATE") {
-            const template: Overlay = {
-                name: action.data.name || "Untitled",
-                color: action.data.color || null,
-                category: null,
-                items: formattedItems
-            }
-
-            const id = uid()
-            templates.update((cur) => ({ ...cur, [id]: template }))
-            newToast(translateText("new.template"))
-            return
-        }
+        
 
         if (action.type === "CREATE_SLIDE") {
             const currentShowId = get(activeShow)?.id || get(activeEdit).showId || ""

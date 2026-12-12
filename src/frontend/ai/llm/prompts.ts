@@ -287,7 +287,7 @@ export const CHAT_RESPONSE_SCHEMA = {
             properties: {
                 type: {
                     type: "string",
-                    enum: ["CREATE_SLIDE", "CREATE_TEMPLATE", "CREATE_OVERLAY", "CREATE_OUTPUT"],
+                    enum: ["CREATE_SLIDE", "CREATE_OVERLAY", "CREATE_OUTPUT"],
                     description: "The action type to execute."
                 },
                 data: {

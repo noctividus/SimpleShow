@@ -68,13 +68,6 @@
                 return
             }
 
-            // play group with custom shortcut keys
-            // /^[A-Z]{1}$/i.test(e.key) &&
-            if (checkGroupShortcuts(e)) {
-                e.preventDefault()
-                return
-            }
-
             // play slide with number keys
             if ($special.numberKeys && e.key !== " " && !isNaN(e.key as any)) {
                 previousNumberKey += e.key
@@ -129,36 +122,6 @@
         })
 
         return actionTriggered
-    }
-
-    function checkGroupShortcuts(e: any) {
-        let currentShowId = outSlide?.id || ($activeShow !== null ? ($activeShow.type === undefined || $activeShow.type === "show" ? $activeShow.id : null) : null)
-        if (!currentShowId) return
-
-        let showRef = getLayoutRef(currentShowId)
-        let groupIds = showRef.map((a) => a.id)
-        let showGroups = groupIds.length ? _show(currentShowId).slides(groupIds).get() : []
-        if (!showGroups.length) return
-
-        // Get both the actual key and normalized key to support all keyboard layouts
-        const actualKey = e.key
-        const normalizedKey = getNormalizedKey(e)
-
-        let globalGroupIds: string[] = []
-        Object.entries($groups).forEach(([groupId, group]) => {
-            if (typeof group.shortcut !== "string") return
-
-            // Check both actual key (for native shortcuts) and normalized key (for Latin shortcuts on non-Latin keyboards)
-            const shortcutLower = group.shortcut.toLowerCase()
-            if (shortcutLower !== actualKey.toLowerCase() && shortcutLower !== normalizedKey.toLowerCase()) return
-
-            showGroups.forEach((slide) => {
-                if (slide.globalGroup === groupId) globalGroupIds.push(slide.id)
-            })
-        })
-
-        if (e.shiftKey) return playPreviousGroup(globalGroupIds, { showRef, outSlide, currentShowId }, !e.altKey)
-        return playNextGroup(globalGroupIds, { showRef, outSlide, currentShowId }, !e.altKey)
     }
 
     function playSlideAtIndex(index: number) {

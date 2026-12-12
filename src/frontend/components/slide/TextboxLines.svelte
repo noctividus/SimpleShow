@@ -1,7 +1,7 @@
 <script lang="ts">
     import { createEventDispatcher, onDestroy, onMount } from "svelte"
     import type { Styles } from "../../../types/Settings"
-    import type { Item, TemplateStyleOverride } from "../../../types/Show"
+    import type { Item } from "../../../types/Show"
     import { formatTextLines } from "../../show/slides"
     import { outputs, slidesOptions, styles, variables } from "../../stores"
     import { getItemText } from "../edit/scripts/textStyle"
@@ -9,7 +9,6 @@
     import { replaceDynamicValues } from "../helpers/showActions"
     import { getStyles } from "../helpers/style"
     import { calculateShapeVerticalOffset, getShapeFloatSide } from "../edit/scripts/shapeOutside"
-    import { applyStyleOverrides } from "./wordOverride"
 
     export let item: Item
     export let slideIndex = 0
@@ -40,7 +39,6 @@
     export let maxLinesInvert = false // stage next item preview (last lines)
     export let centerPreview = false
     export let revealed = -1
-    export let styleOverrides: TemplateStyleOverride[] = []
     export let hideContent = false
     export let highlighedLines: { from: number; to: number; color: string }[] = []
     export let normalWrap = false
@@ -61,7 +59,7 @@
     }
 
     let renderedLines: any[] = []
-    $: renderedLines = styleOverrides?.length ? applyStyleOverrides(lines, styleOverrides) : lines
+    $: renderedLines = lines
 
     function isLineCapitalize(line: any) {
         return !!line?.text?.some((t: any) => t?.style?.includes("text-transform: capitalize-line") || t?.style?.includes("text-transform:capitalize-line"))

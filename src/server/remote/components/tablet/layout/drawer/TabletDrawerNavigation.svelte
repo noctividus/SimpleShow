@@ -2,7 +2,7 @@
     import Button from "../../../../../common/components/Button.svelte"
     import Icon from "../../../../../common/components/Icon.svelte"
     import { buildCategoryData, keysToID, sortByName, translate, type CategoryData } from "../../../../util/helpers"
-    import { _set, actions, actionTags, activeActionTagFilter, activeCategory, activeOverlayCategory, activeTemplateCategory, activeTimerTagFilter, activeVariableTagFilter, categories, dictionary, functionsSubTab, overlayCategories, overlays, shows, templateCategories, templates, timers, timerTags, variables, variableTags } from "../../../../util/stores"
+    import { _set, actions, actionTags, activeActionTagFilter, activeCategory, activeOverlayCategory, activeTimerTagFilter, activeVariableTagFilter, categories, dictionary, functionsSubTab, overlayCategories, overlays, shows, timers, timerTags, variables, variableTags } from "../../../../util/stores"
     import MaterialButton from "../../../MaterialButton.svelte"
     import CategoryListRenderer from "./CategoryListRenderer.svelte"
 
@@ -31,12 +31,6 @@
     }
 
     // Templates tab logic - only computed when templates tab is active
-    $: templatesData = id === "templates" ? buildCategoryData(Object.values($templates || {}), $templateCategories) : EMPTY_CATEGORY_DATA
-    $: activeTemplate = $activeTemplateCategory || "all"
-
-    function setTemplateCategory(catId: string) {
-        activeTemplateCategory.set(catId)
-    }
 
     function setCategory(catId: string) {
         _set("activeCategory", catId)
@@ -219,10 +213,7 @@
             </div>
         </div>
     {:else if id === "overlays"}
-        <CategoryListRenderer categoryData={overlaysData} activeItem={activeOverlay} onSelect={setOverlayCategory} />
-    {:else if id === "templates"}
-        <CategoryListRenderer categoryData={templatesData} activeItem={activeTemplate} onSelect={setTemplateCategory} />
-    {:else}
+        <CategoryListRenderer categoryData={overlaysData} activeItem={activeOverlay} onSelect={setOverlayCategory} />    {:else}
         <!-- Other tabs - simple placeholder -->
         <div class="tabs">
             <Button class="tab active">

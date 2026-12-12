@@ -12,7 +12,7 @@ import { updateOut } from "../components/helpers/showActions"
 import { _show } from "../components/helpers/shows"
 import { clearAll } from "../components/output/clear"
 import { REMOTE } from "./../../types/Channels"
-import { actions, actionTags, activePage, activeProject, activeShow, activeTimers, audioChannelsData, audioRouting, categories, connections, dictionary, folders, language, openedFolders, outLocked, outputs, overlayCategories, overlays, playerVideos, projects, runningActions, serverData, shows, showsCache, sortedShowsList, styles, templateCategories, templates, theme, themes, timers, variables, variableTags } from "./../stores"
+import { actions, actionTags, activePage, activeProject, activeShow, activeTimers, audioChannelsData, audioRouting, categories, connections, dictionary, folders, language, openedFolders, outLocked, outputs, overlayCategories, overlays, playerVideos, projects, runningActions, serverData, shows, showsCache, sortedShowsList, styles, theme, themes, timers, variables, variableTags } from "./../stores"
 import { lastClickTime } from "./common"
 import { translateText } from "./language"
 import { send } from "./request"
@@ -204,10 +204,6 @@ export const receiveREMOTE: any = {
     },
     GET_OVERLAYS: (msg: any) => {
         msg.data = { overlays: get(overlays), categories: get(overlayCategories) }
-        return msg
-    },
-    GET_TEMPLATES: (msg: any) => {
-        msg.data = { templates: get(templates), categories: get(templateCategories) }
         return msg
     },
     GET_FUNCTIONS: (msg: any) => {

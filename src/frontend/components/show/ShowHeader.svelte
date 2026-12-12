@@ -3,15 +3,13 @@
     import { uid } from "uid"
     import { Main } from "../../../types/IPC/Main"
     import { sendMain } from "../../IPC/main"
-    import { activePopup, activeProject, activeShow, autoOpenedTimeline, editingProjectTemplate, focusMode, openToolsTab, outputs, projects, projectTemplates, selected, showNotesActive, shows, showsCache, special, styles, templates } from "../../stores"
+    import { activePopup, activeProject, activeShow, autoOpenedTimeline, editingProjectTemplate, focusMode, openToolsTab, projects, projectTemplates, selected, showNotesActive, shows, showsCache, special } from "../../stores"
     import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
     import { clone, keysToID, sortByName } from "../helpers/array"
     import { duplicate } from "../helpers/clipboard"
     import { history } from "../helpers/history"
     import Icon from "../helpers/Icon.svelte"
-    import { allOutputsHasStyleTemplate, getFirstActiveOutput } from "../helpers/output"
-    import { removeTemplatesFromShow } from "../helpers/show"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import MaterialDropdown from "../inputs/MaterialDropdown.svelte"
@@ -74,8 +72,6 @@
         showsCache.update((a) => {
             if (!a[showId]) return a
             a[showId].locked = shouldBeLocked
-
-            removeTemplatesFromShow(showId)
             return a
         })
         shows.update((a) => {
@@ -122,47 +118,8 @@
         }
     }
 
-    function addLayout(e: any = null) {
-        const layoutId = uid()
-        const name = e === null ? "" : e.detail
-
-        if (!name) {
-            setTimeout(() => {
-                selected.set({ id: "layout", data: [{ id: layoutId }] })
-                activePopup.set("rename")
-            })
-        }
-
-        const ctrlKey = false // e.detail.ctrl
-        if (!ctrlKey) {
-            duplicate({ id: "layout", data: [{ name, newId: layoutId }] })
-            return
-        }
-
-        // create empty
-        history({ id: "UPDATE", newData: { key: "layouts", subkey: layoutId }, oldData: { id: showId }, location: { page: "show", id: "show_layout" } })
-
-        // set name
-        showsCache.update((a) => {
-            if (a[showId]?.layouts?.[layoutId]) {
-                a[showId].layouts[layoutId] = { ...a[showId].layouts[layoutId], name }
-            }
-            return a
-        })
-    }
-
     $: layoutSlides = layouts?.[activeLayout]?.slides || []
-    $: disabledLayouts = !layoutSlides.length || isLocked || !layoutSlides.some((a) => a && currentShow?.slides?.[a.id]?.group && currentShow?.slides?.[a.id]?.group !== ".")
 
-    // TEMPLATE
-
-    $: outputStyleId = getFirstActiveOutput($outputs)?.style || ""
-    $: outputStyleTemplate = allOutputsHasStyleTemplate() ? $styles[outputStyleId]?.template || "" : ""
-    $: enableStylePreview = !!(outputStyleTemplate && $special.styleTemplatePreview !== false && $templates[outputStyleTemplate])
-
-    $: showTemplateId = currentShow?.settings?.template || ""
-    $: showTemplateIcon = !!(showTemplateId && $templates[showTemplateId])
-    $: enableShowTemplate = showTemplateIcon
 </script>
 
 <svelte:window on:mousedown={mousedown} />
@@ -186,12 +143,8 @@
                 <Icon id="next" style="opacity: 0.8;transform: translateY(2px);" size={1.2} white />
 
                 {#if activeLayoutData}
-                    <MaterialDropdown label="show.arrangement" options={sortedLayouts.map((layout) => ({ value: layout.id, label: layout.name }))} value={activeLayout} class="context #layout" on:change={(e) => setLayout(e.detail)} addNew={disabledLayouts ? "" : "show.new_arrangement"} on:new={addLayout} inline />
+                    <MaterialDropdown label="show.layout" options={sortedLayouts.map((layout) => ({ value: layout.id, label: layout.name }))} value={activeLayout} class="context #layout" on:change={(e) => setLayout(e.detail)} inline />
                 {/if}
-            {:else if !disabledLayouts && !hasReference && !$focusMode}
-                <MaterialButton on:click={() => addLayout()} style="margin-left: 3px;padding: 3px 4px 2px 4px;" title="show.new_arrangement" center>
-                    <Icon id="add" white />
-                </MaterialButton>
             {/if}
         </div>
 
@@ -205,16 +158,6 @@
 
     {#if !$focusMode}
         <div class="right">
-            <!-- template icon -->
-            {#if enableStylePreview}
-                <MaterialButton style="width: 32px;height: 100%;padding: 0.3em 0.5em;" title="formats.template: <b>{$templates[outputStyleTemplate]?.name || ''}</b>" on:click={() => activePopup.set("template_info")}>
-                    <Icon size={0.8} id="styles" white />
-                </MaterialButton>
-            {:else if enableShowTemplate}
-                <MaterialButton style="width: 32px;height: 100%;padding: 0.3em 0.5em;" class="context #show_template" title="formats.template: <b>{$templates[showTemplateId]?.name || 'info.template'}</b>" on:click={() => activePopup.set("template_info")}>
-                    <Icon size={0.8} id="templates" white />
-                </MaterialButton>
-            {/if}
 
             <!-- zoom icon ? -->
             <!-- <MaterialButton style="width: 32px;height: 100%;padding: 0.3em 0.5em;" title="actions.zoom" on:click={() => }>

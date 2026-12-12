@@ -201,7 +201,7 @@ async function createCanvaShow({ designId, presentationName = "Canva presentatio
     if (!slides?.length) throw new Error("No Canva slides returned")
 
     const layoutId = uid()
-    const show = new ShowObj(false, "presentation", layoutId, Date.now(), false)
+    const show = new ShowObj(false, "presentation", layoutId, Date.now())
     show.name = checkName(presentationName, showId)
     show.origin = "canva"
     show.reference = { type: "canva", data: { designId, presentationName } }

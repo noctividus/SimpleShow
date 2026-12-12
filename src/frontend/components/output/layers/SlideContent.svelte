@@ -213,14 +213,7 @@
     }
 
     // outgoing items hold for auto size delay while incoming content calculates font size
-    $: incomingNeedsAutoSize = slideNeedsAutoSize(currentSlide, outSlide, currentStyle)
-    function slideNeedsAutoSize(slide: any, out: OutSlide, style: any) {
-        if (slide?.items?.some(itemNeedsAutoSize)) return true
-
-        let customTemplate = getStyleTemplate(out, style)
-
-        return slideHasAutoSizeItem(customTemplate)
-    }
+    $: incomingNeedsAutoSize = !!currentSlide?.items?.some(itemNeedsAutoSize)
 
     let isClearingToEmpty = false
     async function updateItems() {

@@ -14,12 +14,10 @@ import { getFileName } from "./media"
 export type DropAreas = "all_slides" | "slides" | "slide" | "edit" | "shows" | "project" | "projects" | "templates" | "scenes" | "navigation" | "audio_playlist" | "effects_library"
 
 const areas = {
-    all_slides: ["template"],
     slides: ["media", "player", "urls", "audio", "audio_effect", "sound", "effect", "screen", "ndi", "camera", "microphone", "category_audio", "audio_stream", "metronome", "show", "global_timer", "variable", "midi", "action", "omt", "blackmagic", "scene"], // group
     // slide: ["sound", "camera"], // "media",
     // projects: ["folder"],
     project: ["show_drawer", "media", "audio", "audio_effect", "player", "effect", "screen", "ndi", "camera", "omt", "blackmagic"],
-    templates: ["slide"],
     scenes: ["camera", "screen", "ndi", "omt", "blackmagic"],
     edit: ["media", "global_timer", "variable", "camera", "screen", "ndi", "omt", "blackmagic"],
     effects_library: ["audio", "audio_effect", "media"]
@@ -28,9 +26,8 @@ const areas = {
 const areaChildren = {
     projects: ["folder", "project"],
     project: ["show", "media", "audio", "audio_effect", "show_drawer", "player", "action"],
-    slides: ["slide", "group", "global_group", "effect", "screen", "ndi", "camera", "microphone", "media", "player", "urls", "audio", "audio_effect", "show", "omt", "blackmagic"],
-    all_slides: [],
-    navigation: ["show", "show_drawer", "media", "audio", "audio_effect", "template", "action", "global_timer", "variable"],
+    slides: ["slide", "effect", "screen", "ndi", "camera", "microphone", "media", "player", "urls", "audio", "audio_effect", "show", "omt", "blackmagic"],
+    navigation: ["show", "show_drawer", "media", "audio", "audio_effect", "action", "global_timer", "variable"],
     audio_playlist: ["audio"],
     effects_library: ["audio", "audio_effect", "media"]
 }

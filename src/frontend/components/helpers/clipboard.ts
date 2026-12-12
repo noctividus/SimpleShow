@@ -7,7 +7,7 @@ import type { Item } from "../../../types/Show"
 import { removeOutputAudioChannel } from "../../audio/routing/audioRoutingInit"
 import { getProjectsInFolder } from "../../converters/project"
 import { sendMain } from "../../IPC/main"
-import { actions, activeDays, activeDrawerTab, activePage, activePopup, activeProject, activeRename, activeShow, activeStage, audioFolders, audioPlaylists, audioRouting, audioStreams, categories, clipboard, currentOutputSettings, deletedDefaults, drawerTabsData, editingProjectTemplate, effects, events, focusedArea, folders, interactions, media, mediaFolders, openedInteractionId, outputs, overlayCategories, overlays, popupData, profiles, projects, projectTemplates, refreshEditSlide, scenes, selectAllAudio, selectAllMedia, selected, shows, showsCache, stageShows, styles, templateCategories, templates, themes, timers, variables, videoMarkers } from "../../stores"
+import { actions, activeDays, activeDrawerTab, activePage, activePopup, activeProject, activeRename, activeShow, activeStage, audioFolders, audioPlaylists, audioRouting, audioStreams, categories, clipboard, currentOutputSettings, deletedDefaults, drawerTabsData, editingProjectTemplate, effects, events, focusedArea, folders, interactions, media, mediaFolders, openedInteractionId, outputs, overlayCategories, overlays, popupData, profiles, projects, projectTemplates, refreshEditSlide, scenes, selectAllAudio, selectAllMedia, selected, shows, showsCache, stageShows, styles, themes, timers, variables, videoMarkers } from "../../stores"
 import { newToast, setStatus, triggerFunction } from "../../utils/common"
 import { translateText } from "../../utils/language"
 import { confirmCustom } from "../../utils/popup"
@@ -24,7 +24,7 @@ import { getFileName, removeExtension } from "./media"
 import { updateActiveSceneOutputs } from "./output"
 import { select } from "./select"
 import { loadShows } from "./setShow"
-import { checkName, getLayoutRef, removeTemplatesFromShow, updateShowsList } from "./show"
+import { checkName, getLayoutRef, updateShowsList } from "./show"
 import { _show } from "./shows"
 
 export function copy(clip: Clipboard | null = null, getData = true, shouldDuplicate = false) {
@@ -269,9 +269,7 @@ const selectActions = {
         } else if (get(activeEdit).id) {
             if (get(activeEdit).type === "overlay") {
                 itemCount = get(overlays)[get(activeEdit).id!]?.items?.length || 0
-            } else if (get(activeEdit).type === "template") {
-                itemCount = get(templates)[get(activeEdit).id!]?.items?.length || 0
-            }
+            } else 
         }
 
         if (!itemCount) return
@@ -323,10 +321,6 @@ const selectActions = {
         const newSelection: any[] = Object.keys(get(overlayCategories))
         selected.set({ id: "category_overlays", data: newSelection })
     },
-    category_templates: () => {
-        const newSelection: any[] = Object.keys(get(templateCategories))
-        selected.set({ id: "category_templates", data: newSelection })
-    },
     stage: () => {
         let newSelection: any[] = Object.keys(get(stageShows))
         newSelection = newSelection.map((id) => ({ id }))
@@ -358,15 +352,6 @@ const selectActions = {
 
         selected.set({ id: "overlay", data: newSelection })
     },
-    template: () => {
-        const selectedCategory = get(drawerTabsData).templates?.activeSubTab || ""
-
-        let newSelection: any[] = Object.entries(get(templates)).map(([id, a]) => ({ ...a, id }))
-        if (selectedCategory !== "all") newSelection = newSelection.filter((a) => (selectedCategory === "unlabeled" ? !a.category : a.category === selectedCategory))
-        newSelection = newSelection.map(({ id }) => id)
-
-        selected.set({ id: "template", data: newSelection })
-    },
     scene: () => {
         let newSelection: any[] = Object.entries(get(scenes)).map(([id, a]) => ({ ...a, id }))
         newSelection = newSelection.map(({ id }) => id)
@@ -387,9 +372,7 @@ const copyActions = {
                 items = get(overlays)[data.id!]?.items || []
             }
 
-            if (data.type === "template") {
-                items = get(templates)[data.id!]?.items || []
-            }
+            
         } else {
             const ref = _show(data.id || "active")
                 .layouts("active")
@@ -478,10 +461,6 @@ const copyActions = {
         if (!Array.isArray(data)) return []
         return data.map((id: string) => clone(get(overlays)[id]))
     },
-    template: (data: any) => {
-        if (!Array.isArray(data)) return []
-        return data.map((id: string) => clone(get(templates)[id]))
-    },
     scene: (data: any) => {
         if (!Array.isArray(data)) return []
         return data.map((id: string) => clone(get(scenes)[id]))
@@ -531,8 +510,8 @@ const pasteActions = {
 
         if (get(activeEdit).id) {
             const type = get(activeEdit).type
-            if (type === "overlay" || type === "template") {
-                const store = type === "overlay" ? overlays : templates
+            if (type === "overlay") {
+                const store = overlays
                 if (!get(store)[get(activeEdit).id!]) return
                 const currentItems = clone(get(store)[get(activeEdit).id!].items || [])
                 data.forEach((item) => currentItems.push(clone(item)))
@@ -585,7 +564,6 @@ const pasteActions = {
 
         const showId = get(activeShow)?.id || ""
         if (!Object.keys(get(showsCache)[showId]?.slides || {}).length) {
-            removeTemplatesFromShow(showId)
         }
 
         // reverse to paste at correct order
@@ -597,7 +575,6 @@ const pasteActions = {
     group: (data: any, extraData: any = {}, isDuplicating: boolean = false) => pasteActions.slide(data, extraData, isDuplicating),
     overlay: (data: any) => pasteDrawerItem(data, "overlay"),
     effect: (data: any) => pasteDrawerItem(data, "effect"),
-    template: (data: any) => pasteDrawerItem(data, "template"),
     scene: (data: any) => pasteDrawerItem(data, "scene"),
     // project items
     show: (data: any) => {
@@ -650,7 +627,7 @@ const deleteActions = {
             // overlay / template
             let currentItems: Item[] = []
             if (get(activeEdit).type === "overlay") currentItems = clone(get(overlays)[editId]?.items || [])
-            if (get(activeEdit).type === "template") currentItems = clone(get(templates)[editId]?.items || [])
+            
 
             const itemsToDelete = get(activeEdit).items || []
             itemsToDelete
@@ -812,36 +789,10 @@ const deleteActions = {
         else historyDelete("UPDATE", data, { updater: "category_audio" })
     },
     category_overlays: (data: any) => historyDelete("UPDATE", data, { updater: "category_overlays" }),
-    category_templates: (data: any) => historyDelete("UPDATE", data, { updater: "category_templates" }),
     player: (data: any) => historyDelete("UPDATE", data, { updater: "player_video" }),
     overlay: (data: any) => historyDelete("UPDATE", data, { updater: "overlay" }),
     scene: (data: any) => historyDelete("UPDATE", data, { updater: "scene" }),
     effect: (data: any) => historyDelete("UPDATE", data, { updater: "effect" }),
-    template: async (data: any) => {
-        const ids = data.map((id) => id)
-
-        // check if template is used anywhere
-        // STYLES
-        let styleTemplates: string[] = []
-        Object.values(get(styles)).forEach((a) => {
-            if (a.template) styleTemplates.push(a.template)
-        })
-        if (ids.some((id) => styleTemplates.includes(id))) {
-            if (!(await confirmCustom(translateText("This template is in use by Styles.<br>popup.delete_show_confirmation?")))) return
-        }
-        // TEMPLATE (First slide template)
-        let firstSlideTemplateIds: string[] = []
-        Object.values(get(templates)).forEach((a) => {
-            if (a.settings?.firstSlideTemplate) firstSlideTemplateIds.push(a.settings.firstSlideTemplate)
-        })
-        if (ids.some((id) => firstSlideTemplateIds.includes(id))) {
-            if (!(await confirmCustom(translateText('This template is in use by Templates as "First slide template".<br>popup.delete_show_confirmation?"')))) return
-        }
-        // SHOWS (skip)
-        // Style overwrites (not relevant as it's not in the global list)
-
-        historyDelete("UPDATE", data, { updater: "template" })
-    },
     event: (data: any) => {
         history({ id: "UPDATE", newData: { id: data.id }, location: { page: "drawer", id: "event" } })
     },
@@ -1346,7 +1297,7 @@ function historyDelete(id, data, { updater } = { updater: "" }) {
     // set as deleted (for defaults)
     if (["template", "overlay", "effect"].includes(updater)) {
         deletedDefaults.update((a) => {
-            if (updater === "template") a.templates = getDeletedArray("templates")
+            
             if (updater === "overlay") a.overlays = getDeletedArray("overlays")
             if (updater === "effect") a.effects = getDeletedArray("effects")
             return a
@@ -1356,7 +1307,7 @@ function historyDelete(id, data, { updater } = { updater: "" }) {
 
                 // only defaults
                 deletedIds = deletedIds.filter((id) => {
-                    if (updater === "template") return get(templates)[id]?.isDefault
+                    
                     if (updater === "overlay") return get(overlays)[id]?.isDefault
                     if (updater === "effect") return get(effects)[id]?.isDefault
                     return false

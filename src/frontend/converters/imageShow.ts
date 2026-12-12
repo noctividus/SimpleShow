@@ -12,7 +12,7 @@ export function createImageShow({ images, name }: { images: string[]; name: stri
 
     const layoutId = uid()
     const showId = uid()
-    const show = new ShowObj(false, categoryId, layoutId, new Date().getTime(), false)
+    const show = new ShowObj(false, categoryId, layoutId, new Date().getTime())
 
     show.name = checkName(name, showId)
 

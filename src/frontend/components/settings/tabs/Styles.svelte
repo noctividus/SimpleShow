@@ -1,7 +1,7 @@
 <script lang="ts">
     import { uid } from "uid"
     import type { AspectRatio, Resolution } from "../../../../types/Settings"
-    import { activeDrawerTab, activeEdit, activePage, activeStyle, outputs, styles, templates } from "../../../stores"
+    import { activeEdit, activePage, activeStyle, outputs, styles } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { transitionTypes } from "../../../utils/transitions"
     import { mediaExtensions } from "../../../values/extensions"
@@ -62,9 +62,6 @@
     $: styleId = $activeStyle || Object.keys($styles)[0] || ""
     $: currentStyle = $styles[styleId] || GET_DEFAULT_STYLE()
 
-    $: styleTemplate = $templates[currentStyle.template || ""] || {}
-    $: templateBackground = styleTemplate.settings?.backgroundColor
-    $: templateBackgroundImage = styleTemplate.settings?.backgroundPath
 
     function getAspectRatio(resolution: Resolution | undefined): AspectRatio {
         if (!resolution || (resolution.width === 1920 && resolution.height === 1080)) return { width: 16, height: 9 }
@@ -119,16 +116,6 @@
     $: activeLayersLabel = getActiveLayersLabel(activeLayers)
     $: activeLayersDisabled = activeLayersLabel !== "category.all" && activeLayersLabel !== "main.none"
 
-    // TEMPLATE OVERRIDE
-
-    $: templateOverride = currentStyle.template || ""
-
-    function editTemplate(id: string) {
-        activeDrawerTab.set("templates")
-        activeEdit.set({ type: "template", id, items: [] })
-        activePage.set("edit")
-    }
-
     // METADATA
 
     $: metadataDisplayLabel = metadataDisplay === "default" ? "example.default" : metadataDisplayValues.find((a) => a.id === metadataDisplay)?.name || ""
@@ -138,10 +125,10 @@
     }
 </script>
 
-<MaterialColorInput label="edit.background_color{templateBackground ? ' <span style="color: var(--text);opacity: 0.5;font-weight: normal;font-size: 0.6em;">settings.overrided_value<span>' : ''}" value={currentStyle.background || "#000000"} defaultValue="#000000" on:input={(e) => updateStyle(e, "background")} />
+<MaterialColorInput label="edit.background_color" value={currentStyle.background || "#000000"} defaultValue="#000000" on:input={(e) => updateStyle(e, "background")} />
 
 <InputRow arrow={!!(currentStyle.backgroundImage && (currentStyle.clearStyleBackgroundOnText || activeLayers.includes("slide")))}>
-    <MaterialFilePicker label="edit.background_media{templateBackgroundImage && bgImage ? ' <span style="color: var(--text);opacity: 0.5;font-weight: normal;">settings.overrided_value<span>' : ''}" value={bgImage} filter={{ name: "Media files", extensions: mediaExtensions }} on:change={(e) => updateStyle(e, "backgroundImage")} allowEmpty />
+    <MaterialFilePicker label="edit.background_media" value={bgImage} filter={{ name: "Media files", extensions: mediaExtensions }} on:change={(e) => updateStyle(e, "backgroundImage")} allowEmpty />
     {#if bgImage}
         <MaterialButton title="titlebar.edit" icon="edit" on:click={editBackgroundImage} />
     {/if}
@@ -172,10 +159,6 @@
 
 <InputRow>
     <!-- WIP doubleClick ?? -->
-    <MaterialPopupButton label="settings.override_with_template" disabled={!activeLayers.includes("slide")} value={templateOverride} name={$templates[templateOverride]?.name} popupId="select_template" icon="templates" on:change={(e) => updateStyle(e.detail, "template")} allowEmpty />
-    {#if templateOverride && $templates[templateOverride]}
-        <MaterialButton title="titlebar.edit" icon="edit" on:click={() => editTemplate(templateOverride)} />
-    {/if}
 </InputRow>
 
 

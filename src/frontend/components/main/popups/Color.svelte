@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte"
-    import { activePopup, activeProject, activeShow, audioRouting, calendars, editingProjectTemplate, effects, globalTags, outputs, overlays, profiles, projects, projectTemplates, selected, showsCache, special, templates } from "../../../stores"
+    import { activePopup, activeProject, activeShow, audioRouting, calendars, editingProjectTemplate, effects, globalTags, outputs, overlays, profiles, projects, projectTemplates, selected, showsCache } from "../../../stores"
     import { history } from "../../helpers/history"
     import { getLayoutRef } from "../../helpers/show"
     import { _show } from "../../helpers/shows"
@@ -26,7 +26,6 @@
         } else if (selection.id === "group") {
             value = _show().slides([data.id]).get("color")[0] || ""
         } else if (selection.id === "overlay") value = $overlays[data]?.color || ""
-        else if (selection.id === "template") value = $templates[data]?.color || ""
         else if (selection.id === "effect") value = $effects[data]?.color || ""
         else if (selection.id === "output") value = $outputs[data.id]?.color || ""
         else if (selection.id === "profile") value = $profiles[data.id]?.color || ""

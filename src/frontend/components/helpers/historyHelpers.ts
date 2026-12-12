@@ -7,8 +7,8 @@ import { translateText } from "../../utils/language"
 import { updateThemeValues } from "../../utils/updateSettings"
 import { EMPTY_CATEGORY, EMPTY_EFFECT, EMPTY_EVENT, EMPTY_LAYOUT, EMPTY_PLAYER_VIDEO, EMPTY_PROJECT, EMPTY_PROJECT_FOLDER, EMPTY_SCENE, EMPTY_SECTION, EMPTY_SLIDE, EMPTY_STAGE, EMPTY_TAG } from "../../values/empty"
 import { getWeekNumber } from "../drawer/calendar/calendar"
-import { audioFolders, categories, mediaFolders, outputs, overlayCategories, templateCategories, templates } from "./../../stores"
-import { clone, keysToID, sortByName } from "./array"
+import { audioFolders, categories, mediaFolders, outputs, overlayCategories } from "./../../stores"
+import { keysToID, sortByName } from "./array"
 import { addToPos } from "./mover"
 import { isOutCleared } from "./output"
 import { saveTextCache } from "./setShow"
@@ -243,16 +243,6 @@ export const _updaters = {
             activeRename.set("category_" + get(activeDrawerTab) + "_" + id)
         }
     },
-    category_templates: {
-        store: templateCategories,
-        ...getDefaultCategoryUpdater("templates"),
-        select: (id: string, _data, initializing: boolean) => {
-            if (!initializing) return
-
-            setDrawerTabData("templates", id)
-            activeRename.set("category_" + get(activeDrawerTab) + "_" + id)
-        }
-    },
     category_media: { store: mediaFolders, ...getDefaultCategoryUpdater("media") },
     category_audio: { store: audioFolders, ...getDefaultCategoryUpdater("audio") },
     audio_playlists: { store: audioPlaylists, ...getDefaultCategoryUpdater("audio"), empty: { name: "", songs: [] } },
@@ -301,27 +291,6 @@ export const _updaters = {
     },
     scene_key: { store: scenes, empty: {}, timestamp: true },
 
-    template: {
-        store: templates,
-        empty: EMPTY_SLIDE,
-        initialize: (data, id: string) => {
-            // get selected category
-            if (get(drawerTabsData).templates?.activeSubTab && get(templateCategories)[get(drawerTabsData).templates.activeSubTab!]) {
-                data.category = get(drawerTabsData).templates.activeSubTab
-            }
-
-            activeRename.set("template_" + id)
-
-            return data
-        },
-        timestamp: true
-    },
-    template_items: { store: templates, empty: [], timestamp: true },
-    template_name: { store: templates, empty: "", timestamp: true },
-    template_color: { store: templates, empty: null, timestamp: true },
-    template_category: { store: templates, empty: null, timestamp: true },
-    template_settings: { store: templates, empty: {}, timestamp: true },
-
     player_video: { store: playerVideos, empty: EMPTY_PLAYER_VIDEO },
 
     event: {
@@ -350,11 +319,6 @@ export const _updaters = {
         initialize: (data: any) => {
             const replacer: any = {}
 
-            // template
-            let template = _show().get("settings.template") || null
-            // TODO: set default template from settings!
-            if (!template) template = get(templates).default ? "default" : null
-            if (template) replacer.template = clone(template)
 
             // category
             if (get(drawerTabsData).shows?.activeSubTab !== "all") replacer.category = get(drawerTabsData).shows?.activeSubTab

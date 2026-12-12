@@ -29,7 +29,7 @@ import { formatText } from "../show/formatTextEditor"
 import { pauseTimeline, setTimelineTime, startTimeline, stopTimeline } from "../timeline/TimelinePlayback"
 import { runActionByName, runActionId, toggleAction } from "./actions"
 import { getActions, getCategories, getOutput, getOutputGroupName, getOutputSlideText, getPlayingAudioData, getPlayingAudioDuration, getPlayingAudioTime, getPlayingPlaylist, getPlayingVideoDuration, getPlayingVideoState, getPlayingVideoTime, getPlaylists, getProject, getProjects, getShow, getShowLayout, getShows, getSlide, getVariable, getVariables } from "./apiGet"
-import { addGroup, addToProject, audioSeekTo, changeDrawZoom, changeShowLayout, changeVariable, createProject, deleteProject, disableSlide, editTimer, getClearedState, getMediaLoopState, getPDFThumbnails, getPlainText, getShowGroups, getTimersDetailed, gotoGroup, moveStageConnection, muteChannel, pauseAudio, pauseTimerById, pauseTimerByName, playAudio, playMedia, rearrangeGroups, removeProjectItem, renameProject, selectEffectById, selectProjectById, selectProjectByIndex, selectProjectByName, selectShowById, selectShowByName, selectSlideByIndex, selectSlideByName, setNextSlideTimer, setShowAPI, setTemplate, startPlaylistByName, startProjectItemByName, stopAudio, stopTimerById, stopTimerByName, timerSeekAdd, timerSeekTo, toggleAudioRecording, toggleIcecast, toggleLock, toggleMediaLoop, toggleMediaMute, toggleOutputRecording, toggleSttListening, updateVolumeValues, videoSeekTo } from "./apiHelper"
+import { addToProject, audioSeekTo, changeDrawZoom, changeShowLayout, changeVariable, createProject, deleteProject, disableSlide, editTimer, getClearedState, getMediaLoopState, getPDFThumbnails, getPlainText, getShowGroups, getTimersDetailed, gotoGroup, moveStageConnection, muteChannel, pauseAudio, pauseTimerById, pauseTimerByName, playAudio, playMedia, removeProjectItem, renameProject, selectEffectById, selectProjectById, selectProjectByIndex, selectProjectByName, selectShowById, selectShowByName, selectSlideByIndex, selectSlideByName, setNextSlideTimer, setShowAPI, startPlaylistByName, startProjectItemByName, stopAudio, stopTimerById, stopTimerByName, timerSeekAdd, timerSeekTo, toggleAudioRecording, toggleIcecast, toggleLock, toggleMediaLoop, toggleMediaMute, toggleOutputRecording, toggleSttListening, updateVolumeValues, videoSeekTo } from "./apiHelper"
 import { oscToAPI } from "./apiOSC"
 import { emitData } from "./emitters"
 import { sendRestCommandSync } from "./rest"
@@ -73,7 +73,6 @@ export type API_disable_slide = {
     value?: boolean // unset = toggle
 }
 export type API_id_value = { id: string; value: string }
-export type API_rearrange = { showId: string; from: number; to: number }
 export type API_group = { showId: string; groupId: string }
 export type API_layout = { showId: string; layoutId: string }
 export type API_slide_thumbnail = { showId?: string; layoutId?: string; index?: number }
@@ -168,9 +167,6 @@ export const API_ACTIONS = {
     change_layout: (data: API_layout) => changeShowLayout(data),
     set_plain_text: (data: API_id_value) => formatText(data.value, data.id),
     set_show: (data: API_id_value) => setShowAPI(data.id, data.value),
-    rearrange_groups: (data: API_rearrange) => rearrangeGroups(data),
-    add_group: (data: API_group) => addGroup(data),
-    set_template: (data: API_id) => setTemplate(data.id),
     set_next_slide_timer: (data: API_numval) => setNextSlideTimer(data.value),
     change_slide_timeline_speed: (data: API_numval) => slideTimelineSpeedMultiplier.set(data.value ?? 1),
 
@@ -180,7 +176,6 @@ export const API_ACTIONS = {
     random_slide: () => randomSlide(),
     index_select_slide: (data: API_slide_index) => selectSlideByIndex(data), // BC
     name_select_slide: (data: API_strval) => selectSlideByName(data.value), // BC
-    id_select_group: (data: API_id) => gotoGroup(data.id), // BC
     disable_slide: (data: API_disable_slide) => disableSlide(data),
 
     // CLEAR

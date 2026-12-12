@@ -1,13 +1,12 @@
 import { get } from "svelte/store"
 import type { History, HistoryNew, HistoryTypes } from "../../../types/History"
-import { activePage, activeProject, activeShow, contextActive, historyCacheCount, isDev, outputs, projects, undoHistory } from "../../stores"
+import { activePage, contextActive, historyCacheCount, isDev, outputs, undoHistory } from "../../stores"
 import { redoHistory } from "./../../stores"
 import { areObjectsEqual, clone } from "./array"
 import { historyActions } from "./historyActions"
 import { createStore, createStoreHistory, deleteStore, deleteStoreHistory, updateStore, updateStoreHistory } from "./historyStores"
 import { deselect } from "./select"
 import { loadShows } from "./setShow"
-import { removeTemplatesFromShow } from "./show"
 import { _show } from "./shows"
 
 // override previous history
@@ -73,8 +72,6 @@ export function history(obj: History, shouldUndo: null | boolean = null) {
                 // CSS text style
                 // if (obj.newData?.style?.key === "text-style" && old.style.values?.[0]?.[0]) old.style.values = old.style.values[0]
 
-                // remove templates because slide has manual updates
-                if (!shouldUndo) removeTemplatesFromShow(showID || "", obj.location.slide)
                 break
             case "setItems":
             case "setStyle":
@@ -85,8 +82,6 @@ export function history(obj: History, shouldUndo: null | boolean = null) {
                         .set(obj.newData.style)
                 }
 
-                // remove templates because slide has manual updates
-                if (!shouldUndo) removeTemplatesFromShow(showID || "", obj.location?.slide)
                 break
             case "slideStyle":
                 old = {

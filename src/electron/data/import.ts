@@ -45,16 +45,12 @@ const specialImports = {
 export async function importShow(id: string, files: string[] | null) {
     if (!files?.length) return
 
-    const supported = ["freeshow", "freeshow_project", "freeshow_template", "freeshow_overlay", "freeshow_action", "freeshow_stage", "freeshow_theme", "txt", "word", "pdf", "powerpoint", "powerkey", "calendar"]
+    const supported = ["freeshow", "freeshow_project", "freeshow_overlay", "freeshow_action", "freeshow_stage", "freeshow_theme", "txt", "word", "pdf", "powerpoint", "powerkey", "calendar"]
     if (!supported.includes(id)) return
     let data: (FileData | string)[] = []
 
     if (id === "freeshow_project") {
         await importProject(files)
-        return
-    }
-    if (id === "freeshow_template") {
-        await importTemplate(files)
         return
     }
     if (id === "freeshow_overlay") {
@@ -137,35 +133,6 @@ async function importProject(files: string[]) {
     if (!data.length) return
 
     sendToMain(ToMain.IMPORT2, { channel: "freeshow_project", data })
-}
-
-// TEMPLATE
-
-async function importTemplate(files: string[]) {
-    sendToMain(ToMain.ALERT, "popup.importing")
-
-    // some .fstemplate files are plain JSON and others are zip
-    const zipFiles: string[] = []
-    const jsonFiles: string[] = []
-    await asyncPool(20, files, async (file) => {
-        const zip = await isZip(file)
-        if (zip) zipFiles.push(file)
-        else jsonFiles.push(file)
-    })
-
-    const data: FileData[] = []
-    await asyncPool(20, jsonFiles, async (file) => {
-        data.push(await readFile(file))
-    })
-
-    const importFolder = getDataFolderPath("imports", "Templates")
-
-    for (const zipFile of zipFiles) {
-        const dataFile = await extractZipDataAndMedia(zipFile, importFolder)
-        if (dataFile) data.push(dataFile)
-    }
-
-    sendToMain(ToMain.IMPORT2, { channel: "freeshow_template", data })
 }
 
 // OVERLAY

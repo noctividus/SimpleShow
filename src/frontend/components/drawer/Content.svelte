@@ -10,7 +10,6 @@
     import OBS from "./pages/OBS.svelte"
     import Scenes from "./pages/Scenes.svelte"
     import Shows from "./pages/Shows.svelte"
-    import Templates from "./pages/Templates.svelte"
     import Variables from "./pages/Variables.svelte"
     import Timers from "./timers/Timers.svelte"
 
@@ -54,10 +53,7 @@
     {:else if id === "media"}
         <Media {active} {searchValue} bind:streams />
     {:else if id === "audio"}
-        <Audio {active} {searchValue} />
-    {:else if id === "templates"}
-        <Templates {active} {searchValue} />
-    {:else if id === "calendar"}
+        <Audio {active} {searchValue} />    {:else if id === "calendar"}
         <Calendar {active} {searchValue} />
     {:else if id === "functions"}
         {#if active === "actions"}

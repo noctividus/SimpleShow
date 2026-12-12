@@ -47,7 +47,7 @@ async function createInteractionShow(id: string) {
 
     const category = "presentation"
     const layoutId = uid()
-    let show = new ShowObj(false, category, layoutId, Date.now(), false)
+    let show = new ShowObj(false, category, layoutId, Date.now())
     show.name = checkName(interaction.name || "")
 
     show.origin = "interaction"

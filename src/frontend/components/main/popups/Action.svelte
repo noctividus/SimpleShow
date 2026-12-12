@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte"
     import { uid } from "uid"
-    import { actionMoreOptionsUsed, actions, activePopup, activeShow, drawerTabsData, groups, overlays, popupData, showsCache, templates, timers } from "../../../stores"
+    import { actionMoreOptionsUsed, actions, activePopup, activeShow, drawerTabsData, groups, overlays, popupData, showsCache, timers } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { imageExtensions } from "../../../values/extensions"
     import CreateAction from "../../actions/CreateAction.svelte"
@@ -43,9 +43,6 @@
             popupData.set({ ...$popupData, id })
         } else if (mode === "overlay") {
             if (id) action = $overlays[$popupData.overlayId]?.actions?.find((a) => a.id === id) || action
-            else id = uid()
-        } else if (mode === "template") {
-            if (id) action = $templates[$popupData.templateId]?.settings?.actions?.find((a) => a.id === id) || action
             else id = uid()
         } else {
             // old
@@ -270,22 +267,6 @@
 
             let newData = { key: "actions", data: overlayActions }
             history({ id: "UPDATE", newData, oldData: { id: overlayId }, location: { page: "drawer", id: "overlay_key", override: `actions_${overlayId}` } })
-        } else if (mode === "template") {
-            let templateId = $popupData.templateId
-            let template = $templates[templateId]
-            if (!template) return activePopup.set(null)
-            if (!action.triggers?.length) return
-
-            let templateSettings = template?.settings || {}
-
-            let templateActions = templateSettings.actions || []
-            let existingIndex = templateActions.findIndex((a) => a.id === id || a.triggers?.[0] === action.triggers?.[0])
-            if (existingIndex > -1) templateActions[existingIndex] = action
-            else templateActions.push(action)
-
-            templateSettings.actions = templateActions
-            let newData = { key: "settings", data: templateSettings }
-            history({ id: "UPDATE", newData, oldData: { id: templateId }, location: { page: "drawer", id: "template_settings", override: `actions_${templateId}` } })
         } else if (mode !== "slide") {
             let exists = !!$actions[id]
             actions.update((a) => {

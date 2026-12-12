@@ -44,8 +44,6 @@ import Emitters from "../components/main/popups/Emitters.svelte"
 import Export from "../components/main/popups/export/Export.svelte"
 import FindReplace from "../components/main/popups/FindReplace.svelte"
 import History from "../components/main/popups/History.svelte"
-import Import from "../components/main/popups/Import.svelte"
-import ImportCalendar from "../components/main/popups/ImportCalendar.svelte"
 import Initialize from "../components/main/popups/Initialize.svelte"
 import InteractionInput from "../components/main/popups/InteractionInput.svelte"
 import Translate from "../components/main/popups/localization/Translate.svelte"
@@ -72,13 +70,10 @@ import Restore from "../components/main/popups/Restore.svelte"
 import SelectShow from "../components/main/popups/SelectShow.svelte"
 import SelectStageLayout from "../components/main/popups/SelectStageLayout.svelte"
 import SelectStyle from "../components/main/popups/SelectStyle.svelte"
-import SelectTemplate from "../components/main/popups/SelectTemplate.svelte"
 import SetTime from "../components/main/popups/SetTime.svelte"
 import Shortcuts from "../components/main/popups/Shortcuts.svelte"
 import SlideMidi from "../components/main/popups/SlideMidi.svelte"
 import SlideShortcut from "../components/main/popups/SlideShortcut.svelte"
-import TemplateInfo from "../components/main/popups/TemplateInfo.svelte"
-import TemplateStyleOverrides from "../components/main/popups/TemplateStyleOverrides.svelte"
 import Timecode from "../components/main/popups/Timecode.svelte"
 import TimelineSettings from "../components/main/popups/TimelineSettings.svelte"
 import Timer from "../components/main/popups/Timer.svelte"
@@ -97,7 +92,6 @@ export const popups: { [key in Popups]: ComponentType } = {
     show: CreateShow,
     delete_show: DeleteShow,
     select_show: SelectShow,
-    select_template: SelectTemplate,
     select_style: SelectStyle,
     select_stage_layout: SelectStageLayout,
     delete_duplicated_shows: DeleteDuplicatedShows,
@@ -108,7 +102,6 @@ export const popups: { [key in Popups]: ComponentType } = {
     manage_colors: ManageColors,
     manage_metadata: ManageMetadata,
     manage_dynamic_values: ManageDynamicValues,
-    template_style_overrides: TemplateStyleOverrides,
     regex_manager: RegexManager,
     choose_media_input: ChooseMediaInput,
     create_online: CreatePlayer,
@@ -169,7 +162,6 @@ export const popups: { [key in Popups]: ComponentType } = {
     effect_items: EffectItems,
     timeline: TimelineSettings,
     timecode: Timecode,
-    template_info: TemplateInfo,
     cleaning_utility: CleaningUtility,
     node_options: NodeOptions,
     ai_model_manager: AiModelManager,

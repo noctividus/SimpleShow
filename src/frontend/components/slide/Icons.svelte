@@ -278,15 +278,7 @@
         </div>
     {/if}
 
-    {#if slide?.settings?.template}
-        <div>
-            <div class="button">
-                <Button style="padding: 3px;" redHover title={translateText("actions.remove")} {zoom} on:click={() => removeSlideSetting("template")}>
-                    <Icon id="templates" size={0.9} white />
-                </Button>
-            </div>
-        </div>
-    {/if}
+    
 </div>
 
 <style>

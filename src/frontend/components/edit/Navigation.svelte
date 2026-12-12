@@ -37,7 +37,6 @@
         camera: () => $activeEdit.data?.name,
         audio: (id: string) => getFileName(id),
         overlay: (id: string) => $overlays[id]?.name || "",
-        template: (id: string) => $templates[id]?.name || "",
         scene: (id: string) => $scenes[id]?.name || "",
         effect: (id: string) => $effects[id]?.name || ""
     }

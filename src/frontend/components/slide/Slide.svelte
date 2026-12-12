@@ -15,7 +15,7 @@
     import { getContrast, hexToRgb, splitRgb } from "../helpers/color"
     import Icon from "../helpers/Icon.svelte"
     import { getMedia, getMediaCached, getMediaStyle, mediaSize } from "../helpers/media"
-    import { allOutputsHasStyleTemplate, getActiveOutputs, getFirstActiveOutput, getResolution, getSlideFilter, setTemplateStyle } from "../helpers/output"
+    import { getActiveOutputs, getFirstActiveOutput, getResolution, getSlideFilter } from "../helpers/output"
     import { getGroupName, isSlideLocked } from "../helpers/show"
     import { _show } from "../helpers/shows"
     import Effect from "../output/effects/Effect.svelte"
@@ -221,17 +221,6 @@
     // correct view order based on arranged order in Items.svelte (?.reverse())
     $: itemsList = clone(slide.items) || []
 
-    // style template preview
-    $: styleTemplateActive = $special.styleTemplatePreview !== false && allOutputsHasStyleTemplate({ $outputs, $styles })
-    $: if (styleTemplateActive) updateItemsList(slide, currentStyle)
-    else itemsList = clone(slide.items) || []
-    function updateItemsList(_updater: any = null, _style: any = null) {
-        itemsList = setTemplateStyle({ id: showId, index }, currentStyle, clone(slide.items) || [], outputId, slide?.customDynamicValues, true)
-    }
-
-    // $: styleTemplate = getStyleTemplate(null, currentStyle)
-    // || styleTemplate.settings?.backgroundColor
-
     $: outputId = getActiveOutputs($outputs, false, true)[0]
 
     // slide timer
@@ -361,8 +350,8 @@
                                     clickRevealed={!!output?.clickRevealed}
                                     {centerPreview}
                                     preview
-                                    outputStyle={styleTemplateActive ? currentStyle : null}
-                                    styleTemplateUsed={styleTemplateActive}
+                                    outputStyle={null}
+                                    
 
                                 />
                             {/if}

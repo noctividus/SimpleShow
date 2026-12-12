@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { activeEdit, activeShow, showsCache, templates } from "../../../stores"
+    import { activeEdit, activeShow, showsCache } from "../../../stores"
     import { clone } from "../../helpers/array"
     import { history } from "../../helpers/history"
     import { getLayoutRef } from "../../helpers/show"
@@ -22,23 +22,12 @@
 
     $: currentSlideData = ref?.[currentSlideNumber]?.data || null
 
-    $: isTemplate = $activeEdit.type === "template"
-    $: filterData = (isTemplate ? $templates[currentId] : currentSlideData) || {}
+    $: filterData = currentSlideData || {}
 
     export function valueChanged(input: EditInput) {
         if (!currentSlideData) return
         let value = input.values.value
         value = addFilterString(currentSlideData[input.id] || "", [input.key, value])
-
-        // if  (isTemplate) {
-        //     // history({
-        //     //     id: "UPDATE",
-        //     //     oldData: { id: currentId },
-        //     //     newData: { key: "items", subkey: "style", data: Object.values(values)[0], indexes: allItems },
-        //     //     location: { page: "edit", id: $activeEdit.type + "_items", override: true }
-        //     // })
-        //     return
-        // }
 
         let indexes = [currentSlideNumber]
         let override = [currentId, currentSlideNumber, input.id, input.key].join("_")

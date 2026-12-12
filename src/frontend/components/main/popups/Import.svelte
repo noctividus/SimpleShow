@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { Main } from "../../../../types/IPC/Main"
     import { importFromClipboard } from "../../../converters/importHelpers"
+    import { Main } from "../../../../types/IPC/Main"
     import { sendMain } from "../../../IPC/main"
     import { activePopup, alertMessage, os, popupData } from "../../../stores"
     import { translateText } from "../../../utils/language"
@@ -17,7 +17,6 @@
     const freeshow_formats = [
         { name: "formats.show", title: "SimpleShow Presentation File", icon: "slide", extensions: ["show", "json"], id: "freeshow" },
         { name: "formats.project", title: "SimpleShow Project File", icon: "project", extensions: ["project", "shows", "json", "zip"], id: "freeshow_project" }, // , "fsproject", "fsp"
-        { name: "formats.template", title: "SimpleShow Template File", icon: "templates", extensions: ["fstemplate", "fst", "template", "json", "zip"], id: "freeshow_template" },
         { name: "formats.overlay", title: "SimpleShow Overlay File", icon: "overlays", extensions: ["fsoverlay", "fso", "overlay", "json", "zip"], id: "freeshow_overlay" },
         { name: "formats.action", title: "SimpleShow Action File", icon: "actions", extensions: ["fsaction", "action", "json"], id: "freeshow_action" },
         { name: "stage.stage_layout", title: "SimpleShow Stage Layout File", icon: "stage", extensions: ["fsstage", "stage", "json"], id: "freeshow_stage" },
@@ -25,7 +24,7 @@
     ]
 
     const freeshow_primary_formats = freeshow_formats.filter((format) => ["freeshow", "freeshow_project"].includes(format.id))
-    const freeshow_more_formats = freeshow_formats.filter((format) => ["freeshow_template", "freeshow_overlay", "freeshow_action", "freeshow_stage", "freeshow_theme"].includes(format.id))
+    const freeshow_more_formats = freeshow_formats.filter((format) => ["freeshow_overlay", "freeshow_action", "freeshow_stage", "freeshow_theme"].includes(format.id))
 
     const text_formats = [
         { name: "formats.text", extensions: ["txt"], id: "txt" },

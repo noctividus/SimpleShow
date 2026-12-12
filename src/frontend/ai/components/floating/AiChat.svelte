@@ -22,9 +22,7 @@
         if (editState?.type === "overlay" && editState.id) {
             return `overlay_${editState.id}`
         }
-        if (editState?.type === "template" && editState.id) {
-            return `template_${editState.id}`
-        }
+        
         if (editState?.slide !== undefined && editState?.slide !== null) {
             const showId = showState?.id || editState.showId || ""
             const ref = getLayoutRef(showId)

@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte"
     import type { Item } from "../../../../types/Show"
-    import { activeEdit, activeShow, overlays, popupData, templates } from "../../../stores"
+    import { activeEdit, activeShow, overlays, popupData } from "../../../stores"
     import { history } from "../../helpers/history"
     import { getLayoutRef } from "../../helpers/show"
     import { _show } from "../../helpers/shows"
@@ -19,7 +19,6 @@
     function getItems() {
         let slide = {}
         if (type === "overlay") slide = $overlays
-        else if (type === "template") slide = $templates
 
         slideItems = slide[$activeEdit.id!]?.items
     }
@@ -46,7 +45,7 @@
         if (indexes.some((i) => !slideItems[i])) return
         let actions = indexes.map((i) => slideItems[i].actions)
 
-        if (type === "overlay" || type === "template") {
+        if (type === "overlay") {
             history({
                 id: "UPDATE",
                 oldData: { id: $activeEdit.id },

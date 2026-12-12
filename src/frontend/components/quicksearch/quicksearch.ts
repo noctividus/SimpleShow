@@ -73,7 +73,7 @@ export async function quicksearch(searchValue: string, categoryFilter: null | Se
             addValues(trimValues(sort(getEditActions())), "custom_actions")
         }
 
-        const isEditMode = get(activePage) === "edit" && (get(activeEdit).slide !== undefined || get(activeEdit).type === "overlay" || get(activeEdit).type === "template")
+        const isEditMode = get(activePage) === "edit" && (get(activeEdit).slide !== undefined || get(activeEdit).type === "overlay")
         const isStageMode = get(activePage) === "stage" && get(activeStage).id
 
         if (isEditMode) {
@@ -526,7 +526,6 @@ const mainPages = [
     { id: "media", name: "tabs.media", icon: "media", aliases: ["category.pictures", "category.videos", "-Photos", "-Images", "-Films"] },
     { id: "audio", name: "tabs.audio", icon: "audio", aliases: ["category.music", "media.volume", "audio.metronome", "audio.settings"] },
     { id: "overlays", name: "tabs.overlays", icon: "overlays", aliases: ["-Props", "-Alerts", "-Messages", "-Popups", "-Notices"] },
-    { id: "templates", name: "tabs.templates", icon: "templates" },
     { id: "calendar", name: "tabs.calendar", icon: "calendar", aliases: ["menu._title_calendar"] },
     { id: "functions", name: "tabs.functions", icon: "functions" },
     // other
@@ -603,7 +602,6 @@ const popups = [
     { id: "project", name: "new.project", icon: "add", aliases: ["-New Playlist", "-New Schedule", "-New Agenda", "-New Service", "-New Sermon", "-New Event"] },
     { id: "overlay", name: "new.overlay", icon: "add", data: { drawerTab: "overlays" } },
     { id: "effect", name: "new.effect", icon: "add", data: { drawerTab: "effects" } },
-    { id: "template", name: "new.template", icon: "add", data: { drawerTab: "templates" } },
     // logs
     { id: "error_log", name: "actions.open_error_log", icon: "document", data: { settingsTab: "other" }, aliases: ["-Freeze"] }
 ]
@@ -647,7 +645,6 @@ const faq = [
     { id: "https://freeshow.app/docs/projects", name: "About Projects", icon: "help" },
     { id: "https://freeshow.app/docs/show-type", name: "About Shows", icon: "help" },
     { id: "https://freeshow.app/docs/overlays", name: "About Overlays", icon: "help" },
-    { id: "https://freeshow.app/docs/templates", name: "About Templates", icon: "help" },
     { id: "https://freeshow.app/docs/outputs", name: "Multiple Outputs", icon: "help", aliases: ["-Livestream", "-OBS"] },
     { id: "https://freeshow.app/docs/cloud", name: "Cloud Sync", icon: "help" },
     // Docs Help

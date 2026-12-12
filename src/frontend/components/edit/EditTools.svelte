@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Item, ItemType, Line, Slide } from "../../../types/Show"
     import type { TabsObj } from "../../../types/Tabs"
-    import { activeEdit, activeShow, copyPasteEdit, overlays, selected, showsCache, storedEditMenuState, templates } from "../../stores"
+    import { activeEdit, activeShow, copyPasteEdit, overlays, selected, showsCache, storedEditMenuState } from "../../stores"
     import { getAccess } from "../../utils/profile"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
@@ -21,7 +21,6 @@
     import ItemStyle from "./tools/ItemStyle.svelte"
     import SlideFilters from "./tools/SlideFilters.svelte"
     import SlideStyle from "./tools/SlideStyle.svelte"
-    import TemplateStyle from "./tools/TemplateStyle.svelte"
     import { itemBoxes } from "./values/boxes"
 
     let tabs: TabsObj = {
@@ -39,25 +38,10 @@
 
     // is not template or overlay
     $: isShow = !activeId
-    $: tabs.filters.remove = !isShow // TODO: set filters in template / overlay ? ( && $activeEdit.type !== "template")
-    $: tabs.slide.remove = (!isShow && $activeEdit.type !== "template" && $activeEdit.type !== "overlay") || templateTextMode
+    $: tabs.filters.remove = !isShow // TODO: set filters in template / overlay ? ()
+    $: tabs.slide.remove = (!isShow && $activeEdit.type !== "template" && $activeEdit.type !== "overlay")
     $: if ((tabs.slide.remove && active === "slide") || (tabs.filters.remove && active === "filters")) active = "text"
 
-    $: templateTextMode = $activeEdit.type === "template" && $templates[activeId]?.settings?.mode === "text"
-    $: if (templateTextMode) {
-        tabs.item.remove = true
-        // tabs.slide.remove = true
-    } else {
-        tabs.item.remove = false
-        // tabs.slide.remove = false
-    }
-    $: templateItemMode = $activeEdit.type === "template" && $templates[activeId]?.settings?.mode === "item"
-    $: if (templateItemMode) {
-        if (active === "text") active = "item"
-        tabs.text.remove = true
-    } else {
-        tabs.text.remove = false
-    }
 
     $: showIsActive = $activeShow && ($activeShow.type === undefined || $activeShow.type === "show")
     $: editSlideSelected = $activeEdit.slide !== null && $activeEdit.slide !== undefined
@@ -97,7 +81,6 @@
     let allSlideItems: Item[] = []
     $: {
         if ($activeEdit.type === "overlay") allSlideItems = clone($overlays[activeId]?.items || [])
-        else if ($activeEdit.type === "template") allSlideItems = clone($templates[activeId]?.items || [])
         else allSlideItems = editSlideSelected && activeIsShow && ref.length > activeSlide ? clone(_show().slides([ref[activeSlide]?.id]).get("items")[0] || []) : []
     }
     const getItemsByIndex = (array: number[]): Item[] => array.map((i) => allSlideItems[i])
@@ -151,7 +134,6 @@
         // get selected slide(s)
         let slides: any[] = []
         if ($activeEdit.type === "overlay") slides = [$overlays[activeId]]
-        else if ($activeEdit.type === "template") slides = [$templates[activeId]]
         else {
             let activeSlides: string[] = []
             // all slides
@@ -196,18 +178,11 @@
                 return
             }
 
-            if (active === "slide") {
-                if ($activeEdit.type !== "template") return
 
-                let id = $activeEdit?.id || ""
-                history({ id: "UPDATE", newData: { key: "settings", data: {} }, oldData: { id }, location: { page: "edit", id: "template_settings", override: id } })
-                return
-            }
 
             if (active !== "text") return
 
             if ($activeEdit.type === "overlay") overlays.update(updateItemValues)
-            else if ($activeEdit.type === "template") templates.update(updateItemValues)
 
             function updateItemValues(a: any) {
                 if (!a[$activeEdit.id!]?.items) return
@@ -363,7 +338,7 @@
     $: currentShow = $showsCache[$activeShow?.id || ""]
     $: isLocked = activeId ? false : currentShow?.locked || isSlideLocked($activeShow?.id || "", ref[activeSlide]?.id || "", currentShow) || profile.global === "read" || profile[currentShow?.category || ""] === "read"
     // $: isDefault = $activeEdit.type === "overlay" ? $overlays[activeId || ""]?.isDefault : $activeEdit.type === "template" ? $templates[activeId || ""]?.isDefault : false
-    $: overflowHidden = !!(isShow || $activeEdit.type === "template" || $activeEdit.type === "overlay")
+    $: overflowHidden = !!(isShow || $activeEdit.type === "overlay")
 
     $: currentCopied = $copyPasteEdit[type]
     $: currentItemStyle = getItemsStyle($showsCache[$activeEdit?.id || $activeShow?.id || ""])
@@ -435,11 +410,7 @@
             </div>
         {:else if active === "slide"}
             <div class="content">
-                {#if $activeEdit.type === "template"}
-                    <TemplateStyle bind:allSlideItems />
-                {:else}
-                    <SlideStyle bind:allSlideItems />
-                {/if}
+                <SlideStyle bind:allSlideItems />
             </div>
         {/if}
 

@@ -1,13 +1,12 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte"
     import type { CustomFont, Item, ItemType, Slide } from "../../../../types/Show"
-    import { activeEdit, activePopup, activeShow, alertMessage, categories, media, styles as outputStyles, overlays, selected, shownTips, showsCache, special, templates, theme, themes, timers } from "../../../stores"
+    import { activeEdit, activeShow, media, overlays, selected, showsCache, theme, themes, timers } from "../../../stores"
     import { getNormalizedKey, isFormattingKey } from "../../../utils/shortcuts"
     import { newToast } from "../../../utils/common"
     import { clone } from "../../helpers/array"
     import { history } from "../../helpers/history"
     import { getExtension, getMediaType } from "../../helpers/media"
-    import { getAllEnabledOutputs } from "../../helpers/output"
     import { getCustomMetadata, getLayoutRef, initializeMetadata } from "../../helpers/show"
     import { _show } from "../../helpers/shows"
     import { getStyles } from "../../helpers/style"
@@ -441,9 +440,7 @@
             if ($activeEdit.id) {
                 if ($activeEdit.type === "overlay") {
                     return clone($overlays[$activeEdit.id]?.items?.[allItems[0]])
-                } else if ($activeEdit.type === "template") {
-                    return clone($templates[$activeEdit.id]?.items?.[allItems[0]])
-                }
+                } else 
             }
 
             let slideId = getLayoutRef()[$activeEdit.slide!]?.id
@@ -469,7 +466,6 @@
 
         if ($activeEdit.id) {
             if ($activeEdit.type === "overlay") overlays.update(updateItemValues)
-            else if ($activeEdit.type === "template") templates.update(updateItemValues)
 
             return
         }
@@ -520,7 +516,7 @@
     function disableAutoSize(items: number[]) {
         if ($activeEdit.id) {
             if ($activeEdit.type === "overlay") overlays.update(updateAutoSize)
-            else if ($activeEdit.type === "template") templates.update(updateAutoSize)
+
             return
         }
 
@@ -698,7 +694,7 @@
         // update layout
         if ($activeEdit.id) {
             // overlay / template
-            const sourceItems = ($activeEdit.type === "overlay" ? $overlays[$activeEdit.id]?.items : $templates[$activeEdit.id]?.items) || []
+            const sourceItems = $overlays[$activeEdit.id]?.items || []
             // pair each selected item with its own computed value (data & indexes must stay aligned)
             let currentItems: Item[] = allItems.map((itemIndex) => clone(sourceItems[itemIndex]))
             const allValues: any[] = Object.values(values)[0] || []
@@ -782,72 +778,17 @@
         }
 
         // store changes for detection
-        if (!$activeEdit.id) {
-            const id = `${input.id}${input.key || ""}`
-            if (!changes[$activeEdit.slide || 0]) changes[$activeEdit.slide || 0] = {}
-            changes[$activeEdit.slide || 0][id] = JSON.stringify(input)
-            changes = changes
-        }
+
 
         updateValue({ detail: input })
     }
 
     // don't load right away (because that will load content twice)
     let loaded = false
-    let hasLoaded = false
     onMount(() => {
         loaded = true
-        setTimeout(() => (hasLoaded = true), 100)
     })
 
-    // check if the same changes are made to multiple slides, and notify the user to consider using templates
-    let changes: { [key: string]: { [key: string]: string } } = {}
-    $: if (changes) checkChanges()
-    let shownTemplateTip = false
-    function checkChanges() {
-        // alert if category has template
-        if (hasLoaded && !shownTemplateTip && ($activeEdit.type || "show") === "show") {
-            const categoryId = $showsCache[$activeShow?.id || ""]?.category || ""
-            const categoryTemplate = $categories[categoryId]?.template || ""
-            if (categoryTemplate) {
-                alertMessage.set("tips.category_template")
-                activePopup.set("alert")
-                shownTemplateTip = true
-                return
-            }
-        }
-
-        // alert if all outputs has style templates
-        if (hasLoaded && !shownTemplateTip && $special.styleTemplatePreview !== false) {
-            const outputsHasStyleTemplate = getAllEnabledOutputs().every((output) => {
-                return !!$outputStyles[output?.style || ""]?.template
-            })
-            if (outputsHasStyleTemplate) {
-                alertMessage.set("tips.style_template_active")
-                activePopup.set("alert")
-                shownTemplateTip = true
-                return
-            }
-        }
-
-        if ($shownTips.includes("consider_templates")) return
-
-        const SLIDES = 3
-        const allValues: string[] = Object.values(changes).flatMap((slide) => Object.values(slide))
-        const valueCounts = new Map<string, number>()
-
-        allValues.forEach((value) => {
-            valueCounts.set(value, (valueCounts.get(value) || 0) + 1)
-        })
-
-        const duplicates = Array.from(valueCounts.entries()).filter(([_value, count]) => count > SLIDES)
-        if (duplicates.length > 0) {
-            // openDrawer("templates")
-            alertMessage.set("tips.consider_templates")
-            activePopup.set("alert")
-            shownTips.set([...$shownTips, "consider_templates"])
-        }
-    }
 </script>
 
 <svelte:window on:keyup={keyup} on:keydown={keydown} on:mouseup={getTextSelection} on:mousedown={mousedown} />

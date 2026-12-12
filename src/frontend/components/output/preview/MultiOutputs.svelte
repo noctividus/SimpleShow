@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
-    import { activePage, activeRecording, activeStyle, audioChannelsData, dictionary, outputs, rtmpStatus, selected, settingsTab, special, streamStats, styles, templates, toggleOutputEnabled } from "../../../stores"
+    import { activePage, activeRecording, activeStyle, audioChannelsData, dictionary, outputs, rtmpStatus, selected, settingsTab, special, streamStats, styles, toggleOutputEnabled } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import AudioMeter from "../../drawer/audio/AudioMeter.svelte"
     import { stopMediaRecorder } from "../../drawer/live/recorder"
@@ -256,7 +256,6 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
         {@const style = $styles[output.style || ""] || {}}
         {@const layers = Array.isArray(style.layers) ? style.layers : clone(defaultLayers)}
         {@const hasDisabledLayers = !layers.includes("background") || layers.includes("!standalone") || !layers.includes("slide") || !layers.includes("overlays") || layers.includes("!effects")}
-        {@const styleTemplate = style.template}
         {@const isMuted = $audioChannelsData[`channel_${output.id}`]?.isMuted}
         {@const isNetworkOutput = output.ndi || output.omt || output.webrtc || output.rtmp}
 
@@ -304,7 +303,7 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
                 {/if}
 
                 <!-- icons -->
-                {#if !fullscreen && (hasDisabledLayers || styleTemplate || isMuted)}
+                {#if !fullscreen && (hasDisabledLayers || isMuted)}
                     <div class="icons">
                         <!-- active layers -->
                         {#if !layers.includes("background")}
@@ -334,17 +333,11 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
                         {/if}
 
                         <!-- style template -->
-                        {#if styleTemplate && $templates[styleTemplate]}
-                            {#if hasDisabledLayers}<div class="divider"></div>{/if}
-
-                            <div class="icon" data-title={`<b>${translateText(`settings.override_with_template`)}</b>:<br>${$templates[styleTemplate].name}`}>
-                                <Icon id="templates" size={0.8} white />
-                            </div>
-                        {/if}
+                        
 
                         <!-- muted -->
                         {#if isMuted}
-                            {#if layers.length < 3 || styleTemplate}<div class="divider"></div>{/if}
+                            {#if layers.length < 3}<div class="divider"></div>{/if}
 
                             <div class="icon muted" data-title={translateText("actions.muted")}>
                                 <Icon id="muted" size={0.8} white />

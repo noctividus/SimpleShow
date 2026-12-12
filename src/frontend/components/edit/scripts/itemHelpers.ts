@@ -4,7 +4,7 @@ import { OUTPUT } from "../../../../types/Channels"
 import type { Condition, ConditionValue, Item, ItemType, Slide } from "../../../../types/Show"
 import type { StageItem } from "../../../../types/Stage"
 import { AudioMicrophone } from "../../../audio/audioMicrophone"
-import { activeEdit, activeShow, activeStage, activeTimers, audioChannelsData, overlays, refreshEditSlide, showsCache, stageShows, templates, timers, variables } from "../../../stores"
+import { activeEdit, activeShow, activeStage, activeTimers, audioChannelsData, overlays, refreshEditSlide, showsCache, stageShows, timers, variables } from "../../../stores"
 import { isOutputWindow } from "../../../utils/common"
 import { send } from "../../../utils/request"
 import { addSlideAction } from "../../actions/actions"
@@ -22,9 +22,9 @@ import { getItemText, setCaret } from "./textStyle"
 
 export const DEFAULT_ITEM_STYLE = "top:88px;left:50px;height:904px;width:1820px;"
 
-function getDefaultStyles(type: ItemType, templateItems: Item[] | null = null) {
+function getDefaultStyles(type: ItemType) {
     // Get position styles from template or use default from boxes.ts
-    const positionStyle = templateItems?.find((a) => (a.type || "text") === type)?.style || DEFAULT_ITEM_STYLE
+    const positionStyle = DEFAULT_ITEM_STYLE
 
     // Get default styles from boxes configuration
     const boxDefaults = itemBoxes[type]?.sections?.font?.inputs?.flat() || []
@@ -42,18 +42,16 @@ function getDefaultStyles(type: ItemType, templateItems: Item[] | null = null) {
 }
 
 export function addItem(type: ItemType, id: string | null = null, options: any = {}, textValue = "", customStyles: { [key: string]: string } | null = null, index = -1) {
-    const activeTemplate: string | null = get(activeShow)?.id ? get(showsCache)[get(activeShow)!.id]?.settings?.template : null
-    const template = activeTemplate ? get(templates)[activeTemplate]?.items : null
 
     const newData: Item = {
-        style: getDefaultStyles(type, template),
+        style: getDefaultStyles(type),
         type
     }
     if (id) newData.id = id
 
     const currentItems = getEditItems()
     const itemsCount = currentItems.length
-    if (itemsCount && itemsCount >= (template?.length || 0)) newData.style = getLikelyPosition(currentItems, newData.style)
+    if (itemsCount) newData.style = getLikelyPosition(currentItems, newData.style)
 
     // set custom style values (like position)
     if (customStyles) {
@@ -65,7 +63,7 @@ export function addItem(type: ItemType, id: string | null = null, options: any =
     const selectedIndex = index === -1 ? itemsCount : index
     activeEdit.update((ae) => ({ ...ae, items: [selectedIndex] }))
 
-    if (type === "text") newData.lines = [{ align: template?.[0]?.lines?.[0]?.align || "", text: [{ value: textValue, style: template?.[0]?.lines?.[0]?.text?.[0]?.style || "" }] }]
+    if (type === "text") newData.lines = [{ align: "", text: [{ value: textValue, style: "font-size:100px;color:#ffffff;" }] }]
     // else if (type === "timer") newData.timer = { id: uid(), name: get(dictionary).timer?.counter || "Counter", type: "counter", start: 300, end: 0 }
     else if (type === "timer") {
         const timerId = options.timer?.id || sortByName(keysToID(get(timers)))[0]?.id || getSingleTimerId()
@@ -178,7 +176,7 @@ export function getEditSlide() {
 
     if (active.id) {
         if (active.type === "overlay") return get(overlays)[active.id]
-        if (active.type === "template") return get(templates)[active.id]
+        
         return null
     }
 

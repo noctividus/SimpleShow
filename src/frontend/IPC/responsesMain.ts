@@ -22,11 +22,11 @@ import { defaultThemes } from "../components/settings/tabs/defaultThemes"
 import { processTimecodeFrame, updateTimelineStatus, updateTimelineTime } from "../components/timeline/timecode"
 import { convertCalendar } from "../converters/calendar"
 import { createImageShow } from "../converters/imageShow"
-import { importAction, importOverlay, importShow, importSpecific, importStage, importTemplate } from "../converters/importHelpers"
+import { importAction, importOverlay, importShow, importSpecific, importStage } from "../converters/importHelpers"
 import { convertPowerpoint } from "../converters/powerpoint/powerpointImporter"
 import { addToProject, importProject, updateRecentlyAddedFiles } from "../converters/project"
 import { convertTexts } from "../converters/txt"
-import { activeEdit, activePage, activePopup, activeShow, activeTimers, aiSttStatus, alertMessage, audioData, currentOutputSettings, dataPath, driveKeys, events, folders, icecastStatus, media, mediaDownloads, outputs, overlays, pdfImports, popupData, presentationData, projects, projectTemplates, providerConnections, recentFiles, redoHistory, rtmpStatus, streamStats, shows, showsCache, spellcheck, stageShows, templates, textCache, theme, themes, timers, undoHistory, variables, windowState } from "../stores"
+import { activeEdit, activePage, activePopup, activeShow, activeTimers, aiSttStatus, alertMessage, audioData, currentOutputSettings, dataPath, driveKeys, events, folders, icecastStatus, media, mediaDownloads, outputs, overlays, pdfImports, popupData, presentationData, projects, projectTemplates, providerConnections, recentFiles, redoHistory, rtmpStatus, streamStats, shows, showsCache, spellcheck, stageShows, textCache, theme, themes, timers, undoHistory, variables, windowState } from "../stores"
 import { newToast } from "../utils/common"
 import { translateText } from "../utils/language"
 import { initializeClosing, saveComplete } from "../utils/save"
@@ -73,7 +73,6 @@ export const mainResponses: MainResponses = {
         projectTemplates.set(a.projectTemplates || {})
     },
     [Main.OVERLAYS]: (a) => overlays.set(a),
-    [Main.TEMPLATES]: (a) => templates.set(a),
     [Main.EVENTS]: (a) => events.set(a),
     [Main.MEDIA]: (a) => media.set(a),
     [Main.THEMES]: (a) => {
@@ -341,7 +340,6 @@ export const mainResponses: MainResponses = {
             // FreeShow
             freeshow: () => importShow(data),
             freeshow_project: () => importProject(data),
-            freeshow_template: () => importTemplate(data),
             freeshow_overlay: () => importOverlay(data),
             freeshow_theme: () => importSpecific(data, themes),
             freeshow_action: () => importAction(data),

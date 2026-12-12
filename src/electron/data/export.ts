@@ -7,7 +7,7 @@ import fs, { type WriteFileOptions } from "fs"
 import { basename, dirname, extname, join } from "path"
 import { EXPORT, STARTUP } from "../../types/Channels"
 import { ToMain } from "../../types/IPC/ToMain"
-import type { Overlay, Show, Slide, Template } from "../../types/Show"
+import type { Overlay, Show, Slide } from "../../types/Show"
 import type { Message } from "../../types/Socket"
 import { isProd } from "../index"
 import { sendToMain } from "../IPC/main"
@@ -19,7 +19,6 @@ import { compressToZip } from "./zip"
 
 // SHOW: .show, PROJECT: .project
 const customJSONExtensions = {
-    TEMPLATE: ".fstemplate",
     OVERLAY: ".fsoverlay",
     THEME: ".fstheme",
     ACTION: ".fsaction",
@@ -44,10 +43,6 @@ export function startExport(_e: Electron.IpcMainEvent, msg: Message) {
         if (msg.data.type === "pdf") generatePDF(join(exportFolderPath, msg.data.name), msg.data.options)
     }
 
-    if (msg.channel === "TEMPLATE") {
-        exportTemplate(msg.data)
-        return
-    }
 
     if (msg.channel === "OVERLAY") {
         exportOverlay(msg.data)
@@ -311,24 +306,6 @@ export function exportProject(data: { type: "project"; name: string; file: any; 
         },
         !!data.path
     )
-}
-
-// ----- TEMPLATE -----
-
-export function exportTemplate(data: { file: { template: Template; files?: string[] }; name: string }) {
-    sendToMain(ToMain.ALERT, "export.exporting")
-    const exportFolder = getDataFolderPath("exports")
-
-    const files: string[] = data.file.files || []
-    if (!files.length) {
-        // export as plain JSON
-        delete data.file.files
-        exportJSON(data.file, customJSONExtensions.TEMPLATE, exportFolder, data.name)
-        return
-    }
-
-    // create archive with original filenames
-    compressWithMedia(files, data.file, data.name, customJSONExtensions.TEMPLATE, exportFolder, (path) => basename(path))
 }
 
 // ----- OVERLAY -----

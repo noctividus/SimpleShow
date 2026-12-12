@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { effects, fullColors, overlays, playerVideos, scenes, templates } from "../../stores"
+    import { effects, fullColors, overlays, playerVideos, scenes } from "../../stores"
     import { getAccess } from "../../utils/profile"
     import { getContrast } from "../helpers/color"
     import Icon from "../helpers/Icon.svelte"
@@ -21,10 +21,6 @@
         overlay: (c: { name: string; id: string }) => {
             if (getAccess("overlays").global === "read" || getAccess("overlays")[c.id] === "read") return
             overlays.update((a) => setName(a, c, true))
-        },
-        template: (c: { name: string; id: string }) => {
-            if (getAccess("templates").global === "read" || getAccess("templates")[c.id] === "read") return
-            templates.update((a) => setName(a, c, true))
         },
         scene: (c: { name: string; id: string }) => {
             if (getAccess("scenes").global === "read" || getAccess("scenes")[c.id] === "read") return

@@ -99,30 +99,6 @@ export async function importShow(files: { content: string; name?: string; extens
     setTempShows(tempShows)
 }
 
-/// TEMPLATE ///
-
-export function importTemplate(files: { content: string; name?: string; extension?: string }[]) {
-    files.forEach(({ content }) => {
-        const parsed = JSON.parse(content)
-
-        // old template export does not have the "template" key (pre 1.4.5)
-        const template = parsed.template ? parsed.template : parsed
-        if (!template.items) return
-
-        const templateId = template.id
-        delete template.id
-
-        history({ id: "UPDATE", newData: { data: template }, oldData: { id: templateId }, location: { page: "drawer", id: "template" } })
-    })
-
-    if (get(activePopup)) {
-        alertMessage.set("actions.imported")
-        activePopup.set("alert")
-    } else {
-        newToast("actions.imported")
-    }
-}
-
 /// OVERLAY ///
 
 export function importOverlay(files: { content: string; name?: string; extension?: string }[]) {

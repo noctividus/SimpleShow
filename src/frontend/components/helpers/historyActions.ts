@@ -1,20 +1,16 @@
 import { get } from "svelte/store"
 import { uid } from "uid"
-import type { Item, Slide, SlideData, Template } from "../../../types/Show"
-import { breakLongLines, removeItemValues } from "../../show/slides"
-import { activeEdit, activePage, activePopup, activeProject, activeShow, alertMessage, cachedShowsData, deletedShows, groups, notFound, projects, refreshEditSlide, renamedShows, shows, showsCache, templates } from "../../stores"
+import type { SlideData } from "../../../types/Show"
+import { activeEdit, activePopup, activeProject, activeShow, alertMessage, deletedShows, notFound, projects, renamedShows, shows, showsCache } from "../../stores"
 import { save } from "../../utils/save"
 import { EMPTY_SHOW_SLIDE } from "../../values/empty"
 import { customActionActivation } from "../actions/actions"
-import { getItemText } from "../edit/scripts/textStyle"
 import { clone, keysToID } from "./array"
 import { history } from "./history"
 import { _updaters } from "./historyHelpers"
 import { addToPos } from "./mover"
-import { getItemsCountByType, isEmptyOrSpecial, mergeWithTemplate, updateActiveSceneOutputs, updateLayoutsFromTemplate, updateSlideFromTemplate } from "./output"
+import { updateActiveSceneOutputs } from "./output"
 import { loadShows, saveTextCache } from "./setShow"
-import { getShowCacheId } from "./show"
-import { getItemWithMostLines } from "./showActions"
 import { _show } from "./shows"
 
 export const historyActions = ({ obj, undo = null }: any) => {
@@ -27,7 +23,6 @@ export const historyActions = ({ obj, undo = null }: any) => {
         UPDATE: () => handleUpdate(obj, data, initializing),
         SHOWS: () => handleShows(obj, data, initializing),
         SLIDES: () => handleSlides(obj, data, initializing),
-        TEMPLATE: () => handleTemplate(obj, data, initializing),
         SHOW_LAYOUT: () => handleShowLayout(obj, data, initializing),
         SHOW_ITEMS: () => handleShowItems(obj, data, initializing)
     }
@@ -560,249 +555,6 @@ function addSlideToLayout(slide, slideId, slideIndex, i, showId, layout, ref, da
     }
 }
 
-function createNewSlide(showId, _layout, ref, data, index) {
-    const isParent = !ref.length || data.replace?.parent
-    const id = data.id || uid()
-
-    if (!isParent) {
-        const parent = ref[index - 1]?.parent || ref[index - 1]
-        if (parent) {
-            const parentSlide = _show(showId).slides([parent.id]).get()[0]
-            let value: string[] = [id]
-            const childIndex = parent.layoutIndex < index ? index - parent.layoutIndex - 1 : index
-            if (parentSlide.children) value = addToPos(parentSlide.children, value, childIndex)
-            setTimeout(() => _show(showId).slides([parent.id]).set({ key: "children", value }), 10)
-        }
-    }
-
-    let items: any[] = data.replace?.items || []
-    if (!items.length && ref.length && index - 1 >= 0) {
-        items = clone(
-            _show(showId)
-                .slides([ref[index - 1].id])
-                .items()
-                .get(null, false)[0]
-        )
-        items = removeItemValues(items)
-    }
-
-    const slide: Slide = clone({ ...EMPTY_SHOW_SLIDE, items })
-    if (isParent) slide.globalGroup = data.replace?.globalGroup || "verse"
-    else slide.group = null
-
-    return { id, ...slide }
-}
-
-function handleTemplate(obj, data, initializing) {
-    const deleting = !!obj.oldData
-    data = (deleting ? obj.oldData : obj.newData) || {}
-
-    if (initializing) {
-        data.remember = { showId: get(activeShow)?.id, layout: _show().get("settings.activeLayout") }
-    }
-
-    let show = get(showsCache)[data.remember.showId]
-    if (!show) return
-    const previousShow: string = JSON.stringify(show)
-    let slides = show.slides || {}
-
-    let ref = _show(data.remember.showId).layouts([data.remember.layout]).ref()[0] || []
-    const slideId: string = data.indexes ? ref[data.indexes[0]]?.id : ""
-
-    let createItems = !!data.data?.createItems
-    const shiftItems = !!data.data?.shiftItems
-    const previousTemplateId = show.settings?.template
-
-    if (deleting) {
-        const previousData = data.previousData
-        if (!previousData) return errorMsg("missing previousData")
-        _show(data.remember.showId).set({ key: "slides", value: previousData.slides || {} })
-        _show(data.remember.showId).set({ key: "settings.template", value: previousData.template })
-    } else {
-        data.previousData = clone({ template: previousTemplateId, slides })
-        const templateId: string = data.id
-        if (templateId && !slideId && previousTemplateId !== templateId) _show(data.remember.showId).set({ key: "settings.template", value: slideId ? null : templateId })
-
-        const template = clone(get(templates)[templateId])
-
-        // auto generate first empty slide if missing
-        if (template?.settings?.firstSlideTemplate && template?.settings?.createFirstSlide && !slideId) {
-            const layout = data.remember.layout || show.settings?.activeLayout
-            const firstSlide = show.slides[show.layouts?.[layout]?.slides?.[0]?.id]
-            const firstSlideHasText = firstSlide?.items?.some((item) => {
-                const text = getItemText(item)
-                return !text.includes("{") && text.trim()
-            })
-
-            if (!firstSlide || firstSlideHasText) {
-                const id = uid()
-                show.slides[id] = { ...EMPTY_SHOW_SLIDE, globalGroup: "intro", settings: { template: template.settings.firstSlideTemplate } }
-                if (!show.layouts[layout]) show.layouts[layout] = { name: "", notes: "", slides: [] }
-                show.layouts[layout].slides.unshift({ id })
-                slides = show.slides
-                ref = _show(data.remember.showId).layouts([layout]).ref()[0] || []
-            }
-        }
-
-        const maxLines = template?.settings?.maxLinesPerSlide
-        if (maxLines !== "0" && !isNaN(Number(maxLines))) {
-            slides = splitToMaxLines(Number(maxLines))
-            show.slides = slides
-        }
-        const brLongLines = template?.settings?.breakLongLines
-        if (brLongLines !== "0" && !isNaN(Number(brLongLines))) {
-            slides = breakLongLines(slides, Number(brLongLines))
-            show.slides = slides
-        }
-        updateSlidesWithTemplate(template)
-        if (get(activePage) === "edit") refreshEditSlide.set(true)
-    }
-
-    cachedShowsData.update((a) => {
-        const customId = getShowCacheId(data.remember.showId, null, data.remember.layout)
-        if (a[customId]?.template?.slidesUpdated) a[customId].template.slidesUpdated = true
-        return a
-    })
-
-    if (!initializing) return
-    if (deleting) obj.oldData = clone(data)
-    else obj.newData = clone(data)
-
-    function splitToMaxLines(maxLines: number) {
-        const currentSlides = clone(show.slides) || {}
-        if (!maxLines) return currentSlides
-        const newSlides: { [key: string]: Slide } = {}
-        Object.entries(currentSlides).forEach(([id, slide]) => {
-            let childrenIds: string[] = []
-            const totalLines = getItemWithMostLines(slide)
-            const splitLines = Math.max(totalLines, 1)
-            for (let i = 0; i < splitLines; i += maxLines) {
-                const newItems: Item[] = []
-                slide.items.forEach((item) => {
-                    if (!item.lines) {
-                        newItems.push(item)
-                        return
-                    }
-                    const lines = clone(item.lines).slice(i, i + maxLines)
-                    newItems.push({ ...item, lines })
-                })
-                const newSlide = { ...clone(slide), group: i === 0 ? slide.group : null, color: i === 0 ? slide.color : null, items: newItems }
-                if (i > 0) {
-                    delete newSlide.globalGroup
-                    delete newSlide.children
-                }
-                const currentId = i === 0 ? id : uid()
-                newSlides[currentId] = newSlide
-                if (i > 0) childrenIds.push(currentId)
-            }
-            if (childrenIds.length) newSlides[id].children = childrenIds
-        })
-        return newSlides
-    }
-
-    function updateSlidesWithTemplate(template: Template) {
-        const firstLayoutSlideId = show.layouts?.[data.remember.layout]?.slides?.[0]?.id || ""
-        const firstSlideTemplateId = template?.settings?.firstSlideTemplate || ""
-        const previousFirstSlideTemplateId = get(templates)[data.previousData?.template || ""]?.settings?.firstSlideTemplate || ""
-
-        Object.entries(slides).forEach(([id, slide]) => {
-            if (!slide) return
-            const isGroupLocked = !!slide.locked
-            if ((slideId && slideId !== id) || !slide || isGroupLocked) return
-
-            let slideTemplate = template
-            let templateMode: "global" | "group" | "slide" = "global"
-            if (slide.settings?.template) {
-                slideTemplate = clone(get(templates)[slide.settings.template]) || template
-                const matchesFirstTemplate = !!firstSlideTemplateId && slide.settings.template === firstSlideTemplateId
-                const matchesPreviousFirstTemplate = !!previousFirstSlideTemplateId && slide.settings.template === previousFirstSlideTemplateId
-                templateMode = matchesFirstTemplate || matchesPreviousFirstTemplate ? "global" : "slide"
-            } else {
-                const isChild = slide.group === null
-                let globalGroup = slide.globalGroup
-                if (isChild) {
-                    const parent = Object.values(show.slides || {}).find((a) => a?.children?.includes(id))
-                    globalGroup = parent?.globalGroup
-                }
-                if (globalGroup && get(groups)[globalGroup]?.template) {
-                    slideTemplate = clone(get(templates)[get(groups)[globalGroup]?.template || ""]) || template
-                    templateMode = "group"
-                    createItems = true
-                }
-            }
-
-            const isFirstSlide = templateMode === "global" && id === firstLayoutSlideId
-            let appliedFirstOverride = false
-            if (isFirstSlide && firstSlideTemplateId) {
-                const overrideTemplate = clone(get(templates)[firstSlideTemplateId || ""])
-                if (overrideTemplate?.items?.length) {
-                    slideTemplate = overrideTemplate
-                    appliedFirstOverride = true
-                    if (!show.slides[id].settings) show.slides[id].settings = {}
-                    show.slides[id].settings.template = firstSlideTemplateId
-                }
-            } else if (!isFirstSlide && slide.settings?.template === firstSlideTemplateId) {
-                if (show.slides[id].settings) {
-                    delete show.slides[id].settings.template
-                    if (!Object.keys(show.slides[id].settings).length) delete (show.slides[id] as any).settings
-                }
-            }
-
-            if (!slideTemplate?.items?.length) return
-            const newTemplate = data.previousData.template !== data.id
-            if (shiftItems && !slide.settings?.template && !newTemplate) slide.items = [...slide.items.slice(1), slide.items[0]].filter((a) => a)
-            if (!shiftItems && newTemplate && !slide.settings?.template && slideTemplate.items?.length > 1) {
-                const previousTemplateItems = get(templates)[data.previousData.template]?.items || []
-                const newTemplateItems = slideTemplate.items || []
-                slide.items = clone(rearrangeContent(slide.items, previousTemplateItems, newTemplateItems))
-            }
-
-            const changeOverflowItems = !!(slide.settings?.template || createItems)
-            const mode = slideTemplate?.settings?.mode
-            let newItems = mergeWithTemplate(slide.items, slideTemplate.items, changeOverflowItems, obj.save !== false, createItems, mode, slide.customDynamicValues)
-
-            if (changeOverflowItems) {
-                const templateItemCount = getItemsCountByType(slideTemplate.items)
-                const slideItemCount = getItemsCountByType(newItems)
-                newItems = newItems
-                    .reverse()
-                    .filter((a) => {
-                        const type = a.type || "text"
-                        if (templateItemCount[type] - slideItemCount[type] >= 0) return true
-                        if (type !== "text" && !a.fromTemplate) return true
-                        if (type === "text" && !isEmptyOrSpecial(a)) return true
-                        if (type === "media" && a.src) return true
-                        slideItemCount[type]--
-                        return false
-                    })
-                    .reverse()
-            }
-
-            show.slides[id].items = clone(newItems)
-            if (!show.slides[id].settings) show.slides[id].settings = {}
-            if (slideTemplate.settings?.backgroundColor) show.slides[id].settings.color = slideTemplate.settings?.backgroundColor
-
-            const isFirst = templateMode === "global" && id === firstLayoutSlideId
-            const firstTemplateForUpdate = isFirst && firstSlideTemplateId && (appliedFirstOverride || slide.settings?.template === firstSlideTemplateId) ? firstSlideTemplateId : undefined
-            show.slides[id] = updateSlideFromTemplate(show.slides[id], slideTemplate, isFirst, changeOverflowItems, firstTemplateForUpdate)
-
-            const slideRefs = ref.filter((a) => a.id === id)
-            const oldTemplate = get(templates)[previousTemplateId || ""] || {}
-            slideRefs.forEach((slideRef) => {
-                const newLayoutData = updateLayoutsFromTemplate(show.layouts, show.media, slideTemplate, oldTemplate, data.remember.layout, slideRef, templateMode, changeOverflowItems)
-                show.layouts = newLayoutData.layouts
-                show.media = newLayoutData.media
-            })
-        })
-
-        if (obj.save === false && JSON.stringify(show) === previousShow) return
-        showsCache.update((a) => {
-            a[data.remember.showId] = show
-            return a
-        })
-    }
-}
-
 function handleShowLayout(obj, data, initializing) {
     const deleting = !!obj.oldData
     data = clone((deleting ? obj.oldData : obj.newData) || {})
@@ -928,55 +680,8 @@ function filterIndexes(data: any, subkey = "", { indexes, keys }) {
     return filteredData
 }
 
-// move text value to any template textbox with matching text content
-function rearrangeContent(content: Item[], prevState: Item[], newState: Item[]) {
-    const indexMap: { [key: string]: number } = {}
-
-    function getValue(value: string, count: number) {
-        return value + (count > 0 ? "__" + count : "")
-    }
-
-    // create a map of previous state values to their indices
-    prevState.forEach((item, index) => {
-        const value = getItemText(item)
-        let count = 0
-        while (indexMap[getValue(value, count)] !== undefined) count++
-        indexMap[getValue(value, count)] = index
-    })
-
-    // create a temporary array to store the rearranged content
-    const tempContent: Item[] = new Array(content.length).fill(null)
-    const usedIndices = new Set<number>()
-
-    newState.forEach((item, newIndex) => {
-        const value = getItemText(item)
-        if (indexMap[value] === undefined) return
-        // must be of text type
-        if (!content[newIndex]?.lines) return
-
-        let count = 0
-        while (usedIndices.has(indexMap[getValue(value, count)])) count++
-        const contentIndex = indexMap[getValue(value, count)]
-        if (contentIndex < content.length && !usedIndices.has(contentIndex) && content[contentIndex]?.lines) {
-            if (content[contentIndex]) {
-                tempContent[newIndex] = clone({ ...content[newIndex], lines: clone(content[contentIndex].lines) })
-            }
-            usedIndices.add(contentIndex)
-        }
-    })
-
-    // fill any undefined positions with the original content
-    let tempIndex = 0
-    for (let i = 0; i < content.length; i++) {
-        if (tempContent[i] === null) {
-            while (usedIndices.has(tempIndex)) tempIndex++
-            if (tempIndex < content.length) {
-                if (content[tempIndex]) tempContent[i] = clone(content[tempIndex])
-                usedIndices.add(tempIndex)
-            }
-            tempIndex++
-        }
-    }
-
-    return tempContent
+function createNewSlide(_showId, _layout, _ref, data, _index) {
+    const id = data.id || uid()
+    const items = data.replace?.items || (data.addItems === false ? [] : [{ style: "top:120px;left:120px;width:1680px;height:840px;", lines: [{ align: "text-align:center;", text: [{ value: "", style: "font-size:100px;color:#ffffff;" }] }] }])
+    return { id, ...clone(EMPTY_SHOW_SLIDE), items }
 }

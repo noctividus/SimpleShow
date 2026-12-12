@@ -12,8 +12,7 @@ export const actionData = {
     // SHOWS
     id_select_show: { SECTION: "guide_title.show", name: "actions.id_select_show", icon: "showIcon", input: "start_show" },
     name_select_show: { name: "actions.name_select_show", icon: "showIcon", input: "strval" },
-    start_show: { slideId: "startShow", common: true, name: "preview._start", icon: "showIcon", input: "start_show" }, // any play actions are incompatible with clear actions...
-    set_template: { name: "actions.set_template_active", icon: "templates", input: "id" },
+    start_show: { slideId: "startShow", common: true, name: "preview._start", icon: "showIcon", input: "start_show" },
     set_next_slide_timer: { name: "preview.nextTimer", icon: "timer", input: "numval" },
     change_slide_timeline_speed: { name: "actions.change_slide_timeline_speed", icon: "timeline", input: "percentage" },
 
@@ -23,7 +22,6 @@ export const actionData = {
     random_slide: { name: "actions.random_slide", icon: "slide", incompatible: ["next_slide", "previous_slide", "index_select_slide", "name_select_slide", "id_select_group"] },
     index_select_slide: { name: "actions.index_select_slide", icon: "slide", input: "index", incompatible: ["next_slide", "previous_slide", "random_slide", "name_select_slide", "id_select_group"] },
     name_select_slide: { name: "actions.name_select_slide", icon: "groups", input: "strval", incompatible: ["next_slide", "previous_slide", "random_slide", "index_select_slide", "id_select_group"] },
-    id_select_group: { name: "actions.id_select_group", icon: "groups", input: "id", incompatible: ["next_slide", "previous_slide", "random_slide", "index_select_slide", "name_select_slide"] },
     disable_slide: { canAddMultiple: true, name: "actions.disable_slide", icon: "disable", input: "disable_slide" },
 
     // CLEAR

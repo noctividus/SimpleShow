@@ -4,10 +4,10 @@ import { OUTPUT } from "../../../types/Channels"
 import { Main } from "../../../types/IPC/Main"
 import type { Output, Outputs, RtmpDestination } from "../../../types/Output"
 import type { Resolution, Styles } from "../../../types/Settings"
-import type { Item, Layout, LayoutRef, Media, OutSlide, Show, Slide, SlideData, Template, TemplateSettings, Transition } from "../../../types/Show"
+import type { Item, OutSlide, Show, Slide, SlideData, Template, Transition } from "../../../types/Show"
 import { AudioAnalyser } from "../../audio/audioAnalyser"
 import { requestMain, sendMain } from "../../IPC/main"
-import { actions, activeFocus, activeProject, activeRename, activeScenes, activeShow, activeTimers, allOutputs, capturedOutputs, categories, connections, currentOutputSettings, customMessageCredits, disabledServers, effects, focusMode, lockedOverlays, media, outLocked, outputDisplay, outputs, outputSlideCache, outputState, overlays, overlayTimers, playerVideos, playingVideos, projects, scenes, serverData, showsCache, stageShows, styles, syncedOutputs, templates, theme, themes, transitionData } from "../../stores"
+import { actions, activeFocus, activeProject, activeRename, activeScenes, activeShow, activeTimers, allOutputs, capturedOutputs, categories, connections, currentOutputSettings, customMessageCredits, disabledServers, effects, focusMode, lockedOverlays, media, outLocked, outputDisplay, outputs, outputSlideCache, outputState, overlays, overlayTimers, playerVideos, playingVideos, projects, scenes, serverData, showsCache, stageShows, styles, syncedOutputs, theme, themes, transitionData } from "../../stores"
 
 import { isMainWindow, isOutputWindow, newToast } from "../../utils/common"
 import { translateText } from "../../utils/language"
@@ -15,15 +15,14 @@ import { confirmCustom } from "../../utils/popup"
 import { send } from "../../utils/request"
 import { hasStageStreamViewers, sendBackgroundToStage } from "../../utils/stageTalk"
 import { checkOptimizedMode } from "../../utils/startup"
-import { TemplateHelper } from "../../utils/templates"
 import { customActionActivation, runAction } from "../actions/actions"
 import type { API_camera, API_screen, API_stage_output_layout } from "../actions/api"
 import { getItemText, getSlideText } from "../edit/scripts/textStyle"
 import type { EditInput } from "../edit/values/boxes"
 import { VideoPlayer } from "../media/video/videoPlayer"
 import { clearBackground, clearSlide } from "../output/clear"
-import { areObjectsEqual, clone, keysToID, removeDuplicates, sortByName, sortObject } from "./array"
-import { getExtension, getFileName, getMediaLayerType, getMediaType, removeExtension } from "./media"
+import { clone, keysToID, removeDuplicates, sortByName, sortObject } from "./array"
+import { getExtension, getMediaLayerType, getMediaType } from "./media"
 import { createDestination, hasStreamableDestination } from "./rtmpDestinations"
 import { getLayoutRef } from "./show"
 import { getFewestOutputLines, getItemWithMostLines } from "./showActions"
@@ -650,17 +649,6 @@ export function getFirstOutputIdWithBackground(outputIds: string[] = [], _update
     )
 }
 
-// used for checking if style template should be used as slide preview - only if all outputs have it
-export function allOutputsHasStyleTemplate(_updater: any = null) {
-    const outputs = getAllNormalOutputs()
-    if (!outputs.length) return false
-    return outputs.every((output) => {
-        const style = output.style ? get(styles)[output.style] || null : null
-        const template = style?.template
-        return !!template
-    })
-}
-
 export function refreshOut(outputIds: string[] = []) {
     const targetIds = outputIds.length ? outputIds : getAllActiveOutputs().map((a) => a.id)
     outputs.update((a) => {
@@ -1205,429 +1193,10 @@ export function getCurrentMediaTransition() {
 
 // TEMPLATE
 
-type TextFormatSets = {
-    colors: Set<string>
-    bold: Set<boolean>
-    italic: Set<boolean>
-    underline: Set<boolean>
-    lineThrough: Set<boolean>
-}
 
-function isTextBold(fontWeight = "") {
-    const lowerWeight = fontWeight.toLowerCase()
-    if (lowerWeight === "bold") return true
-
-    const numericWeight = Number(lowerWeight)
-    return !isNaN(numericWeight) && numericWeight >= 600
-}
-
-function hasTextDecoration(textDecoration = "", value = "") {
-    return textDecoration
-        .split(" ")
-        .map((a) => a.trim().toLowerCase())
-        .includes(value)
-}
-
-function mergeTextDecoration(templateTextStyle = "", originalTextStyle = "", preserveUnderline = false, preserveLineThrough = false) {
-    const templateStyles = getStyles(templateTextStyle)
-    const originalStyles = getStyles(originalTextStyle)
-
-    const toDecorationSet = (value = "") =>
-        new Set(
-            value
-                .split(" ")
-                .map((a) => a.trim().toLowerCase())
-                .filter(Boolean)
-        )
-
-    const templateDecorations = toDecorationSet(templateStyles["text-decoration"])
-    const originalDecorations = toDecorationSet(originalStyles["text-decoration"])
-
-    ;(
-        [
-            [preserveUnderline, "underline"],
-            [preserveLineThrough, "line-through"]
-        ] as const
-    ).forEach(([preserve, decoration]) => {
-        if (!preserve) return
-        if (originalDecorations.has(decoration)) templateDecorations.add(decoration)
-        else templateDecorations.delete(decoration)
-    })
-
-    if (!templateDecorations.size) return "none"
-
-    return Array.from(templateDecorations).join(" ")
-}
-
-function applyMixedTextFormatting(style: string, textStyle: string | undefined, templateStyle: string | undefined, textFormatSets: TextFormatSets, templateClicked: boolean) {
-    if (templateClicked) return style
-
-    const textStyles = getStyles(textStyle)
-
-    // add original text color, if template is not clicked & slide text has multiple colors
-    // - use template color if item text has just one color
-    if (textFormatSets.colors.size > 1) {
-        const textColor = textStyles.color || "#FFFFFF"
-        style += `color: ${textColor};`
-    }
-
-    if (textFormatSets.bold.size > 1) {
-        const isBold = isTextBold(textStyles["font-weight"] || "")
-        style += `font-weight: ${isBold ? textStyles["font-weight"] || "bold" : "normal"};`
-    }
-
-    if (textFormatSets.italic.size > 1) {
-        const isItalic = (textStyles["font-style"] || "").toLowerCase() === "italic"
-        style += `font-style: ${isItalic ? "italic" : "normal"};`
-    }
-
-    if (textFormatSets.underline.size > 1 || textFormatSets.lineThrough.size > 1) {
-        const textDecoration = mergeTextDecoration(templateStyle || "", textStyle || "", textFormatSets.underline.size > 1, textFormatSets.lineThrough.size > 1)
-        style += `text-decoration: ${textDecoration};`
-    }
-
-    return style
-}
-
-function getTextFormatSets(item: Item): TextFormatSets {
-    return (
-        item.lines?.reduce(
-            (acc, line) => {
-                line.text
-                    ?.filter((a) => !a.customType)
-                    .forEach((text) => {
-                        const styleData = getStyles(text.style)
-                        const textDecoration = styleData["text-decoration"] || ""
-
-                        acc.colors.add(styleData.color || "#FFFFFF")
-                        acc.bold.add(isTextBold(styleData["font-weight"] || ""))
-                        acc.italic.add((styleData["font-style"] || "").toLowerCase() === "italic")
-                        acc.underline.add(hasTextDecoration(textDecoration, "underline"))
-                        acc.lineThrough.add(hasTextDecoration(textDecoration, "line-through"))
-                    })
-
-                return acc
-            },
-            { colors: new Set<string>(), bold: new Set<boolean>(), italic: new Set<boolean>(), underline: new Set<boolean>(), lineThrough: new Set<boolean>() }
-        ) || { colors: new Set<string>(), bold: new Set<boolean>(), italic: new Set<boolean>(), underline: new Set<boolean>(), lineThrough: new Set<boolean>() }
-    )
-}
-
-export function mergeWithTemplate(slideItems: Item[], templateItems: Item[], addOverflowTemplateItems = false, resetAutoSize = true, templateClicked = false, mode: string = "", _customDynamicValues: { [key: string]: string | [string, string][] } = {}, isOutputStyle = false) {
-    slideItems = clone(slideItems || []).filter(Boolean)
-    if (!templateItems.length) return slideItems
-
-    // only get items that are not from a template
-    slideItems = slideItems.filter((a) => !a.fromTemplate)
-
-    // it's the wrong way around when a template is converted to a slide/output, but it breaks more than it fixes at this time.
-    // should be reversed, but people have to invert the order of their template items order.
-    templateItems = clone(templateItems) // .reverse()
-
-    if (resetAutoSize) {
-        templateItems.forEach((item) => {
-            if (!item) return
-            delete item.autoFontSize
-        })
-    }
-
-    const sorted = sortItemsByType(templateItems, true)
-    const sortedTemplateItems = clone(sorted)
-
-    // reduce template textboxes to slide items
-    const slideTextboxes = slideItems.reduce((count, a) => (count += (a?.type || "text") === "text" ? 1 : 0), 0)
-    // if template textboxes (without dynamic values) count matches all slide textboxes (with or without dynamic values), merge as normal textboxes
-    const mergeDynamicAsText = slideTextboxes > 0 && (sorted.text?.length || 0) === slideTextboxes
-    if (!templateClicked && slideTextboxes < (sortedTemplateItems.text?.length || 0)) {
-        sortedTemplateItems.text = sortedTemplateItems.text.slice(0, slideTextboxes)
-    }
-
-    // remove slide items if no text
-    if (addOverflowTemplateItems && templateItems.length < slideItems.length) {
-        slideItems = slideItems.filter((a) => (a?.type || "text") !== "text" || getItemText(a).length)
-    }
-
-    let newSlideItems: Item[] = []
-    slideItems.forEach((item: Item) => {
-        if (!item) return
-
-        let type: string = item.type || "text"
-
-        if (hasDynamicValue(item) && !mergeDynamicAsText) type = "text_dynamic"
-
-        const templateItem = clone(sortedTemplateItems[type]?.shift())
-        if (!templateItem) return finish()
-
-        item.style = templateItem.style || ""
-        item.align = templateItem.align || ""
-
-        // use template image unless it's empty
-        if (type === "media" && templateItem.src) item.src = templateItem.src
-
-        // don't alter text if item mode
-        if (mode === "item") return finish()
-
-        if (resetAutoSize) delete item.autoFontSize
-        if (templateItem.textFit) item.textFit = templateItem.textFit
-        else delete item.textFit
-
-        if (templateItem.list) item.list = templateItem.list
-        else delete item.list
-
-        // use original line reveal if style template does not have the value set
-        const hasLineReveal = item.lineReveal
-        if (hasLineReveal && !addOverflowTemplateItems) templateItem.lineReveal = true
-        // const hasClickReveal = item.clickReveal
-        // if (hasClickReveal) templateItem.clickReveal = true
-
-        // remove exiting styling & add new if set in template
-        // WIP some keys are probably missing here...
-        // NOTE: textFit is already handled above in the auto/textFit logic block
-        const extraStyles = ["actions", "specialStyle", "scrolling", "bindings", "conditions", "clickReveal", "lineReveal", "fit", "filter", "flipped", "flippedY", "blend"]
-        extraStyles.forEach((key) => {
-            // output style template: keep slide item bindings unless the template item has any set
-            if (isOutputStyle && key === "bindings" && !templateItem[key]?.length) return
-
-            delete item[key]
-            if (templateItem[key]) item[key] = templateItem[key]
-        })
-
-        if (type !== "text") return finish()
-
-        const textFormatSets = getTextFormatSets(item)
-
-        const templateItemHasDynamicValue = hasDynamicValue(templateItem)
-
-        item.lines?.forEach((line, j) => {
-            let templateLine = templateItem?.lines?.[j] || templateItem?.lines?.[0]
-            if (!templateLine) return
-
-            // remove empty text parts (if not completely empty)
-            if (templateLine.text?.some((a) => a?.value?.trim().length)) templateLine.text = templateLine.text.filter((a) => a?.value?.trim().length)
-
-            line.align = templateLine.align || ""
-            line.text?.forEach((text, k) => {
-                const templateText = templateLine.text?.[k] || templateLine.text?.[0]
-
-                if (!text.customType?.includes("disableTemplate")) {
-                    let style = templateText?.style || ""
-                    style = applyMixedTextFormatting(style, text.style, templateText?.style, textFormatSets, templateClicked)
-
-                    text.style = style
-                }
-
-                const firstChar = templateText?.value?.[0] || ""
-
-                // add dynamic values
-                if ((!text.value?.length || text.value?.includes("{")) && templateItemHasDynamicValue && templateItem?.lines?.[j]) {
-                    text.value = templateText!.value
-                }
-
-                if (!text.value?.[0]) return
-
-                // add bullets
-                if (firstChar === "•" || firstChar === "-") {
-                    if (text.value[0] === firstChar) return
-                    line.text[k].value = `${firstChar} ${text.value.trim()}`
-                } else if (addOverflowTemplateItems && (text.value[0] === "•" || text.value[0] === "-")) {
-                    // remove bullets
-                    line.text[k].value = text.value.replace(text.value[0], "").trim()
-                }
-            })
-
-            // remove empty values
-            // line.text = line.text?.filter((a) => a?.value?.length) || []
-        })
-
-        finish()
-        function finish() {
-            newSlideItems.push(item)
-        }
-    })
-
-    if (addOverflowTemplateItems) {
-        const remainingTextTemplateItems = !templateClicked ? sorted.text?.slice(slideTextboxes) || [] : sortedTemplateItems.text || []
-
-        sortedTemplateItems.text = removeTextValue(remainingTextTemplateItems)
-    } else {
-        delete sortedTemplateItems.text
-
-        // // don't add overflow textboxes that are not empty or does not have a dynamic value ({) ?
-        // sortedTemplateItems.text = sortedTemplateItems.text.filter(a => {
-        //     const text = getItemText(a)
-        //     return !text || text.includes("{")
-        // })
-    }
-
-    // remove (non dynamic value) textbox items
-    templateItems = templateItems.filter((a) => (a.type || "text") !== "text" || hasDynamicValue(a))
-    // remove any duplicate values
-    templateItems = templateItems.filter(
-        (item) =>
-            !newSlideItems.find((a) => {
-                const currentItem = clone(a)
-                delete currentItem.align
-                delete currentItem.autoFontSize
-                delete currentItem.fromTemplate
-
-                return areObjectsEqual(currentItem, item)
-            })
-    )
-
-    // this will ensure the correct order on the remaining items
-    const remainingCount = Object.values(sortedTemplateItems).reduce((value, items) => (value += items.length), 0)
-    let remainingTemplateItems = remainingCount ? templateItems.slice(remainingCount * -1) : []
-    // add template marker
-    remainingTemplateItems = remainingTemplateItems.map((a) => ({ ...a, fromTemplate: true }))
-    // add behind existing items (any textboxes previously on top not in use will not be replaced by any underneath)
-    newSlideItems = [...remainingTemplateItems, ...newSlideItems, ...(sortedTemplateItems.text || [])]
-
-    return newSlideItems // .reverse()
-}
-
-export function updateSlideFromTemplate(slide: Slide, template: Template, isFirst = false, removeOverflow = false, firstTemplateId?: string) {
-    const settings = template.settings || {}
-    if (!slide.settings) slide.settings = {}
-
-    // if (settings.resolution || slide.settings.resolution) slide.settings.resolution = getResolution(settings.resolution)
-    const firstTemplate = firstTemplateId ?? settings.firstSlideTemplate
-    if (isFirst && (firstTemplate || removeOverflow)) slide.settings.template = firstTemplate || ""
-    if (settings.backgroundColor || slide.settings.color) slide.settings.color = settings.backgroundColor || ""
-
-    // add overlay items to slide items
-    if (removeOverflow && settings.overlayId) {
-        const overlayItems = get(overlays)[settings.overlayId]?.items || []
-        slide.items.push(...overlayItems)
-    }
-
-    return slide
-}
-
-export function updateLayoutsFromTemplate(layouts: { [key: string]: Layout }, media: { [key: string]: Media }, template: Template, oldTemplate: Template, layoutId: string, slideRef: LayoutRef, templateMode: "global" | "group" | "slide", removeOverflow = false) {
-    if (typeof layouts !== "object") layouts = {}
-    if (typeof media !== "object") media = {}
-
-    // only alter layout slides if clicking on the template
-    if (templateMode === "global" && !removeOverflow) return { layouts, media }
-
-    // no need to add background/actions to slide/group children
-    if (slideRef.type !== "parent") return { layouts, media }
-
-    const slideIndex = slideRef.index
-    if (!layouts[layoutId]?.slides?.[slideIndex]) return { layouts, media }
-
-    const slide = layouts[layoutId].slides[slideIndex]
-    const settings = template.settings || {}
-    const oldSettings = oldTemplate.settings || {}
-
-    let bgId = ""
-    if (settings.backgroundPath) {
-        // find existing
-        const existingId = Object.keys(media).find((id) => (media[id].path || media[id].id) === settings.backgroundPath)
-        bgId = existingId || uid()
-        if (!existingId) media[bgId] = { path: settings.backgroundPath, name: removeExtension(getFileName(settings.backgroundPath)) }
-    } else if ((templateMode !== "global" || slideIndex === 0) && oldSettings.backgroundPath && oldSettings.backgroundPath === media[slide.background || ""]?.path) {
-        // remove background if previous template has current background
-        if (slide.background) slide.background = ""
-    }
-
-    if (settings.backgroundPath) slide.background = bgId
-    if (settings.actions?.length) {
-        if (!slide.actions) slide.actions = {}
-
-        // remove existing
-        const newSlideActions: any[] = []
-        slide.actions.slideActions?.forEach((action) => {
-            if (settings.actions?.find((a) => a.id === action.id || a.triggers?.[0] === action.triggers?.[0])) return
-            newSlideActions.push(action)
-        })
-
-        slide.actions.slideActions = [...newSlideActions, ...settings.actions]
-    }
-
-    layouts[layoutId].slides[slideIndex] = slide
-    return { layouts, media }
-}
-
-function getSlideItemsFromTemplate(templateSettings: TemplateSettings) {
-    const newItems: Item[] = []
-
-    // these are set by the output style: resolution, backgroundColor, backgroundPath
-    // this is not relevant: firstSlideTemplate
-
-    // add overlay items
-    if (templateSettings.overlayId) {
-        const overlayItems = get(overlays)[templateSettings.overlayId]?.items || []
-        newItems.push(...overlayItems)
-    }
-
-    return newItems
-}
-
-function removeTextValue(items: Item[]) {
-    items.forEach((item) => {
-        if (!item.lines) return
-
-        const hasDynamicValue = item.lines.some((line) => line.text?.some((text) => text.value?.includes("{")))
-
-        item.lines = item.lines.map((line) => {
-            if (hasDynamicValue) return { align: line.align, text: line.text }
-            return { align: line.align, text: [{ style: line.text?.[0]?.style, value: "" }] }
-        })
-    })
-
-    return items
-}
-
-export function getTemplateText(value) {
-    // if text has {} it will not get removed (useful for preset text, and dynamic values)
-    if (value?.includes("{")) return value
-    return ""
-}
-
-export function isEmptyOrSpecial(item: Item) {
-    const text = getItemText(item)
-    if (!text.length) return true
-    if (getTemplateText(text)) return true
-
-    return false
-}
 
 export function isEmpty(item: Item) {
     return !getItemText(item).length
-}
-
-export function sortItemsByType(items: Item[], dynamicValueType: boolean = false) {
-    const sortedItems: { [key: string]: Item[] } = {}
-
-    items.forEach((item) => {
-        if (!item) return
-
-        let type: string = item.type || "text"
-        if (dynamicValueType && hasDynamicValue(item)) type = "text_dynamic"
-        if (!sortedItems[type]) sortedItems[type] = []
-
-        sortedItems[type].push(item)
-    })
-
-    return sortedItems
-}
-
-function hasDynamicValue(item: Item) {
-    if (!item.lines) return false
-
-    return item.lines.some((line) => line.text?.some((text) => text.value?.includes("{")))
-}
-
-export function getItemsCountByType(items: Item[]) {
-    const sortedItems = sortItemsByType(items)
-    const typeCount: { [key: string]: number } = {}
-
-    Object.keys(sortedItems).forEach((type) => {
-        typeCount[type] = sortedItems[type].length
-    })
-
-    return typeCount
 }
 
 // OUTPUT COMPONENT
@@ -1666,21 +1235,6 @@ export function getOutputTransitions(slideData: SlideData | null, styleTransitio
     return clone(transitions)
 }
 
-export function getStyleTemplate(outSlide: OutSlide | null, currentStyle: Styles | undefined, _slideDynamicValues?: { [key: string]: any }) {
-    if (!currentStyle) return {} as Template
-
-    let templateId = currentStyle.template
-    let template = get(templates)[templateId || ""] || {}
-
-    // use custom first slide template on first slide
-    if (template?.settings?.firstSlideTemplate && outSlide?.index === 0 && outSlide?.id !== "temp") {
-        templateId = template?.settings?.firstSlideTemplate
-        if (get(templates)[templateId]) template = get(templates)[templateId]
-    }
-
-    return template
-}
-
 function itemHasAutoSize(item: Item) {
     const hasAutoSize = (item.textFit || "none") !== "none"
     if (hasAutoSize && (item.type || "text") === "text" && !getItemText(item).length) return false
@@ -1696,32 +1250,10 @@ export function itemNeedsAutoSize(item: Item) {
     return itemHasAutoSize(item) && !item.autoFontSize
 }
 
-export function setTemplateStyle(outSlide: OutSlide | null, currentStyle: Styles, items: Item[] | undefined, outputId: string, _slideDynamicValues?: { [key: string]: any }, preview = false) {
+export function filterOutputItems(outSlide: OutSlide | null, items: Item[] | undefined, outputId: string, preview = false) {
     if (!Array.isArray(items)) return []
 
-    const template = getStyleTemplate(outSlide, currentStyle)
-    const templateItems = template.items || []
-    const mode = template?.settings?.mode
-
-    // console.log("[DEBUG - setTemplateStyle]", {
-    //     outSlideId: outSlide?.id,
-    //     templateId: currentStyle?.template,
-    //     templateMode: mode,
-    //     templateItemsCount: templateItems.length,
-    //     slideItemsCount: slideItems?.length,
-    //     templateAuto: templateItems?.find((i) => i.auto),
-    //     outputId
-    // })
-
-    const newItems = mergeWithTemplate(items, templateItems, true, true, false, mode, undefined, true) || []
-    newItems.push(...getSlideItemsFromTemplate(template.settings || {}))
-
-    // console.log("[DEBUG - setTemplateStyle] After merge", {
-    //     newItemsCount: newItems.length,
-    //     newItemsAuto: newItems?.find((i) => i.auto)
-    // })
-
-    return newItems.filter(checkSpecificOutput)
+    return items.filter(checkSpecificOutput)
 
     function checkSpecificOutput(item: Item) {
         if (!item) return false
@@ -1805,7 +1337,7 @@ function getHighestOutputLinePos() {
 
 const defaultMetadataItemStyle = "top: 910px;left: 30px;width: 1860px;height: 150px;"
 const defaultMetadataTextStyle = "font-size: 30px;color: rgb(255 255 255 / 0.8);text-shadow: 2px 2px 4px rgb(0 0 0 / 80%);"
-export function getMetadata(show: Show | undefined, currentStyle: Styles, outSlide: OutSlide | null, _updater = get(templates)) {
+export function getMetadata(show: Show | undefined, currentStyle: Styles, outSlide: OutSlide | null) {
     if (!show || !outSlide) return null
 
     const showCategory = get(categories)[show.category || ""] || {}
@@ -1829,38 +1361,8 @@ export function getMetadata(show: Show | undefined, currentStyle: Styles, outSli
     const displayMetadata = (display === "always" && shouldDisplay(ref[outSlide.index ?? -1])) || (display.includes("first") && outSlide?.index === firstActiveSlideIndex) || (display.includes("last") && outSlide?.index === lastActiveSlideIndex)
     if (!displayMetadata) return null
 
-    // template
-    let templateId: string = metadataValues.template || "metadata"
-    // if first slide
-    if (display === "first_last" && outSlide?.index === firstActiveSlideIndex) templateId = metadataValues.templateFirst || templateId
-    if (display === "always") {
-        templateId = metadataValues.templateAll || "metadata"
-        // if first slide
-        if (outSlide?.index === firstActiveSlideIndex) templateId = metadataValues.templateFirst || templateId
-        else if (metadataValues.template && outSlide) {
-            // if last slide
-            if (outSlide?.index === lastActiveSlideIndex) templateId = metadataValues.template
-        }
-    }
-    if (!get(templates)[templateId]) templateId = "metadata"
-
-    const template = new TemplateHelper(templateId)
-    const items = template.getItems()
-
-    const hasDynamicValues = template.getPlainText().includes("{")
-    if (!hasDynamicValues) {
-        const value = joinMetadata(show.meta, "; ") || get(customMessageCredits)
-        const textboxItem = items.findIndex((a) => a.lines)
-        if (textboxItem === -1) {
-            items.push({ style: defaultMetadataItemStyle, type: "text", lines: [{ align: "", text: [{ value, style: defaultMetadataTextStyle }] }] })
-            return items
-        } else {
-            if (!items[textboxItem].lines?.[0].text?.[0]) items[textboxItem].lines = [{ align: "", text: [{ value, style: defaultMetadataTextStyle }] }]
-            else items[textboxItem].lines![0].text![0].value = value
-        }
-    }
-
-    return items
+    const value = joinMetadata(show.meta, "; ") || get(customMessageCredits)
+    return [{ style: defaultMetadataItemStyle, type: "text", lines: [{ align: "", text: [{ value, style: defaultMetadataTextStyle }] }] }] as Item[]
 }
 export function joinMetadata(metadata: { [key: string]: string }, divider = "; ") {
     return Object.values(metadata)

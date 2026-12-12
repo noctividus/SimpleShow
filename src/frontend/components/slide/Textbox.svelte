@@ -2,8 +2,8 @@
     import { createEventDispatcher, onDestroy, onMount, tick } from "svelte"
     import { OUTPUT } from "../../../types/Channels"
     import type { Styles } from "../../../types/Settings"
-    import type { Item, Slide, TemplateStyleOverride, Transition } from "../../../types/Show"
-    import { currentWindow, groups, outputs, overlays, showsCache, styles, templates, variables } from "../../stores"
+    import type { Item, Transition } from "../../../types/Show"
+    import { currentWindow, outputs, overlays, showsCache, styles, variables } from "../../stores"
     import { wait } from "../../utils/common"
     import { send } from "../../utils/request"
     import autosize, { getAutoSizeOptions } from "../edit/scripts/autosize"
@@ -41,7 +41,6 @@
     export let useOriginalTextColor = false
     export let customFontSize: number | null = null
     export let outputStyle: Styles | null = null
-    export let styleTemplateUsed = false
     export let ref: {
         type?: "show" | "stage" | "overlay" | "template"
         showId?: string
@@ -176,76 +175,6 @@
         return 1
     }
 
-    // WORD OVERRIDE
-
-    // grab any template level overrides so we can re-use them later
-    let templateStyleOverrides: TemplateStyleOverride[] = []
-    let slideData: Slide | null = null
-    let groupTemplateId = ""
-    let resolvedTemplateId = ""
-    $: slideData = (() => {
-        if (!ref?.showId) return null
-        const slideId = ref.slideId || ref.id
-        if (!slideId) return null
-        return ($showsCache[ref.showId]?.slides?.[slideId] as Slide) || null
-    })()
-    $: groupTemplateId = (() => {
-        if (!slideData) return ""
-        const groupId = slideData.globalGroup && slideData.globalGroup !== "none" ? slideData.globalGroup : slideData.group
-        if (!groupId) return ""
-
-        // pick up template supplied by group overrides (if present)
-        return $groups[groupId]?.template || ""
-    })()
-    // track whether this textbox belongs to the first slide for the active layout
-    let isFirstLayoutSlide = false
-    $: isFirstLayoutSlide = (() => {
-        if (!ref?.showId) return false
-        const slideId = ref.slideId || ref.id
-        if (!slideId) return false
-        const layoutId = ref.layoutId || $showsCache[ref.showId]?.settings?.activeLayout || ""
-        if (!layoutId) return false
-        const layout = $showsCache[ref.showId]?.layouts?.[layoutId]
-        const firstId = layout?.slides?.[0]?.id || ""
-        return !!firstId && firstId === slideId
-    })()
-
-    function resolveTemplate(baseId: string) {
-        if (!baseId) return ""
-        if (isFirstLayoutSlide) {
-            // templates can specify a dedicated cover/first slide template; pick it when we are on that slide
-            const firstSlideTemplateId = $templates[baseId]?.settings?.firstSlideTemplate || ""
-            if (firstSlideTemplateId) return firstSlideTemplateId
-        }
-        return baseId
-    }
-
-    $: resolvedTemplateId = (() => {
-        if (ref?.type === "template" && ref.id) return ref.id
-        if (ref?.type === "overlay") return ""
-        if (slideData?.settings?.template) return slideData.settings.template
-
-        // favor output-driven templates first so overrides don't bleed between outputs
-        const styleResolved = resolveTemplate(outputStyle?.template || "")
-        if (styleResolved) return styleResolved
-
-        // group templates provide per-group defaults
-        const groupResolved = resolveTemplate(groupTemplateId)
-        if (groupResolved) return groupResolved
-
-        const showResolved = resolveTemplate(currentShowTemplateId)
-        if (showResolved) return showResolved
-
-        return ""
-    })()
-    // WIP this will update the output immediately when template changes, but shouldn't update until refreshing
-    $: templateStyleOverrides = (() => {
-        // ensure overrides follow whichever template actually drives this slide
-        if (!resolvedTemplateId) return []
-
-        return clone($templates[resolvedTemplateId]?.settings?.styleOverrides || [])
-    })()
-
     // AUTO SIZE
 
     let itemElem: HTMLElement | undefined
@@ -259,9 +188,9 @@
     $: hasAutoSize = isStage ? stageAutoSize : itemTextFit !== "none"
 
     let lastRenderedItemKey = ""
-    $: stateSignature = `${item?.id || itemIndex}_${resolvedTemplateId}_${item?.style || ""}_${item?.textFit || ""}_${linesStart ?? ""}_${linesEnd ?? ""}_${JSON.stringify(item?.lines || "")}_${JSON.stringify(item?.tracker || "")}`
+    $: stateSignature = `${item?.id || itemIndex}_${item?.style || ""}_${item?.textFit || ""}_${linesStart ?? ""}_${linesEnd ?? ""}_${JSON.stringify(item?.lines || "")}_${JSON.stringify(item?.tracker || "")}`
     $: if (stateSignature !== lastRenderedSignature && (!textTransition || textTransition.show)) {
-        const itemKey = `${ref?.id || ""}_${item?.id || itemIndex}_${resolvedTemplateId}`
+        const itemKey = `${ref?.id || ""}_${item?.id || itemIndex}`
         const isSameItem = itemKey === lastRenderedItemKey && fontSize > 0
         lastRenderedItemKey = itemKey
         lastRenderedSignature = stateSignature
@@ -286,7 +215,7 @@
         }
     }
     let prevAutosizeSignature = ""
-    $: autosizeSignature = `${isStage ? stageItem?.style || "" : item?.style || ""}_${resolvedTemplateId}_${stageAutoSize ? 1 : 0}_${item?.textFit || ""}_${stageItem?.textFit || ""}_${linesStart ?? ""}_${linesEnd ?? ""}_${JSON.stringify(item?.lines || stageItem?.lines || "")}_${JSON.stringify(item?.tracker || "")}_${ratio}`
+    $: autosizeSignature = `${isStage ? stageItem?.style || "" : item?.style || ""}_${stageAutoSize ? 1 : 0}_${item?.textFit || ""}_${stageItem?.textFit || ""}_${linesStart ?? ""}_${linesEnd ?? ""}_${JSON.stringify(item?.lines || stageItem?.lines || "")}_${JSON.stringify(item?.tracker || "")}_${ratio}`
 
     const AUTOSIZE_THROTTLE_MS = 100
     let debounceTimer: NodeJS.Timeout | null = null
@@ -321,10 +250,8 @@
     }
 
     // recalculate auto size if output template is different than show template
-    $: currentShowTemplateId = $showsCache[ref.showId || ""]?.settings?.template || ""
     $: outputSlide = getFirstActiveOutput($outputs)?.out?.slide
     $: if (item?.type === "slide_tracker" && outputSlide) debouncedCalculateAutosize(50) // overlay progress update
-    $: if ($currentWindow === "output" && outputStyle?.template && outputStyle.template !== currentShowTemplateId && !stageAutoSize) calculateAutosize()
     // else outputTemplateAutoSize = false
 
     let customTypeRatio = 1
@@ -385,8 +312,7 @@
         const cachedResult = cacheKey ? readAutoSizeCache(cacheKey) : undefined
 
         // trust "autoFontSize" if it exists and there are no template or output style overrides
-        const hasTemplateOverride = (outputStyle?.template && outputStyle.template !== currentShowTemplateId) || !!slideData?.settings?.template || (resolvedTemplateId && resolvedTemplateId !== currentShowTemplateId)
-        const hasOutputOverride = Number(outputStyle?.lines || 0) || hasTemplateOverride || styleTemplateUsed
+        const hasOutputOverride = Number(outputStyle?.lines || 0)
         if ((item.type || "text") === "text" && !isDynamic && !hasOutputOverride && item?.autoFontSize && !isStage) {
             fontSize = item.autoFontSize
             markAutoSizeReady()
@@ -602,7 +528,6 @@
             centerPreview: !!centerPreview,
             tracker: item?.tracker || null,
             // Include resolved template to invalidate cache when template changes
-            resolvedTemplateId: resolvedTemplateId || ""
         })
     }
 
@@ -628,8 +553,7 @@
     }
 
     function setItemAutoFontSize(fontSize) {
-        const hasTemplateOverride = (outputStyle?.template && outputStyle.template !== currentShowTemplateId) || !!slideData?.settings?.template || (resolvedTemplateId && resolvedTemplateId !== currentShowTemplateId)
-        if (isStage || itemIndex < 0 || $currentWindow || ref.showId === "temp" || styleTemplateUsed || hasTemplateOverride) return
+        if (isStage || itemIndex < 0 || $currentWindow || ref.showId === "temp") return
 
         const canPersistToItem = (storeItem: any) => {
             const storeTextFit = getItemTextFit(storeItem)
@@ -641,14 +565,6 @@
             if (!canPersistToItem(currentOverlays[ref.id]?.items?.[itemIndex])) return
 
             overlays.update((a) => {
-                a[ref.id].items[itemIndex].autoFontSize = fontSize
-                return a
-            })
-        } else if (ref.type === "template") {
-            const currentTemplates = $templates
-            if (!canPersistToItem(currentTemplates[ref.id]?.items?.[itemIndex])) return
-
-            templates.update((a) => {
                 a[ref.id].items[itemIndex].autoFontSize = fontSize
                 return a
             })
@@ -724,7 +640,6 @@
         }, displayDuration * 1000)
     }
 
-    $: noTextMode = ref?.type === "template" && $templates[ref?.id]?.settings?.mode === "item"
 
     $: normalWrap = ref?.origin === "powerpoint"
 
@@ -771,7 +686,7 @@
     on:mousedown={press}
     on:mouseup={release}
 >
-    {#if lines && !noTextMode}
+    {#if lines}
         {#if textTransition}
             <div class="textTransitionContainer">
                 {#key `${textTransition.show}-${textTransition.renderVersion}-${itemIndex}`}
@@ -800,7 +715,7 @@
                                 {maxLinesInvert}
                                 {centerPreview}
                                 {revealed}
-                                styleOverrides={templateStyleOverrides}
+                                
                                 {useOriginalTextColor}
                                 hideContent={hideUntilAutosized}
                                 {normalWrap}
@@ -835,7 +750,7 @@
                 {maxLinesInvert}
                 {centerPreview}
                 {revealed}
-                styleOverrides={templateStyleOverrides}
+                
                 {useOriginalTextColor}
                 hideContent={hideUntilAutosized}
                 {normalWrap}

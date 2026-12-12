@@ -8,10 +8,10 @@ import type { DropData, Selected } from "../../../types/Main"
 import type { Item, Slide, SlideAction } from "../../../types/Show"
 import { sendMain } from "../../IPC/main"
 import { changeLayout, changeSlideGroups } from "../../show/slides"
-import { actions, actionTags, activeDrawerTab, activeEdit, activePage, activePopup, activeProject, activeShow, alertMessage, audioFolders, audioPlaylists, audioStreams, drawerTabsData, editingProjectTemplate, effectsLibrary, media, mediaFolders, playerVideos, projects, projectTemplates, refreshEditSlide, scenes, shows, showsCache, slidesOptions, templates, timers, timerTags, variables, variableTags } from "../../stores"
+import { actions, actionTags, activeDrawerTab, activeEdit, activePage, activePopup, activeProject, activeShow, alertMessage, audioFolders, audioPlaylists, audioStreams, drawerTabsData, editingProjectTemplate, effectsLibrary, media, mediaFolders, playerVideos, projects, projectTemplates, refreshEditSlide, scenes, shows, showsCache, slidesOptions, timers, timerTags, variables, variableTags } from "../../stores"
 import { newToast } from "../../utils/common"
 import { getAccess } from "../../utils/profile"
-import { audioExtensions, imageExtensions, mediaExtensions, presentationExtensions, videoExtensions } from "../../values/extensions"
+import { audioExtensions, imageExtensions, presentationExtensions, videoExtensions } from "../../values/extensions"
 import { actionData } from "../actions/actionData"
 import { addSlideAction, getActionTriggerId, isMatchingSlideAction } from "../actions/actions"
 import { getVimeoData, getYouTubeData, trimPlayerId } from "../drawer/player/playerHelper"
@@ -232,121 +232,6 @@ export const dropActions = {
 
         return h
     },
-    all_slides: ({ drag, drop }: Data, h: History) => {
-        h.location = { page: "show" }
-        const templateId = drag.data[0]
-
-        if (drag.id === "template") {
-            h.id = "TEMPLATE"
-
-            const indexes: number[] = []
-            // dropping on the center of a slide will add the template to just that slide
-            if (drop.center) {
-                const show = _show().get()
-                if (show?.locked) {
-                    alertMessage.set("show.locked")
-                    activePopup.set("alert")
-                    return
-                }
-
-                const profile = getAccess("shows")
-                const readOnly = profile.global === "read" || profile[show?.category || ""] === "read"
-                if (readOnly) {
-                    alertMessage.set("profile.locked")
-                    activePopup.set("alert")
-                    return
-                }
-
-                const showTemplateId: string = _show().get("settings.template") || ""
-                if (showTemplateId === templateId) {
-                    newToast("toast.template_applied_globally")
-                    return
-                }
-
-                // indexes.push(drop.index)
-                // history({ id: "UPDATE", newData: { data: templateId, key: "settings", keys: ["template"] }, oldData: { id: get(activeShow)?.id }, location: { page: "show", id: "show_key" } })
-                // history({ id: "SLIDES", newData: { index: drop.index, replace: { settings: isParent } } })
-
-                const ref = getLayoutRef()
-                const slideId = ref[drop.index!].id
-
-                const slide = _show()
-                    .slides([ref[drop.index!]?.parent?.id || ref[drop.index!]?.id])
-                    .get()[0]
-                if (slide?.locked) {
-                    newToast("output.state_locked")
-                    return
-                }
-
-                const slideSettings = _show().slides([slideId]).get("settings")
-                const oldData = { style: clone(slideSettings) }
-                const newData = { style: { ...clone(slideSettings), template: templateId } }
-
-                history({
-                    id: "slideStyle",
-                    oldData,
-                    newData,
-                    location: { page: "edit", show: get(activeShow)!, slide: slideId }
-                })
-
-                // update
-                history({ id: "TEMPLATE", save: false, newData: { id: showTemplateId }, location: { page: "show" } })
-                return
-            }
-
-            // create slide from template if dropping on a slide
-            if (drop.trigger) {
-                const show = _show().get()
-                if (show?.locked) {
-                    alertMessage.set("show.locked")
-                    activePopup.set("alert")
-                    return
-                }
-
-                const profile = getAccess("shows")
-                const readOnly = profile.global === "read" || profile[show?.category || ""] === "read"
-                if (readOnly) {
-                    alertMessage.set("profile.locked")
-                    activePopup.set("alert")
-                    return
-                }
-
-                const showId = drag.showId || drag.data[0]?.showId || get(activeShow)?.id || ""
-                const slides: { [key: string]: Slide } = _show(showId).get()?.slides || {}
-                let layout = _show(showId).layouts("active").get()[0]?.slides || []
-                const oldData = clone({ slides, layout })
-                const ref = getLayoutRef(showId)
-
-                let dropIndex = ref[drop.index ?? -1]?.parent?.index ?? ref[drop.index ?? -1]?.index ?? -2
-                if (drop.trigger?.includes("end")) dropIndex++
-                if (dropIndex < 0) dropIndex = layout.length
-
-                // const slides: Slide[] = []
-                drag.data.forEach((id) => {
-                    const template = clone(get(templates)[id])
-                    const slideId = uid()
-                    const slide = { group: template.name, color: template.color, items: template.items, settings: { template: id }, notes: "" }
-
-                    // slides.push(slide)
-                    slides[slideId] = slide
-                    layout = addToPos(layout, [{ id: slideId }], dropIndex)
-                })
-
-                history({
-                    id: "slide",
-                    newData: { slides, layout },
-                    oldData,
-                    location: { page: "show", show: get(activeShow)!, layout: _show(showId).get("settings.activeLayout") }
-                })
-                // history({ id: "SLIDES", newData: { data: slides }, location: { page: "show", show: get(activeShow)! } })
-                return
-            }
-
-            h.newData = { id: templateId, data: { createItems: true }, indexes }
-        }
-
-        return h
-    },
     navigation: ({ drag, drop }: Data, h: History) => {
         if (drag.id === "files") {
             dropFileInDrawerNavigation(drag)
@@ -414,18 +299,7 @@ export const dropActions = {
             return
         }
 
-        if (drop.data !== "all" && drag.id === "template") {
-            drag.data.forEach((id) => {
-                history({
-                    id: "UPDATE",
-                    oldData: { id },
-                    newData: { key: "category", data: drop.data === "unlabeled" ? null : drop.data },
-                    location: { page: "drawer", id: drag.id + "_category" }
-                })
-            })
-
-            // return history
-        }
+        
 
         // function tags (actions, timers, variables)
         const tagStores: Record<string, { store: Writable<Record<string, { tags?: string[] }>>; tags: Writable<Record<string, unknown>> }> = {
@@ -447,44 +321,6 @@ export const dropActions = {
         }
 
         return
-    },
-    templates: ({ drag, drop }: Data) => {
-        if (drag.id === "files") {
-            const mediaPath: string = window.api.showFilePath(drag.data?.[0])
-            const templateId: string = drop.data
-            if (!mediaPath || !templateId) return
-
-            if (!files[drop.id]?.includes(getExtension(mediaPath))) return
-
-            const templateSettings = get(templates)[templateId]?.settings || {}
-            const newData = { key: "settings", data: { ...templateSettings, backgroundPath: mediaPath } }
-
-            history({ id: "UPDATE", newData, oldData: { id: templateId }, location: { page: "edit", id: "template_settings", override: templateId } })
-
-            return
-        }
-
-        if (drag.id !== "slide") return
-
-        drag.data.forEach(({ index }) => {
-            const ref = getLayoutRef()[index] || {}
-            const slides: { [key: string]: Slide } = _show().get()?.slides || {}
-            const slide = ref.type === "child" ? slides[ref.parent!.id] : slides[ref.id]
-            const activeTab: string | null = get(drawerTabsData)[get(activeDrawerTab)]?.activeSubTab
-
-            const items = clone(slides[ref.id].items || []).map((item: Item) => {
-                delete item.autoFontSize
-                return item
-            })
-
-            const data = {
-                name: slide.group || "",
-                color: slide.color || "",
-                category: activeTab === "all" || activeTab === "unlabeled" ? null : activeTab,
-                items
-            }
-            history({ id: "UPDATE", newData: { data }, location: { page: "drawer", id: drop.id.slice(0, -1) } })
-        })
     },
     edit: ({ drag }: Data) => {
         const isStage = get(activePage) === "stage"
@@ -634,7 +470,6 @@ const files = {
     project: [...fileDropExtensions, ...projectExtra],
     slides: fileDropExtensions,
     slide: fileDropExtensions,
-    templates: mediaExtensions
 }
 
 const slideDrop = {
@@ -885,120 +720,8 @@ const slideDrop = {
         const oldLayout = _show(showId).layouts("active").get()[0]?.slides || []
         history.oldData = clone({ layout: oldLayout, slides })
 
-        // in "Groups view", never place groups as children in between. Always place right before or after a parent group.
-        if (get(slidesOptions)?.mode === "groups" && drop.data?.index !== undefined) {
-            const targetRef = ref[drop.data.index]
-            if (drop.trigger?.includes("end")) {
-                if (targetRef?.type === "parent") {
-                    drop.index = drop.data.index + 1 + (targetRef.children?.length || 0)
-                } else if (targetRef?.type === "child" && targetRef.parent) {
-                    const parentRef = ref[targetRef.parent.layoutIndex] || ref.find((a) => a.id === targetRef.parent?.id && a.type === "parent")
-                    if (parentRef) drop.index = parentRef.layoutIndex + 1 + (parentRef.children?.length || 0)
-                }
-            } else {
-                if (targetRef?.type === "child" && targetRef.parent) {
-                    const parentRef = ref[targetRef.parent.layoutIndex] || ref.find((a) => a.id === targetRef.parent?.id && a.type === "parent")
-                    if (parentRef) drop.index = parentRef.layoutIndex
-                } else if (targetRef?.type === "parent") {
-                    drop.index = drop.data.index
-                }
-            }
-        }
-
-        // end of layout
-        if (drop.index === undefined) drop.index = ref.length
-
-        let newIndex: number = drop.index
-        let moved: any[] = []
-        let sortedLayout: any[] = []
-
-        if (drag.id === "slide") {
-            let selected: number[] = getIndexes(data)
-
-            // move all children when parent is moved
-            selected.forEach(selectChildren)
-            function selectChildren(index: number) {
-                if (ref[index]?.type !== "parent") return
-                const children: string[] = ref[index].children || []
-                if (!children) return
-
-                const parentMovedToOwnChildren = newIndex > index && newIndex - 1 <= index + children.length
-
-                // select children
-                if (parentMovedToOwnChildren) return
-
-                children.map((_id, childIndex) => selected.push(index + childIndex + 1))
-                selected = removeDuplicates(selected)
-            }
-
-            sortedLayout = mover(ref, selected, drop.index)
-
-            ref = ref.filter((a, i) => {
-                if (!selected.includes(i)) return true
-                if (i < drop.index!) newIndex--
-                moved.push(a)
-                return false
-            })
-        } else if (drag.id === "group") {
-            if (drop.center) {
-                if (drop.trigger?.includes("end")) newIndex--
-            }
-
-            moved = data.map(({ index, id }) => ref[index] || { type: "parent", id })
-            sortedLayout = addToPos(ref, moved, newIndex)
-        }
-
-        // sort layout ref
-        const newLayoutRef = addToPos(ref, moved, newIndex)
-
-        // check if first slide child
-        if (newLayoutRef[0]?.type === "child") newLayoutRef[0].newType = "parent"
-
-        history.newData = changeLayout(sortedLayout, slides, clone(newLayoutRef), moved, newIndex)
-        return history
-    },
-    global_group: ({ drag, drop }: Data, history: History) => {
-        const ref = getLayoutRef()
-        if (!drag.data[0]?.slide) return
-
-        if (drop.center) {
-            if (drop.trigger?.includes("end")) drop.index!--
-            changeSlideGroups({ sel: { data: [{ index: drop.index! }] }, menu: { id: drag.data[0].slide.globalGroup } })
-            return
-        }
-
-        history.id = "slide"
-
-        const layoutId: string = _show().get("settings.activeLayout")
-
-        const slides: { [key: string]: Slide } = clone(get(showsCache)[get(activeShow)?.id || ""]?.slides)
-        if (!slides) return
-
-        const mediaData: any = clone(get(showsCache)[get(activeShow)?.id || ""]?.media || {})
-        let layout: any[] = _show().layouts([layoutId]).slides().get()[0]
-
-        if (drop.index === undefined) drop.index = ref.length
-        const newIndex: number = drop.index
-
-        let newMedia: any = mediaData
-        drag.data.forEach(({ slide, layoutData, media }) => {
-            const id = uid()
-            delete slide.id
-            slides[id] = clone(slide)
-
-            let parent: any = ref[newIndex - 1] || { index: -1 }
-            if (parent.type === "child") parent = parent.parent
-
-            // add layout data (if dragging a slide to another show)
-            let newLayout = { id }
-            if (layoutData) newLayout = { ...layoutData, id }
-            if (media) newMedia = { ...newMedia, ...media }
-
-            layout = addToPos(layout, [newLayout], parent.index + 1)
-        })
-
-        history.newData = { slides, layout, media: newMedia }
-        history.location!.layout = layoutId
+        const plain = insertMediaSlides(_show(showId).get(), [], undefined, uid)
+        history.newData = { slides: plain.slides, layout: mover(plain.layout, getIndexes(data), drop.index ?? plain.layout.length) }
         return history
     },
     effect: ({ drag, drop }: Data, history: History) => {

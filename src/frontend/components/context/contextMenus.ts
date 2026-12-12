@@ -77,7 +77,6 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     newCategory: { label: "context.newCategory", icon: "add", iconColor: "var(--secondary)" },
     changeIcon: { label: "context.changeIcon", icon: "star", iconColor: "#6effbe" },
     category_action: { label: "popup.category_action", icon: "actions", iconColor: "#d497ff" },
-    category_template: { label: "popup.category_template", icon: "templates", iconColor: "#d497ff" },
     metadata_display: { label: "popup.metadata_display", icon: "info" },
     use_as_archive: { label: "context.use_as_archive", icon: "archive" },
     archive: { label: "actions.move_to_archive", icon: "archive" },
@@ -126,8 +125,6 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     text_paste: { label: "actions.paste", icon: "paste", iconColor: "#97c7ff", shortcuts: ["Ctrl+V"] },
     text_select_all: { label: "context.selectAll", icon: "select", shortcuts: ["Ctrl+A"] },
     newSlide: { label: "new.slide", icon: "add", iconColor: "var(--secondary)" },
-    // newGroup: { label: "context.createNew", icon: "add", iconColor: "var(--secondary)" },
-    remove_template: { label: "actions.remove_template_from_show", icon: "remove_circle", iconColor: "#ff6b54" },
     convert_to_regular: { label: "interaction.generate_slide", icon: "slide" },
     // SLIDE VIEWS
     view_grid: { label: "show.grid", icon: "grid" },
@@ -198,8 +195,6 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     // SCENES
     scene_actions: { label: "tabs.actions", icon: "actions", iconColor: "#d497ff" },
     bind_to_scene: { label: "actions.specific_outputs", icon: "bind", iconColor: "#d497ff", items: ["LOAD_bind_scene"] },
-    // TEMPLATES
-    template_actions: { label: "tabs.actions", icon: "actions", iconColor: "#d497ff" },
     // STAGE
     move_connections: { label: "context.move_connections", icon: "up" },
     // SETTINGS
@@ -253,12 +248,10 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     drawer_info: ["toggle_clock"],
     // NAVIGATION
     category_shows: ["newCategory"],
-    category_templates: ["newCategory"],
     category_media: ["newFolder"],
     category_audio: ["newFolder"],
-    category_shows_button: ["GROUP_rename_icon", "category_action", "category_template", "metadata_display", "SEPARATOR", "delete", "SEPARATOR", "use_as_archive"],
+    category_shows_button: ["GROUP_rename_icon", "category_action", "metadata_display", "SEPARATOR", "delete", "SEPARATOR", "use_as_archive"],
     category_shows_button_readonly: [],
-    category_templates_button: ["GROUP_rename_icon", "delete", "SEPARATOR", "use_as_archive"],
     category_media_button: ["GROUP_rename_only", "delete_remove", "SEPARATOR", "media_type", "SEPARATOR", "system_open"],
     category_audio_button: ["GROUP_rename_only", "delete_remove", "SEPARATOR", "system_open"],
     playlist: ["GROUP_rename_only", "delete"],
@@ -287,11 +280,6 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     // "addToFirstSlide",
     scene_card: ["GROUP_edit", "scene_actions", "bind_to_scene", "SEPARATOR", "rename", "duplicate", "delete"],
     scene_card_readonly: ["preview"],
-    // "addToShow",
-    drawer_templates: ["reset_defaults"],
-    template_card: ["GROUP_edit", "template_actions", "export", "SEPARATOR", "rename", "recolor", "duplicate", "delete"], // "GROUP_rename_color"
-    template_card_default: ["GROUP_edit", "duplicate", "delete"],
-    template_card_readonly: [],
     effect_card: ["GROUP_open", "display_duration", "SEPARATOR", "bind_to_effect", "place_under_slide", "SEPARATOR", "rename", "recolor", "duplicate", "delete"], // "GROUP_rename_color"
     effect_card_default: ["GROUP_open", "duplicate", "delete"],
     player: ["manage_player_tags", "player_tag_filter"],
@@ -358,7 +346,6 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     // global_group: ["rename"],
     layout: ["GROUP_rename_only", "duplicate", "remove"],
     slideViews: ["view_grid", "view_list", "SEPARATOR", "view_simple", "view_groups", "view_grouped"],
-    show_template: ["remove_template"],
     tag: ["GROUP_rename_recolor", "delete"],
     edit_custom_action: ["edit"],
 

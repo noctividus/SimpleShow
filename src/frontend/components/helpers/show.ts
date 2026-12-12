@@ -328,11 +328,6 @@ export function updateCachedShow(showId: string, show: Show, layoutId = "") {
         if (lastEnabledSlide >= 0) endIndex = lastEnabledSlide
     }
 
-    const customId = getShowCacheId(showId, show)
-    const template = {
-        id: show.settings?.template,
-        slidesUpdated: cachedShowsData[customId]?.template?.slidesUpdated || false
-    }
 
     let showSlides = getSortedLayoutSlides(show)
 
@@ -376,46 +371,7 @@ export function updateCachedShow(showId: string, show: Show, layoutId = "") {
 
         return { ...slide, id: slide.id }
     }
-    // sort groups by name
-    const sortedGroups = sortByName(
-        showGroups.filter((a) => a.group !== null && a.group !== undefined),
-        "group"
-    )
-
-    return { layout, endIndex, template, groups: sortedGroups }
-}
-
-export function removeTemplatesFromShow(showId: string, slideId?: string, enableHistory = false) {
-    if (!get(showsCache)[showId]) return
-
-    // remove show template
-    if (enableHistory) {
-        const settings = { ...clone(_show(showId).get("settings") || {}), template: null }
-        history({ id: "UPDATE", newData: { data: settings, key: "settings" }, oldData: { id: showId }, location: { page: "none", id: "show_key" } })
-    } else {
-        _show(showId).set({ key: "settings.template", value: null })
-    }
-
-    if (slideId) {
-        // remove slide template
-        showsCache.update((a) => {
-            const show = a[showId]
-            if (!show?.slides?.[slideId]?.settings?.template) return a
-
-            delete show.slides[slideId].settings.template
-
-            return a
-        })
-    } else if (enableHistory) {
-        // remove any slide templates
-        showsCache.update((a) => {
-            const show = a[showId]
-            Object.values(show.slides || {}).forEach((slide) => {
-                if (slide.settings?.template) delete slide.settings.template
-            })
-            return a
-        })
-    }
+    return { layout, endIndex, groups: showGroups.filter((a) => a.group !== null && a.group !== undefined) }
 }
 
 export function getLayoutRef(showId = "active", _updater?: Shows | Show) {

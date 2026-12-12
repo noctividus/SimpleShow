@@ -128,11 +128,7 @@
                     <Icon id="info" size={0.8} white />
                 </span>
             {/if}
-            {#if template && $templates[template]}
-                <span style="padding: 0 2px;" data-title={translateText(`info.template: <b>${$templates[template].name}</b>`)}>
-                    <Icon id="templates" size={0.8} white />
-                </span>
-            {/if}
+            
             {#if action && $actions[action]}
                 <span style="padding: 0 2px;" data-title={translateText(`popup.action: <b>${$actions[action].name}</b>`)}>
                     <Icon id={getActionIcon(action)} size={0.8} white />
