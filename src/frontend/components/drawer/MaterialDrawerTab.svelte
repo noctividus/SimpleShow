@@ -1,7 +1,7 @@
 <script lang="ts">
     import { createEventDispatcher } from "svelte"
     import type { SelectIds } from "../../../types/Main"
-    import { actions, activeActionTagFilter, activeDrawerTab, activePlaylist, activeVariableTagFilter, activeTimerTagFilter, audioPlaylists, drawerTabsData, selected, templates } from "../../stores"
+    import { actions, activeActionTagFilter, activeDrawerTab, activePlaylist, activeVariableTagFilter, activeTimerTagFilter, audioPlaylists, drawerTabsData, selected } from "../../stores"
     import { translateText } from "../../utils/language"
     import { customIconsColors } from "../../values/customIcons"
     import { getActionIcon } from "../actions/actions"
@@ -20,7 +20,6 @@
     $: icon = category.icon
     $: option = category.option
     $: action = category.action || ""
-    $: template = category.template || ""
     $: metadata = category.metadata || ""
     $: count = category.count || 0
     $: readOnly = category.readOnly || false
@@ -66,7 +65,7 @@
     }
 
     const defaultFolders = ["all", "unlabeled", "number", "favourites", "effects_library", "effects", "online", "inputs", "metronome"]
-    const tabsWithCategories = ["shows", "media", "audio", "overlays", "templates"]
+    const tabsWithCategories = ["shows", "media", "audio", "overlays"]
 
     $: noEdit = !tabsWithCategories.includes(drawerId) || defaultFolders.includes(id)
     $: className = noEdit ? "" : $audioPlaylists[id] ? "context #playlist" : `context #category_${drawerId}_button${readOnly ? "_readonly" : ""}`

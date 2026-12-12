@@ -269,7 +269,7 @@ const selectActions = {
         } else if (get(activeEdit).id) {
             if (get(activeEdit).type === "overlay") {
                 itemCount = get(overlays)[get(activeEdit).id!]?.items?.length || 0
-            } else 
+            }
         }
 
         if (!itemCount) return
@@ -1226,7 +1226,7 @@ const duplicateActions = {
     }
 }
 
-function pasteDrawerItem(data: any, type: "overlay" | "effect" | "template" | "scene") {
+function pasteDrawerItem(data: any, type: "overlay" | "effect" | "scene") {
     data?.forEach((item) => {
         const newItem = clone(item)
         delete newItem.isDefault
@@ -1295,7 +1295,7 @@ function historyDelete(id, data, { updater } = { updater: "" }) {
     data = data.filter((a) => !exludedCategories.includes(a.id || a))
 
     // set as deleted (for defaults)
-    if (["template", "overlay", "effect"].includes(updater)) {
+    if (["overlay", "effect"].includes(updater)) {
         deletedDefaults.update((a) => {
             
             if (updater === "overlay") a.overlays = getDeletedArray("overlays")

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte"
-    import { activeEdit, activePage, activePopup, activeShow, activeStage, dynamicValuesRevealUsed, overlays, popupData, refreshEditSlide, showsCache, special, stageShows, templates } from "../../../stores"
+    import { activeEdit, activePage, activePopup, activeShow, activeStage, dynamicValuesRevealUsed, overlays, popupData, refreshEditSlide, showsCache, special, stageShows } from "../../../stores"
     import { triggerClickOnEnterSpace } from "../../../utils/clickable"
     import { formatSearch } from "../../../utils/search"
     import { clone } from "../../helpers/array"

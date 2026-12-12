@@ -36,7 +36,6 @@
     export let miniPreview = false
     export let isStage = false
     export let cropPreviewMode = false
-    export let isTemplatePreview = false
     export let smallFontSize = false
     export let fontSize = 0
     export let outputId = ""
@@ -44,7 +43,7 @@
     export let ratio = 1
     export let index = -1
     export let ref: {
-        type?: "show" | "stage" | "overlay" | "template"
+        type?: "show" | "stage" | "overlay"
         showId?: string
         slideId?: string
         layoutId?: string
@@ -95,7 +94,7 @@
 {#if item.type === "media"}
     <MediaItem {item} {outputId} slideRef={{ ...ref, slideIndex }} preview={preview || isStage} {miniPreview} {edit} {cropPreviewMode} />
 {:else if item.type === "web"}
-    <Website src={item.web?.src || ""} navigation={!edit && !item.web?.noNavigation} zoom={item.web?.zoom} clickable={!edit && $currentWindow === "output"} {outputId} {ratio} disablePreview={isTemplatePreview || (ref?.type === "overlay" && !outputId && miniPreview)} />
+    <Website src={item.web?.src || ""} navigation={!edit && !item.web?.noNavigation} zoom={item.web?.zoom} clickable={!edit && $currentWindow === "output"} {outputId} {ratio} disablePreview={(ref?.type === "overlay" && !outputId && miniPreview)} />
 {:else if item.type === "timer"}
     <Timer {item} id={item.timer?.id || item.timerId || ""} {today} style="font-size: {resolvedFontSize}px;" {edit} />
 {:else if item.type === "clock"}
@@ -125,7 +124,7 @@
                 {/key}
             </div>
         {:else}
-            <Cam cam={{ id: item.device.id, group: item.device.group || "", name: item.device.name }} item style={cameraStyleString} disablePreview={isTemplatePreview} cropping={item.cropping} {cropPreviewMode} preview={!outputId && (preview || isTemplatePreview)} itemStyle={item.style} />
+            <Cam cam={{ id: item.device.id, group: item.device.group || "", name: item.device.name }} item style={cameraStyleString} cropping={item.cropping} {cropPreviewMode} preview={!outputId && preview} itemStyle={item.style} />
         {/if}
     {/if}
 {:else if item.type === "slide_tracker"}

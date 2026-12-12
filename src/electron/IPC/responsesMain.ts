@@ -65,7 +65,6 @@ export const mainResponses: MainResponses = {
     [Main.STAGE]: () => getStore("STAGE"),
     [Main.PROJECTS]: () => getStore("PROJECTS"),
     [Main.OVERLAYS]: () => getStore("OVERLAYS"),
-    [Main.TEMPLATES]: () => getStore("TEMPLATES"),
     [Main.EVENTS]: () => getStore("EVENTS"),
     [Main.MEDIA]: () => getStore("MEDIA"),
     [Main.THEMES]: () => getStore("THEMES"),

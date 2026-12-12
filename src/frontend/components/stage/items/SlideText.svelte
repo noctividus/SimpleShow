@@ -19,7 +19,7 @@
     export let fontSize = 0
     export let stageItem: StageItem
     export let ref: {
-        type?: "show" | "stage" | "overlay" | "template"
+        type?: "show" | "stage" | "overlay"
         showId?: string
         id: string
     }

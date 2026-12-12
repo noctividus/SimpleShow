@@ -184,7 +184,6 @@
             return clone(_show(slide.id).slides([slideId]).get()[0] || {})
         }
 
-        // add template item keys to not update item when no changes is made (when custom style template is set)
         function formatSlide(currentSlide) {
             if (!currentSlide) return null
             let newSlide = clone(currentSlide)

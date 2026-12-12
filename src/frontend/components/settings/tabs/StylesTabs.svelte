@@ -54,12 +54,11 @@
         if (type === "live") {
             const liveStyle: Styles = {
                 ...GET_DEFAULT_STYLE(),
-                background: "#01FF70",
+                background: "#000000",
                 transition: { text: { duration: 500, easing: "sine", type: "fade", between: { type: "none", duration: 500, easing: "sine" } } },
                 fit: "blur",
-                layers: ["slide", "overlays"],
+                layers: ["slide"],
                 lines: 2,
-                template: "lowerThird",
             }
             const name = translateText("tabs.live") // || currentStyle.name + " 2"
             history({ id: "UPDATE", newData: { data: liveStyle, replace: { name } }, oldData: { id: styleId }, location: { page: "settings", id: "settings_style" } })

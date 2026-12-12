@@ -25,7 +25,6 @@
             // STORES
             PROJECTS: { projects: {}, folders: {}, projectTemplates: {} },
             OVERLAYS: {},
-            TEMPLATES: {},
             EVENTS: {},
             MEDIA: {},
             THEMES: {},

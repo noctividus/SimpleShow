@@ -21,7 +21,7 @@
     export let outputStyle: Styles | null = null
     // export let outputId = ""
     export let ref: {
-        type?: "show" | "stage" | "overlay" | "template"
+        type?: "show" | "stage" | "overlay"
         showId?: string
         slideId?: string
         layoutId?: string

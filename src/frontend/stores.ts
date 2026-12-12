@@ -298,7 +298,6 @@ export const audioEffectPresets: Writable<AudioEffectPresets> = writable({}) // 
 // PLAYER (ONLINE, Website, YouTube, Vimeo)
 export const playerVideos: Writable<PlayerVideos> = writable({}) // {default}
 
-// TEMPLATES
 export const globalRegexes: Writable<{ [key: string]: { label: string; value: string } }> = writable({}) // {}
 
 // CALENDAR

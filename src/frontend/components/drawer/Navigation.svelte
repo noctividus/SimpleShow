@@ -6,7 +6,7 @@
     import MediaTabs from "./navigation/MediaTabs.svelte"
     import ShowsTabs from "./navigation/ShowsTabs.svelte"
 
-    export let id: "shows" | "media" | "overlays" | "audio" | "effects" | "calendar" | "functions" | "templates" | "timers"
+    export let id: "shows" | "media" | "overlays" | "audio" | "effects" | "calendar" | "functions" | "timers"
 </script>
 
 <div class="main">

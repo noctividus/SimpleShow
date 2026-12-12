@@ -28,16 +28,12 @@ export interface Styles {
     lines?: number
     showAsFaded?: boolean
     lineOpacity?: number // default is 50%
-    skipVirtualBreaks?: boolean // break on [_VB] chars only for templates with this option
-    template?: string
+    skipVirtualBreaks?: boolean // omit [_VB] virtual line breaks
     metadata?: Metadata
 }
 
 export interface Metadata {
     display?: string
-    template?: string // default or last slide only
-    templateFirst?: string // first slide only
-    templateAll?: string // all slides (old "message")
     ignoreEmpty?: boolean // only display on slides with text content
 }
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { activePopup, categories, customizedIcons, mediaFolders, overlayCategories, popupData, selected, templateCategories } from "../../../stores"
+    import { activePopup, categories, customizedIcons, mediaFolders, overlayCategories, popupData, selected } from "../../../stores"
     import { customIcons, customIconsColors } from "../../../values/customIcons"
     import { addItem } from "../../edit/scripts/itemHelpers"
     import Icon from "../../helpers/Icon.svelte"

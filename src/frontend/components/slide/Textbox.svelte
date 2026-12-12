@@ -23,7 +23,6 @@
     export let slideIndex = 0
     export let preview = false
     export let miniPreview = false
-    export let isTemplatePreview = false
     export let mirror = true
     export let isOutputted = false
     export let ratio = 1
@@ -42,7 +41,7 @@
     export let customFontSize: number | null = null
     export let outputStyle: Styles | null = null
     export let ref: {
-        type?: "show" | "stage" | "overlay" | "template"
+        type?: "show" | "stage" | "overlay"
         showId?: string
         slideId?: string
         layoutId?: string
@@ -237,7 +236,7 @@
         }, waitTime)
     }
 
-    // Trigger calculation only when Content, Style, Template, or Ratio actually changes (and inner text is mounted)
+    // Trigger calculation only when content, style, or ratio actually changes (and inner text is mounted)
     $: if (itemElem && loaded && (!textTransition || textTransition.show)) {
         if (autosizeSignature !== prevAutosizeSignature || (hasAutoSize && !fontSize && !debounceTimer)) {
             prevAutosizeSignature = autosizeSignature
@@ -249,10 +248,8 @@
         debouncedCalculateAutosize(50)
     }
 
-    // recalculate auto size if output template is different than show template
     $: outputSlide = getFirstActiveOutput($outputs)?.out?.slide
     $: if (item?.type === "slide_tracker" && outputSlide) debouncedCalculateAutosize(50) // overlay progress update
-    // else outputTemplateAutoSize = false
 
     let customTypeRatio = 1
     function deriveCustomTypeRatio() {
@@ -330,7 +327,7 @@
             return
         }
 
-        // Wait for DOM to update with new template styles before measuring
+        // Wait for DOM to update with new styles before measuring
         await tick()
 
         // Wait for CSS styles to fully cascade and layout to stabilize before measuring (only needed for output window)
@@ -527,7 +524,6 @@
             linesEnd: linesEnd ?? null,
             centerPreview: !!centerPreview,
             tracker: item?.tracker || null,
-            // Include resolved template to invalidate cache when template changes
         })
     }
 
@@ -608,7 +604,7 @@
     }
 
     let updateTrigger = 0
-    const cssIntervalTime = preview || isTemplatePreview ? 3000 : 1000
+    const cssIntervalTime = preview ? 3000 : 1000
     let cssInterval = setInterval(() => updateTrigger++, cssIntervalTime)
 
     // give CSS access to certain dynamic values
@@ -760,7 +756,7 @@
             />
         {/if}
     {:else}
-        <SlideItems {item} {slideIndex} {preview} miniPreview={miniPreview || centerPreview} {isTemplatePreview} {ratio} {smallFontSize} {ref} {fontSize} {outputId} />
+        <SlideItems {item} {slideIndex} {preview} miniPreview={miniPreview || centerPreview} {ratio} {smallFontSize} {ref} {fontSize} {outputId} />
     {/if}
 </div>
 

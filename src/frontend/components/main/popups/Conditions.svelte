@@ -29,12 +29,11 @@
     const stageElem = obj.contextElem?.classList.contains("stage_item") ? obj.contextElem : obj.contextElem?.closest(".stage_item")
     const isStage = !!stageElem
     const isOverlay = edit.type === "overlay"
-    const isTemplate = edit.type === "template"
 
     let itemIndex = isStage ? stageElem.id || $activeStage.items[0] : Number(edit.items[0] || 0)
     let slide = isStage ? $stageShows[$activeStage.id || ""] : isOverlay ? $overlays[edit.id!] : $showsCache[showId]?.slides?.[slideId]
     let item = slide?.items[itemIndex]
-    let itemText = (item.type || "text") === "text" || isStage || isTemplate ? getItemText(item) : getSlideText(slide as any)
+    let itemText = (item.type || "text") === "text" || isStage ? getItemText(item) : getSlideText(slide as any)
 
     let conditions = item?.conditions || clone(DEFAULT_CONDITIONS)
 

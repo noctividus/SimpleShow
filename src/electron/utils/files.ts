@@ -1117,9 +1117,6 @@ export function bundleMediaFiles({ openFolder = false, outputPath = "" }: { open
     const overlays = getStore("OVERLAYS")
     Object.values(overlays || {}).forEach((a) => getItemsMedia(a.items || []))
 
-    // get templates media
-    const templates = getStore("TEMPLATES")
-    Object.values(templates || {}).forEach((a) => getItemsMedia(a.items || []))
 
     function getItemsMedia(items: Item[]) {
         items.forEach((item) => {

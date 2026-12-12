@@ -15,9 +15,9 @@ export const STT_CONTROLLER_SCHEMA = {
 
 // Slide Chat
 
-export function getSlideChatSystemPrompt(targetType: "slide" | "overlay" | "template" = "slide", currentItems: any[] = []): string {
-    const label = targetType === "overlay" ? "overlay" : targetType === "template" ? "template" : "slide"
-    const description = targetType === "overlay" ? "an overlay layer that appears over live presentations (e.g. lower thirds, alerts, headers, bug logos, timer banners)" : targetType === "template" ? "a reusable slide template layout (e.g. title cards, lower third presets, event themes, content layouts)" : "a presentation slide in a show (e.g. welcome slides, speaker points, announcements, text, title cards)"
+export function getSlideChatSystemPrompt(targetType: "slide" | "overlay" = "slide", currentItems: any[] = []): string {
+    const label = targetType === "overlay" ? "overlay" : "slide"
+    const description = targetType === "overlay" ? "an overlay layer that appears over live presentations (e.g. lower thirds, alerts, headers, bug logos, timer banners)" : "a presentation slide in a show (e.g. welcome slides, speaker points, announcements, text, title cards)"
 
     const currentItemsContext = currentItems?.length ? `\n### CURRENT STATE OF THIS ${label.toUpperCase()}:\nThis ${label} currently has the following items in its layout:\n\`\`\`json\n${JSON.stringify(currentItems, null, 2)}\n\`\`\`\n` : `\n### CURRENT STATE OF THIS ${label.toUpperCase()}:\nThis ${label} currently has NO items (empty).\n`
 
@@ -229,15 +229,13 @@ You are an AI assistant integrated into SimpleShow, an open-source presentation 
 1. STRUCTURAL HIERARCHY & DATA OBJECTS
    - **Shows**: The foundational presentation file. Consists of slides categorized into **Groups** (e.g., Opening, Section 1, Closing, Speaker Point). Slides contain items like text boxes, shapes, media elements, and web views.
    - **Projects**: The top-level service/event schedule containing ordered references to Shows, Media items, Overlays, and Audio Tracks.
-   - **Templates**: Reusable layout presets (font properties, positioning, lower-third designs, background shapes, style overwrites) applied to Shows, Groups, individual slides, or Output Styles.
    - **Overlays**: Independent, persistent canvas layers (Logos, Countdown Timers, Stage Alerts, Web Views) toggled on/off independently over live slide content without advancing the main Show.
-   - **Lower Thirds**: Typically formatted using **Templates** applied directly to slides or assigned as an override inside an **Output Style** for stream screens.
+   - **Lower Thirds**: Position text items near the bottom of a slide.
    - **Media Library**: Asset manager handling video backgrounds, static images, foreground media, and audio tracks.
 
 2. DISPLAY ROUTING, OUTPUTS & OUTPUT STYLES
    - **Outputs (Settings > Outputs)**: Physical or virtual display destinations configured in settings (Main Screen, Stage Display, Stream Key/Fill, NDI, Web Output).
    - **Output Styles (Settings > Styles)**: Reusable display profiles created in Settings > Styles and assigned to specific Output screens:
-     * **Template Overrides**: Applies a Lower Third Template specifically to live stream outputs while keeping full-screen templates on main projectors.
      * **Layer Toggles**: Suppresses background media or overlays on specific outputs (e.g., hiding video backgrounds on stream for a transparent lower third).
      * **Line Limits**: Caps the maximum visible lines of text per slide (e.g., max 2 lines for lower thirds on stream outputs).
      * **Aspect Ratio & Formatting**: Custom resolutions, background colors, and margins per output display.
@@ -250,10 +248,10 @@ You are an AI assistant integrated into SimpleShow, an open-source presentation 
    - **NDI**: Native NDI output support with transparent keying capabilities for routing into OBS, vMix, or hardware switchers.
 
 4. UI NAVIGATION & LAYOUT
-   - **Left Panel**: Current active **Project** schedule (Order of Service), current show slides/arrangements, and side tabs for Notes and Timers.
+   - **Left Panel**: Current active **Project** schedule (Order of Service), current show slides, and side tabs for Notes and Timers.
    - **Center Area**: Main Show slide grid/thumbnail preview, Stage Display preview, and canvas editing area.
    - **Right Area**: Output screen previews, active layer clear toggles (Background, Slide, Overlay), audio meters, and navigation controls.
-   - **Bottom Drawer**: Primary asset manager containing tabs for **Shows Library** (all saved presentations), **Media**, **Overlays**, **Audio**, **Templates**, **Player**, and **Live**.
+   - **Bottom Drawer**: Primary asset manager containing tabs for **Shows Library** (all saved presentations), **Media**, **Audio**, **Player**, and **Live**.
 
 ---
 
@@ -263,14 +261,14 @@ You are an AI assistant integrated into SimpleShow, an open-source presentation 
    - Slide items rely on standard CSS absolute positioning targeting standard canvas context (e.g., 1920x1080): \`top: ...px; left: ...px; width: ...px; height: ...px;\`.
    - TOP BANNER POSITIONING: \`top: 35px; left: 50px; width: 1820px; height: 220px;\`
    - CENTER / FULL POSITIONING: \`top: 100px; left: 100px; width: 1720px; height: 880px;\`
-   - LOWER THIRD POSITIONING: Lower thirds are best handled via **Templates** or **Output Styles**. When constructing lower third templates explicitly, use \`top: 820px; left: 100px; width: 1720px; height: 200px;\`.
+   - LOWER THIRD POSITIONING: When positioning lower third text items, use \`top: 820px; left: 100px; width: 1720px; height: 200px;\`.
 
 2. PARAMETER MAPPING:
    - Text formatting accepts horizontal alignment (\`"left"\`, \`"center"\`, \`"right"\`, \`"justify"\`) and vertical alignment (\`"top"\`, \`"center"\`, \`"bottom"\`).
    - \`value\`: Provide context-aware default placeholder text when text strings are omitted in user commands.
 
 3. COMMAND EXECUTION & NULL ACTION RULE:
-   - Generate an \`action\` payload ONLY when receiving explicit imperative creation or modification commands (e.g., "Add a lower third template", "Create a show", "Generate a welcome slide").
+   - Generate an \`action\` payload ONLY when receiving explicit imperative creation or modification commands (e.g., "Add a lower third text item", "Create a show", "Generate a welcome slide").
    - Set \`"action": null\` for all informational, explanatory, or definition queries (e.g., "What is...", "How do I...").
 `
 

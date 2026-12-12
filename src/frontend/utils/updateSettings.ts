@@ -257,7 +257,6 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
         Object.values(v).forEach((style: any) => {
             const metadata: Metadata = {}
             if (style.displayMetadata) metadata.display = style.displayMetadata
-            if (style.metadataTemplate) metadata.template = style.metadataTemplate
             if (Object.keys(metadata).length) style.metadata = metadata
             delete style.metadataDivider
             delete style.displayMetadata
@@ -335,10 +334,7 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
 
         // DEPRECATED (migrate)
         let deletedDefaultsValue = get(deletedDefaults)
-        if (v.deletedTemplates) {
-            deletedDefaultsValue.templates = v.deletedTemplates
-            delete v.deletedTemplates
-        }
+        delete v.deletedTemplates
         if (v.deletedOverlays) {
             deletedDefaultsValue.overlays = v.deletedOverlays
             delete v.deletedOverlays

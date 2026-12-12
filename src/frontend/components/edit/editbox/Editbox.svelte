@@ -25,7 +25,7 @@
     export let filter = ""
     export let backdropFilter = ""
     export let ref: {
-        type?: "show" | "overlay" | "template"
+        type?: "show" | "overlay"
         showId?: string
         origin?: string
         id: string

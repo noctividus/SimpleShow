@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { Output } from "../../../types/Output"
+
     import type { Show, Slide } from "../../../types/Show"
-    import { activeShow, groups, outputs, showsCache, special, templates } from "../../stores"
+    import { activeShow, showsCache } from "../../stores"
     import { newToast } from "../../utils/common"
     import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
@@ -10,8 +10,8 @@
     import { clone } from "../helpers/array"
     import { history } from "../helpers/history"
     import Icon from "../helpers/Icon.svelte"
-    import { getFirstActiveOutput } from "../helpers/output"
-    import { getLayoutRef } from "../helpers/show"
+
+
     import Button from "../inputs/Button.svelte"
 
     export let slide: Slide | null = null
@@ -48,7 +48,6 @@
 
     function changeAction(id: string, save = true) {
         if (!hasAccess()) return
-        if (templateId) return
 
         let data = { ...actions, [id]: actions[id] ? !actions[id] : true }
 
@@ -67,15 +66,6 @@
         if (actionIndex < 0) return
         slideActions.splice(actionIndex, 1)
 
-        if (templateId) {
-            let templateSettings = $templates[templateId]?.settings || {}
-            templateSettings.actions = slideActions
-
-            let newData = { key: "settings", data: templateSettings }
-            history({ id: "UPDATE", newData, oldData: { id: templateId }, location: { page: "drawer", id: "template_settings", override: `actions_${templateId}` } })
-
-            return
-        }
 
         let data = { ...actions, slideActions }
 

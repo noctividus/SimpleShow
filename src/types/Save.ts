@@ -4,10 +4,10 @@ import type { History, HistoryNew } from "./History"
 import type { Media } from "./Main"
 import type { Folders, Projects } from "./Projects"
 import type { Themes } from "./Settings"
-import type { Overlays, Shows, Templates, TrimmedShows } from "./Show"
+import type { Overlays, Shows, TrimmedShows } from "./Show"
 import type { StageLayouts } from "./Stage"
 
-export type SaveList = SaveListSettings | SaveListSyncedSettings | "themes" | "events" | "templates" | "driveKeys"
+export type SaveList = SaveListSettings | SaveListSyncedSettings | "themes" | "events" | "driveKeys"
 
 export type SaveListSyncedSettings =
     | "categories"
@@ -96,7 +96,6 @@ export interface SaveData {
     // STORES
     PROJECTS: { projects: Projects; folders: Folders; projectTemplates: Projects }
     OVERLAYS?: Overlays
-    TEMPLATES: Templates
     EVENTS: { [key: string]: Event }
     MEDIA: Media
     THEMES: { [key: string]: Themes }

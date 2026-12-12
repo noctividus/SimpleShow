@@ -21,7 +21,7 @@
 
     export let item: Item
     export let ref: {
-        type?: "show" | "overlay" | "template" | "stage"
+        type?: "show" | "overlay" | "stage"
         showId?: string
         origin?: string
         id: string

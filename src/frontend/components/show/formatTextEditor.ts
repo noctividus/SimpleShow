@@ -319,7 +319,6 @@ export function formatText(text: string, showId = "", itemIndex = 0) {
     })
 
     show.slides = newSlidesOrdered
-    // if (!show.settings.template) show.settings.template = "default"
 
     history({ id: "UPDATE", newData: { data: show }, oldData: { id: showId }, location: { page: "show", id: "show_key" } })
 }

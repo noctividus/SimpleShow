@@ -11,7 +11,7 @@
 
     export let item: null | Item | StageItem = null
     // export let timer: any = item?.timer
-    // export let ref: { type?: "show" | "stage" | "overlay" | "template"; showId?: string; slideId?: string; id: string }
+    // export let ref: { type?: "show" | "stage" | "overlay"; showId?: string; slideId?: string; id: string }
     export let id: string
     export let today: Date
     export let style = ""

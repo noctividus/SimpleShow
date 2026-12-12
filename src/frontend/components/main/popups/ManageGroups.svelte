@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { groupNumbers, groups, groupsMoreOptionsEnabled, special } from "../../../stores"
+    import { groupNumbers, groups, groupsMoreOptionsEnabled } from "../../../stores"
     import { newToast } from "../../../utils/common"
     import { translateText } from "../../../utils/language"
     import { isGroupHidden } from "../../../utils/profile"

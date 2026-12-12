@@ -110,7 +110,7 @@
             <Icon id="refresh" size={1.1} />
         </MaterialButton>
     {:else}
-        <MaterialButton title="preview._start [Space]" disabled={$outLocked || !shouldPlay || ($activePage === "edit" && ($activeEdit.type === "template" || $activeEdit.type === "effect"))} on:click={playCurrent}>
+        <MaterialButton title="preview._start [Space]" disabled={$outLocked || !shouldPlay || ($activePage === "edit" && ($activeEdit.type === "effect"))} on:click={playCurrent}>
             <Icon id="play" size={1.2} white />
         </MaterialButton>
     {/if}

@@ -5,7 +5,7 @@
     import { triggerClickOnEnterSpace } from "../../utils/clickable"
     import { getAccess } from "../../utils/profile"
     import { getSortedStageItems, shouldItemBeShown } from "../edit/scripts/itemHelpers"
-    import { clone } from "../helpers/array"
+
     import Icon from "../helpers/Icon.svelte"
     import { getStageOutputId, getStageResolution } from "../helpers/output"
     import HiddenInput from "../inputs/HiddenInput.svelte"

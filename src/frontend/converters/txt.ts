@@ -49,24 +49,18 @@ export function convertText({ name = "", origin = "", category = null, text, ret
         .filter((block: string) => block.trim())
         .forEach((block: string) => {
             const lines = block.split("\n")
-            const parentId = uid()
-            const children: string[] = []
-            let index = 0
             while (lines.length) {
-                const id = index === 0 ? parentId : uid()
+                const id = uid()
                 const chunk = lines.splice(0, lineLimit > 0 ? lineLimit : lines.length)
                 show.slides[id] = {
-                    group: index === 0 ? "Slide" : null,
+                    group: "Slide",
                     color: null,
                     settings: {},
                     notes: "",
                     items: [{ ...defaultItem, lines: chunk.map((line) => getLine(line)) }]
                 }
-                if (index > 0) children.push(id)
-                index++
+                show.layouts[layoutID].slides.push({ id })
             }
-            if (children.length) show.slides[parentId].children = children
-            show.layouts[layoutID].slides.push({ id: parentId })
         })
 
     const showId = uid()

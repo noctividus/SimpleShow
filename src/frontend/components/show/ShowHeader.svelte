@@ -1,14 +1,14 @@
 <script lang="ts">
     import { fade } from "svelte/transition"
-    import { uid } from "uid"
+
     import { Main } from "../../../types/IPC/Main"
     import { sendMain } from "../../IPC/main"
-    import { activePopup, activeProject, activeShow, autoOpenedTimeline, editingProjectTemplate, focusMode, openToolsTab, projects, projectTemplates, selected, showNotesActive, shows, showsCache, special } from "../../stores"
+    import { activeProject, activeShow, autoOpenedTimeline, editingProjectTemplate, focusMode, openToolsTab, projects, projectTemplates, showNotesActive, shows, showsCache, special } from "../../stores"
     import { translateText } from "../../utils/language"
-    import { getAccess } from "../../utils/profile"
+
     import { clone, keysToID, sortByName } from "../helpers/array"
-    import { duplicate } from "../helpers/clipboard"
-    import { history } from "../helpers/history"
+
+
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
@@ -18,11 +18,8 @@
     export let hideOptions = false
     export let projectIndex: number | undefined = undefined
 
-    let profile = getAccess("shows")
-    $: isLocked = currentShow?.locked || profile.global === "read" || profile[currentShow?.category || ""] === "read"
 
     $: currentShow = $showsCache[showId]
-    $: hasReference = ["calendar", "canva", "interaction"].includes(currentShow?.reference?.type || "")
     $: layouts = currentShow?.layouts
 
     $: isTemplate = !!$editingProjectTemplate
@@ -84,8 +81,8 @@
     // LAYOUT
 
     $: projectLayout = $focusMode && projectIndex !== undefined ? project?.shows?.[projectIndex]?.layout : undefined
-    $: activeLayout = projectLayout || currentShow?.settings?.activeLayout
     $: activeLayoutData = layouts?.[activeLayout] || Object.values(layouts || {})[0]
+    $: activeLayout = projectLayout || currentShow?.settings?.activeLayout
 
     $: sortedLayouts = sortByName(keysToID(layouts || {}))
     $: multipleLayouts = sortedLayouts.length > 1
@@ -118,7 +115,6 @@
         }
     }
 
-    $: layoutSlides = layouts?.[activeLayout]?.slides || []
 
 </script>
 

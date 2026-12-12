@@ -1,11 +1,11 @@
 <script lang="ts">
     import { fade } from "svelte/transition"
-    import { activeEdit, editMode, showsCache, slideNotesActive, special } from "../../stores"
+    import { editMode, showsCache, slideNotesActive, special } from "../../stores"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
-    import { _show } from "../helpers/shows"
-    import { getLayoutRef } from "../helpers/show"
+
+
 
     export let showId: string
     export let hideOptions = false
@@ -19,13 +19,6 @@
     let showDropdown = false
     let listScrollY = 0
 
-    // TEMPLATE
-
-    $: ref = showId && currentShow ? getLayoutRef(showId) : []
-    $: Slide = $activeEdit.slide !== null && ref?.[$activeEdit.slide!] ? _show(showId).slides([ref[$activeEdit.slide!]?.id]).get()?.[0] : null
-
-    $: parentId = $activeEdit.slide !== null && ref?.[$activeEdit.slide!] ? ref[$activeEdit.slide!]?.parent?.id || ref[$activeEdit.slide!]?.id : ""
-    $: slideGroup = _show(showId).slides([parentId]).get()?.[0]?.globalGroup || ""
 </script>
 
 <svelte:window on:mousedown={mousedown} />

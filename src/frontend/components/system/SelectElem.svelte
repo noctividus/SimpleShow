@@ -129,7 +129,7 @@
         if (dragged && ($activeRename !== null || $disableDragging)) return e.preventDefault()
 
         if ($selected.id !== id) {
-            if (remainSelected(e, dragged)) return
+            if (remainSelected()) return
             selected.set({ id, data: [] })
         }
 
@@ -242,14 +242,13 @@
     }
 
     function deselect(e: any) {
-        if (e.ctrlKey || e.metaKey || !remainSelected(e)) return
+        if (e.ctrlKey || e.metaKey || !remainSelected()) return
         if (e.target.closest(".menus") || e.target.closest(".selectElem") || e.target.closest(".popup") || e.target.closest(".edit") || e.target.closest(".contextMenu") || e.target.closest(".editTools")) return
 
         selected.set({ id: null, data: [] })
     }
 
-    function remainSelected(e: any, dragged = false) {
-        if (!dragged && $selected.id === "slide" && e.button === 0 && e.target.closest("#template")) return true
+    function remainSelected() {
         if ($selected.id === id) return true
         return false
     }

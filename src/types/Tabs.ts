@@ -16,7 +16,6 @@ export interface Category {
     tags?: string[] // currently for player videos
     metadata?: Metadata // show category
     action?: string // trigger custom action on content presentation
-    template?: string // set a custom template all shows within this category will use by default (if no other template is set)
     submenu?: { options: any[] } // open a submenu of options (tags)
     openTrigger?: Function // trigger a custom function
 }
@@ -52,7 +51,7 @@ export interface DrawerTabs {
     }
 }
 
-export type DrawerTabIds = "shows" | "media" | "overlays" | "audio" | "calendar" | "timers" | "templates" | "functions"
+export type DrawerTabIds = "shows" | "media" | "overlays" | "audio" | "calendar" | "timers" | "functions"
 export type SettingsTabs = "general" | "files" | "display_settings" | "audio" | "styles" | "connection" | "profiles" | "theme" | "ai" | "other" // "calendar"
 export type TopViews = "show" | "edit" | "reflow" | "draw" | "stage" | "calendar" | "settings"
 export type EditMode = "default" | "text_edit"

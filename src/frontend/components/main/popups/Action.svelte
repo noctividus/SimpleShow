@@ -250,7 +250,7 @@
     }
     function saveAction() {
         if (!loaded || stopUpdate) return
-        if (mode !== "slide" && mode !== "overlay" && mode !== "template" && !action.name) return
+        if (mode !== "slide" && mode !== "overlay" && !action.name) return
 
         if (action.midiEnabled && !action.midi) action.midi = actionMidi
 
@@ -387,7 +387,7 @@
 
 <!-- min-height: 50vh; -->
 <div style="min-width: 45vw;">
-    {#if mode === "slide" || mode === "template" || mode === "overlay"}
+    {#if mode === "slide" || mode === "overlay"}
         <CreateAction mainId={id} actionId={action.triggers?.[0] || ""} existingActions={action.triggers || []} actionValue={action.actionValues?.[action.triggers?.[0] || ""] || {}} customData={action.customData?.[action.triggers?.[0] || ""] || {}} {mode} on:change={changeAction} list />
     {:else}
         {#if actionActivationSelector}

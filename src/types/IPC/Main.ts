@@ -15,7 +15,7 @@ import type { ErrorLog, FileFolder, MainFilePaths, Media, MediaCodecInfo, OS, Sp
 import type { Output } from "../Output"
 import type { Folders, Projects } from "../Projects"
 import type { Dictionary, Resolution, Themes } from "../Settings"
-import type { Overlays, Show, Shows, Templates, TrimmedShows } from "../Show"
+import type { Overlays, Show, Shows, TrimmedShows } from "../Show"
 import type { ServerData } from "../Socket"
 import type { StageLayouts } from "../Stage"
 import type { Event } from "./../Calendar"
@@ -42,7 +42,6 @@ export enum Main {
     STAGE = "STAGE",
     PROJECTS = "PROJECTS",
     OVERLAYS = "OVERLAYS",
-    TEMPLATES = "TEMPLATES",
     EVENTS = "EVENTS",
     MEDIA = "MEDIA",
     THEMES = "THEMES",
@@ -310,7 +309,6 @@ export interface MainReturnPayloads {
     [Main.STAGE]: StageLayouts
     [Main.PROJECTS]: { projects: Projects; folders: Folders; projectTemplates: Projects }
     [Main.OVERLAYS]: Overlays
-    [Main.TEMPLATES]: Templates
     [Main.EVENTS]: { [key: string]: Event }
     [Main.MEDIA]: Media
     [Main.THEMES]: { [key: string]: Themes }

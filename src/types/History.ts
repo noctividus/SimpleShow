@@ -6,7 +6,6 @@ export type HistoryIDs =
     | "UPDATE"
     | "SHOWS"
     | "SLIDES"
-    | "TEMPLATE"
     | "SHOW_LAYOUT"
     | "SHOW_ITEMS"
 

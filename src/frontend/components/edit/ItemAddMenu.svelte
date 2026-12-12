@@ -1,7 +1,7 @@
 <script lang="ts">
     import { fade } from "svelte/transition"
     import AiGenerate from "../../ai/components/floating/AiGenerate.svelte"
-    import { activeEdit, activePage, activePopup, activeStage, ai, dictionary, selected, stageShows } from "../../stores"
+    import { activeEdit, activePage, activePopup, activeStage, ai, selected, stageShows } from "../../stores"
     import { translateText } from "../../utils/language"
     import Icon from "../helpers/Icon.svelte"
     import { getDynamicIds, replaceDynamicValues } from "../helpers/showActions"
@@ -84,7 +84,7 @@
                 selected.set({ id: "slide_icon", data: [{ ...$activeEdit }] })
                 activePopup.set("icon")
             } else {
-                const textVal = type === "text" && $activeEdit.type === "template" ? translateText("example.text", $dictionary) : ""
+                const textVal = ""
                 addItem(type, null, {}, textVal)
             }
         }

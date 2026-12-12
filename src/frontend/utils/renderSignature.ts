@@ -107,7 +107,7 @@ function signature(id: string, output: Output): string {
     return hash(stableJson([own, keyed, video, bound, d.data, d.tool, d.painted])).toString(36)
 }
 
-// every binding list in the content this output can show, including templates named anywhere in it
+// Every binding list in the content this output can show.
 function bindingsIn(_id: string, output: Output): string[][] {
     const lists: string[][] = []
     const out = output?.out

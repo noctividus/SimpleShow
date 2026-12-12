@@ -36,10 +36,9 @@
     $: activeId = $activeEdit.id || ""
     $: activeSlide = $activeEdit.slide ?? -1
 
-    // is not template or overlay
     $: isShow = !activeId
-    $: tabs.filters.remove = !isShow // TODO: set filters in template / overlay ? ()
-    $: tabs.slide.remove = (!isShow && $activeEdit.type !== "template" && $activeEdit.type !== "overlay")
+    $: tabs.filters.remove = !isShow
+    $: tabs.slide.remove = (!isShow && $activeEdit.type !== "overlay")
     $: if ((tabs.slide.remove && active === "slide") || (tabs.filters.remove && active === "filters")) active = "text"
 
 
@@ -337,46 +336,12 @@
 
     $: currentShow = $showsCache[$activeShow?.id || ""]
     $: isLocked = activeId ? false : currentShow?.locked || isSlideLocked($activeShow?.id || "", ref[activeSlide]?.id || "", currentShow) || profile.global === "read" || profile[currentShow?.category || ""] === "read"
-    // $: isDefault = $activeEdit.type === "overlay" ? $overlays[activeId || ""]?.isDefault : $activeEdit.type === "template" ? $templates[activeId || ""]?.isDefault : false
     $: overflowHidden = !!(isShow || $activeEdit.type === "overlay")
 
     $: currentCopied = $copyPasteEdit[type]
     $: currentItemStyle = getItemsStyle($showsCache[$activeEdit?.id || $activeShow?.id || ""])
     $: copiedStyleDifferent = currentCopied && JSON.stringify(currentCopied) !== JSON.stringify(currentItemStyle)
 
-    // function copyToCreateData() {
-    //     const slide = $activeEdit?.type === "overlay" ? $overlays[activeId || ""] : $activeEdit?.type === "template" ? $templates[activeId || ""] : null
-    //     if (!slide) return
-
-    //     const newSlide = {
-    //         isDefault: true,
-    //         name: slide.name,
-    //         color: slide.color || null,
-    //         category: slide.category,
-    //         items: trimItems(clone(slide.items))
-    //         // settings
-    //     } as typeof slide
-
-    //     navigator.clipboard.writeText(JSON.stringify(newSlide))
-    //     newToast("Copied!")
-
-    //     function trimItems(items: Item[]) {
-    //         items.forEach((item) => {
-    //             if (item.type === "text") delete item.type
-
-    //             item.lines?.forEach((line, lineIndex) => {
-    //                 line.align = (line.align || "").replaceAll(";;", ";")
-    //                 if (line.align === ";") line.align = ""
-
-    //                 line.text.forEach((text) => {
-    //                     text.value = text.value ? (lineIndex + 1).toString() : ""
-    //                     text.style = text.style.replace("color:#FFFFFF;", "")
-    //                 })
-    //             })
-    //         })
-    //         return items
-    //     }
-    // }
 
     // custom local fonts (likely from PPT import)
     $: customLocalFonts = showIsActive ? $showsCache[$activeEdit?.id || $activeShow?.id || ""]?.settings?.customFonts || [] : []
@@ -456,14 +421,6 @@
             </FloatingInputs>
         {/if}
 
-        <!-- <span style="display: flex;flex-wrap: wrap;white-space: nowrap;">
-            {#if $activeEdit.type === "template" || $activeEdit.type === "overlay"}
-                <Button style="flex: 1;" title={translateText("actions.copy")} on:click={copyToCreateData} dark center>
-                    <Icon id="copy" right />
-                    DEV: Copy to "createData"
-                </Button>
-            {/if}
-        </span> -->
     {:else if isLocked}
         <Center faded>
             <Icon id="lock" size={2} white />

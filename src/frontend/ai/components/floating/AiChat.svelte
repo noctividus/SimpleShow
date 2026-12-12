@@ -16,7 +16,7 @@
     export let sessionKey: string = ""
 
     $: activeSessionKey = sessionKey || $popupData?.sessionKey || getActiveSlideSessionKey($activeEdit, $activeShow)
-    $: targetType = ($popupData?.targetType || ($activeEdit?.type === "overlay" ? "overlay" : $activeEdit?.type === "template" ? "template" : "slide")) as "slide" | "overlay" | "template"
+    $: targetType = ($popupData?.targetType || ($activeEdit?.type === "overlay" ? "overlay" : "slide")) as "slide" | "overlay"
 
     function getActiveSlideSessionKey(editState: any, showState: any): string {
         if (editState?.type === "overlay" && editState.id) {
@@ -97,8 +97,6 @@
         switch (actionType) {
             case "APPLY_TO_SLIDE":
                 return "check"
-            case "CREATE_TEMPLATE":
-                return "template"
             case "CREATE_OVERLAY":
                 return "overlay"
             default:

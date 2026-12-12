@@ -15,7 +15,7 @@ describe("legacy scripture settings", () => {
         expect(result).not.toHaveProperty("scriptureSettings")
         expect(result.drawerTabsData).toEqual({ shows: { activeSubTab: "all" } })
         expect([result.activeDrawerTab, result.activeTab, result.view]).toEqual(["shows", "shows", "shows"])
-        expect(result.styles.main).toEqual({ template: "normal" })
+        expect(result.styles.main).toEqual({})
         expect(result.ai).toEqual({})
         expect(old.ai.scripture.confidence).toBe("ask")
         expect(result.cloudSyncData).toEqual(old.cloudSyncData)
@@ -63,5 +63,32 @@ describe("retired provider navigation", () => {
             const settings = { drawerTabsData: { media: { activeSubTab: tab } } }
             expect(withoutScriptureSettings(settings)).toEqual(settings)
         }
+    })
+})
+
+
+describe("retired slide templates and arrangement views", () => {
+    it("resets template navigation and drops settings without touching saved shows", () => {
+        const old = {
+            activeDrawerTab: "templates", activeEdit: { type: "template", id: "old" }, activePopup: "template_info",
+            drawerTabsData: { templates: { activeSubTab: "old" }, shows: { activeSubTab: "all" } },
+            templates: { old: { items: [] } }, templateCategories: {}, deletedDefaults: { templates: ["old"], effects: ["rain"] },
+            slidesOptions: { mode: "grouped", columns: 4 },
+            styles: { main: { template: "old", background: "#123456", metadata: { display: "last", templateAll: "old" } } },
+            shows: { saved: { settings: { template: "old" }, slides: { a: { group: "Chorus", children: ["b"], items: [{ template: "old" }] }, b: { group: null } }, layouts: { main: { slides: [{ id: "a", background: "video" }] } }, media: { video: { path: "saved.mp4" } } } }
+        }
+        const before = JSON.stringify(old)
+        const result = withoutScriptureSettings(old)
+        expect(result).not.toHaveProperty("templates")
+        expect(result).not.toHaveProperty("templateCategories")
+        expect(result.activeDrawerTab).toBe("shows")
+        expect(result.activeEdit).toEqual({ type: "show", slide: 0, items: [] })
+        expect(result.activePopup).toBe("")
+        expect(result.drawerTabsData).toEqual({ shows: { activeSubTab: "all" } })
+        expect(result.deletedDefaults).toEqual({ effects: ["rain"] })
+        expect(result.slidesOptions).toEqual({ mode: "grid", columns: 4 })
+        expect(result.styles.main).toEqual({ background: "#123456", metadata: { display: "last" } })
+        expect(result.shows).toEqual(old.shows)
+        expect(JSON.stringify(old)).toBe(before)
     })
 })

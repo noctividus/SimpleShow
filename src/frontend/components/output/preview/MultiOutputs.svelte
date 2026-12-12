@@ -332,7 +332,6 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
                             </div>
                         {/if}
 
-                        <!-- style template -->
                         
 
                         <!-- muted -->

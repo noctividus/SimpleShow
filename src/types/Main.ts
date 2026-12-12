@@ -84,7 +84,6 @@ export type SelectIds =
     | "category_media"
     | "category_overlays"
     | "category_audio"
-    | "category_templates"
     | "category_player"
     | "category_live"
     | "category_web"
@@ -94,7 +93,7 @@ export type SelectIds =
     | "audio_effect"
     | "metronome"
     | "overlay"
-    | "template"
+
     | "action"
     | "effect"
     | "screen"
@@ -164,7 +163,7 @@ export interface MediaOptions {
 
 export interface ActiveEdit {
     // id?: string
-    type?: "show" | "media" | "camera" | "overlay" | "template" | "effect" | "audio" | "scene"
+    type?: "show" | "media" | "camera" | "overlay" | "effect" | "audio" | "scene"
     id?: string
     slide?: null | number
     items: number[]
@@ -370,7 +369,6 @@ export type Popups =
     | "show"
     | "delete_show"
     | "select_show"
-    | "select_template"
     | "select_style"
     | "select_stage_layout"
     | "delete_duplicated_shows"
@@ -382,7 +380,6 @@ export type Popups =
     | "manage_metadata"
     | "manage_dynamic_values"
     | "create_online"
-    | "template_style_overrides"
     | "regex_manager"
     | "rename"
     | "color"
@@ -442,7 +439,6 @@ export type Popups =
     | "effect_items"
     | "timeline"
     | "timecode"
-    | "template_info"
     | "cleaning_utility"
     | "node_options"
     | "ai_model_manager"

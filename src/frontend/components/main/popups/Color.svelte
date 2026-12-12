@@ -55,11 +55,6 @@
                 history({ id: "UPDATE", newData: { key: "color", data: value }, oldData: { id }, location: { page: "drawer", id: "overlay_color", override: "color" } })
             })
         },
-        template: () => {
-            selection.data.forEach((id) => {
-                history({ id: "UPDATE", newData: { key: "color", data: value }, oldData: { id }, location: { page: "drawer", id: "template_color", override: "color" } })
-            })
-        },
         effect: () => {
             selection.data.forEach((id) => {
                 history({ id: "UPDATE", newData: { key: "color", data: value }, oldData: { id }, location: { page: "drawer", id: "effect_key", override: "color" } })

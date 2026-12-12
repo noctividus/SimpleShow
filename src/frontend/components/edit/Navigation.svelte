@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { ClickEvent } from "../../../types/Main"
-    import { activeEdit, activePage, activeShow, editHistory, editMode, effects, focusMode, labelsDisabled, overlays, refreshEditSlide, scenes, shows, templates } from "../../stores"
+    import { activeEdit, activePage, activeShow, editHistory, editMode, effects, focusMode, labelsDisabled, overlays, refreshEditSlide, scenes, shows } from "../../stores"
     import { getAccess } from "../../utils/profile"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
@@ -54,7 +54,6 @@
             edit.icon = type === "show" ? "slide" : type // showIcon
             if (edit.icon === "media") edit.icon = getMediaType(getExtension(edit.id))
             else if (edit.icon === "audio") edit.icon = "music"
-            else if (edit.icon === "template") edit.icon = "templates"
             else if (edit.icon === "overlay") edit.icon = "overlays"
             else if (edit.icon === "scene") edit.icon = "scene"
             else if (edit.icon === "effect") edit.icon = "effects"

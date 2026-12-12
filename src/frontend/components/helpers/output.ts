@@ -4,7 +4,7 @@ import { OUTPUT } from "../../../types/Channels"
 import { Main } from "../../../types/IPC/Main"
 import type { Output, Outputs, RtmpDestination } from "../../../types/Output"
 import type { Resolution, Styles } from "../../../types/Settings"
-import type { Item, OutSlide, Show, Slide, SlideData, Template, Transition } from "../../../types/Show"
+import type { Item, OutSlide, Show, Slide, SlideData, Transition } from "../../../types/Show"
 import { AudioAnalyser } from "../../audio/audioAnalyser"
 import { requestMain, sendMain } from "../../IPC/main"
 import { actions, activeFocus, activeProject, activeRename, activeScenes, activeShow, activeTimers, allOutputs, capturedOutputs, categories, connections, currentOutputSettings, customMessageCredits, disabledServers, effects, focusMode, lockedOverlays, media, outLocked, outputDisplay, outputs, outputSlideCache, outputState, overlays, overlayTimers, playerVideos, playingVideos, projects, scenes, serverData, showsCache, stageShows, styles, syncedOutputs, theme, themes, transitionData } from "../../stores"
@@ -1191,7 +1191,6 @@ export function getCurrentMediaTransition() {
     return slideMediaTransition || transition
 }
 
-// TEMPLATE
 
 
 
@@ -1203,7 +1202,7 @@ export function isEmpty(item: Item) {
 
 export const defaultLayers: string[] = ["background", "slide", "overlays"]
 
-export const GET_DEFAULT_STYLE = () => ({ name: translateText("example.default") }) as Styles
+export const GET_DEFAULT_STYLE = () => ({ name: translateText("example.default"), background: "#000000" }) as Styles
 export function getCurrentStyle(stylesUpdater: { [key: string]: Styles }, styleId: string | undefined): Styles {
     if (!styleId) return GET_DEFAULT_STYLE()
     return stylesUpdater[styleId] || GET_DEFAULT_STYLE()
@@ -1239,10 +1238,6 @@ function itemHasAutoSize(item: Item) {
     const hasAutoSize = (item.textFit || "none") !== "none"
     if (hasAutoSize && (item.type || "text") === "text" && !getItemText(item).length) return false
     return hasAutoSize
-}
-
-export function slideHasAutoSizeItem(slide: Slide | Template) {
-    return slide?.items?.some(itemHasAutoSize)
 }
 
 // the auto size text size has to be calculated if it is not stored yet

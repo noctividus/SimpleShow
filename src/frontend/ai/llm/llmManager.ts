@@ -169,13 +169,11 @@ export class LLMManager {
             options.systemPrompt ||
             (sessionKey.startsWith("overlay")
                 ? getSlideChatSystemPrompt("overlay", getEditItems())
-                : sessionKey.startsWith("template")
-                  ? getSlideChatSystemPrompt("template", getEditItems())
-                  : sessionKey.includes("slide")
+                : sessionKey.includes("slide")
                     ? getSlideChatSystemPrompt("slide", getEditItems())
                     : CHAT_SYSTEM_PROMPT)
 
-        const isSlideTarget = sessionKey.startsWith("overlay") || sessionKey.startsWith("template") || sessionKey.includes("slide")
+        const isSlideTarget = sessionKey.startsWith("overlay") || sessionKey.includes("slide")
         const defaultSchema = isSlideTarget ? SLIDE_CHAT_RESPONSE_SCHEMA : CHAT_RESPONSE_SCHEMA
 
         const rawResponse = await this.request<any>({
@@ -202,7 +200,7 @@ export class LLMManager {
         }
 
         if (!content) {
-            content = action ? `Apply changes to ${sessionKey.startsWith("overlay") ? "overlay" : sessionKey.startsWith("template") ? "template" : "slide"}?` : "Incorrect response format received. Try again!"
+            content = action ? `Apply changes to ${sessionKey.startsWith("overlay") ? "overlay" : "slide"}?` : "Incorrect response format received. Try again!"
         }
 
         return this.addMessage(sessionKey, "assistant", content, action)

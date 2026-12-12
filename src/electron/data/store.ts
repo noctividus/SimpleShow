@@ -13,7 +13,7 @@ import { Main } from "../../types/IPC/Main"
 import { ToMain } from "../../types/IPC/ToMain"
 import type { Config, ErrorLog, Media } from "../../types/Main"
 import type { Themes } from "../../types/Settings"
-import type { Overlays, Templates, TrimmedShows } from "../../types/Show"
+import type { Overlays, TrimmedShows } from "../../types/Show"
 import type { StageLayouts } from "../../types/Stage"
 import type { ContentProviderId } from "../contentProviders/base/types"
 import { sendMain, sendToMain } from "../IPC/main"
@@ -39,7 +39,6 @@ export const storeFilesData = {
     PROJECTS: { fileName: "projects", portable: true, defaults: { projects: {}, folders: {}, projectTemplates: {} } },
     STAGE: { fileName: "stage", portable: true, defaults: {} as StageLayouts },
     OVERLAYS: { fileName: "overlays", portable: true, defaults: {} as Overlays },
-    TEMPLATES: { fileName: "templates", portable: true, defaults: {} as Templates },
     EVENTS: { fileName: "events", portable: true, defaults: {} as { [key: string]: Event } },
 
     HISTORY: { fileName: "history", portable: false, defaults: {} as { undo: History[]; redo: History[] }, minify: true },
@@ -215,7 +214,7 @@ export function getStore(id: "config"): Config
 export function getStore<T extends keyof typeof storeFilesData>(id: T): (typeof storeFilesData)[T]["defaults"]
 export function getStore<T extends keyof typeof storeFilesData | "config">(id: T) {
     if (id === "config") return config.store
-    if ((id === "OVERLAYS" || id === "TEMPLATES")) return {}
+    if (id === "OVERLAYS") return {}
 
     const storeId = id as keyof typeof storeFilesData
     if (!_store[storeId]) {
@@ -234,13 +233,13 @@ export function getStore<T extends keyof typeof storeFilesData | "config">(id: T
 
 // GET STORE VALUE (used in special cases - currently only some "config" keys)
 export function getStoreValue(data: { file: "config" | keyof typeof _store; key: string }) {
-    if ((data.file === "OVERLAYS" || data.file === "TEMPLATES")) return null
+    if (data.file === "OVERLAYS") return null
     const store = data.file === "config" ? config : _store[data.file]
     return (store as Store<any> | undefined)?.get(data.key) ?? null
 }
 // SET STORE VALUE (used in special cases - currently only some "config" keys)
 export function setStoreValue(data: { file: "config" | keyof typeof _store; key: string; value: any }) {
-    if ((data.file === "OVERLAYS" || data.file === "TEMPLATES")) return
+    if ((data.file === "OVERLAYS")) return
     const store = data.file === "config" ? config : _store[data.file]
     store?.set(data.key, data.value)
 }

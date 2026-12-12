@@ -279,7 +279,7 @@ const triggerActions = {
             selected.set({ id: "slide_icon", data: [{ ...get(activeEdit) }] })
             activePopup.set("icon")
         } else {
-            const textVal = id === "text" && get(activeEdit).type === "template" ? translateText("example.text") : ""
+            const textVal = ""
             if (id === "text") {
                 addItem(id as any, null, {}, textVal)
             } else {
@@ -372,7 +372,7 @@ const triggerActions = {
             activePage.set("settings")
         }
 
-        if (id === "overlay" || id === "template" || id === "effect" || id === "scene") {
+        if (id === "overlay" || id === "effect" || id === "scene") {
             // make sure tab is opened before creating so rename input gets focused
             setTimeout(() => history({ id: "UPDATE", location: { page: "drawer", id } }))
             return
@@ -622,7 +622,7 @@ const settings = [
         id: "styles",
         name: "settings.styles",
         icon: "styles",
-        aliases: ["-Looks", "edit.background_color", "edit.background_media", "popup.transition", "edit.media_fit", "settings.aspect_ratio", "settings.active_layers", "settings.lines", "settings.override_with_template", "meta.display_metadata"]
+        aliases: ["-Looks", "edit.background_color", "edit.background_media", "popup.transition", "edit.media_fit", "settings.aspect_ratio", "settings.active_layers", "settings.lines", "meta.display_metadata"]
     },
     { id: "connection", name: "settings.connection", icon: "connection", aliases: ["-Network", "-LAN"] },
     {
@@ -671,7 +671,6 @@ const faq = [
     { id: "https://youtu.be/L_e_bZzu7ec", name: "Bold Color Labels with High Contrast Mode", icon: "youtube" },
     { id: "https://youtu.be/EzaXKRkOG30", name: "Build and Master Shows Like a Pro", icon: "youtube" },
     { id: "https://youtu.be/-PopxVxhj_A", name: "Best Video Types (Codecs)", icon: "youtube" },
-    { id: "https://youtu.be/7E5nlsslC0k", name: "Deep Dive Into Templates", icon: "youtube" },
     { id: "https://youtu.be/G8ia0h6HiGA", name: "Advanced Level Game Show", icon: "youtube" },
     { id: "https://youtu.be/NF3tN5ucW1Q", name: "Control SimpleShow from Your iPad", icon: "youtube" },
     { id: "https://youtu.be/qtfMrtV1pos", name: "Create a Game Show in SimpleShow", icon: "youtube" },
@@ -679,10 +678,8 @@ const faq = [
     { id: "https://youtu.be/Huafy4bScYA", name: "Understand SimpleShow Settings", icon: "youtube" },
     { id: "https://youtu.be/v08hZMJuPfY", name: "Find Anything in SimpleShow with Quick Search", icon: "youtube" },
     { id: "https://youtu.be/r_e9f502wD8", name: "Profiles", icon: "youtube" },
-    { id: "https://youtu.be/1ioOmYJxXPM", name: "Actions & Project Templates", icon: "youtube" },
     { id: "https://youtu.be/Gwfw59sgW2Y", name: "Livestream & Backgrounds", icon: "youtube" },
     { id: "https://youtu.be/7xJAeexrtkA", name: "Stage & Timers", icon: "youtube" },
-    { id: "https://youtu.be/ljbKz2uqHL4", name: "Setting Up Styles & Templates", icon: "youtube" },
     { id: "https://youtu.be/GgiLGc5fUNw", name: "Setting Up Shows & Outputs", icon: "youtube" },
     { id: "https://youtu.be/sCyVzfwn6hg", name: "Expand Your Computer Displays for More Outputs", icon: "youtube" },
     { id: "https://youtu.be/FeQ70DDsDPw", name: "Understanding Conditions", icon: "youtube" },
@@ -700,7 +697,6 @@ const faq = [
     { id: "https://youtu.be/moCy2bjWpvo", name: "Gradients and SFX", icon: "youtube" },
     { id: "https://youtu.be/-Db08iXoYzI", name: "Cool Music Visualizer Affect", icon: "youtube" },
     { id: "https://youtu.be/rvrkaMbvGBs", name: "Start Your Video When You Want with Time Markers for Videos", icon: "youtube" },
-    { id: "https://youtu.be/GLNMQRH-F1c", name: "Download and Create Custom Organic Templates", icon: "youtube" },
     { id: "https://youtu.be/XP3y8kW3c6k", name: "Create Gradient Backgrounds", icon: "youtube" },
     { id: "https://youtu.be/DEbn8XLrQJA", name: "Actions Are Your Best Friend", icon: "youtube" },
     { id: "https://youtu.be/Jm4forUHP9M", name: "Using MIDI Outputs", icon: "youtube" },
@@ -724,7 +720,6 @@ const faq = [
     { id: "https://youtu.be/FDoauL0p-9A", name: "Add Automation", icon: "youtube" },
     { id: "https://youtu.be/6sfXbmCEkww", name: "Overlay Timers", icon: "youtube" },
     { id: "https://youtu.be/3hQDgP4hdZw", name: "How to Add Slide Notes in Freeshow", icon: "youtube" },
-    { id: "https://youtu.be/yaBPnKsT8QU", name: "How to Edit Templates", icon: "youtube" },
     { id: "https://youtu.be/7Ykl-E_DIsE", name: "Understanding Media", icon: "youtube" },
     { id: "https://youtu.be/_D7BdZczAwA", name: "Build an Entire Service Presentation", icon: "youtube" },
     { id: "https://youtu.be/c3tTdq3A2eM", name: "Understanding How to Create and Edit Shows", icon: "youtube" },
@@ -783,7 +778,6 @@ function getShowActions() {
         return { id, name, color: group.color || null, icon: "groups", data: { globalGroup }, aliases: ["-Group"] }
     })
 
-    // templates ?
 
     return [...translateNames(showActions), ...globalGroups]
 }

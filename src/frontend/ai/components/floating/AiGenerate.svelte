@@ -8,14 +8,11 @@
 
     function openChatPopup() {
         let sessionKey = "slide"
-        let targetType: "slide" | "overlay" | "template" = "slide"
+        let targetType: "slide" | "overlay" = "slide"
 
         if ($activeEdit.type === "overlay" && $activeEdit.id) {
             targetType = "overlay"
             sessionKey = `overlay_${$activeEdit.id}`
-        } else if ($activeEdit.type === "template" && $activeEdit.id) {
-            targetType = "template"
-            sessionKey = `template_${$activeEdit.id}`
         } else if ($activeEdit.slide !== undefined && $activeEdit.slide !== null) {
             targetType = "slide"
             const showId = $activeShow?.id || $activeEdit.showId || ""

@@ -15,11 +15,8 @@
     $: slideId = getLayoutRef()[$activeEdit.slide || 0]?.id
     $: editSlide = $showsCache && $activeEdit.slide !== null && slideId ? _show().slides([slideId]).get()[0] : null
 
-    // $: globalGroup = _show().get("slides")[slideId]?.globalGroup || ""
-    // $: groupData = $groups[globalGroup] || {}
-    // $: groupTemplate = groupData.template
 
-    let settings: { template?: string; color?: string; backgroundImage?: string } = {}
+    let settings: { color?: string; backgroundImage?: string } = {}
 
     $: if ($showsCache || editSlide) setValues()
     function setValues() {

@@ -443,7 +443,6 @@ function dropFileInDrawerNavigation(drag) {
     }
 
     // WIP drop .show/.json into show categories???
-    // WIP drop .template
 }
 
 export function addDrawerFolder(file: any, type: "media" | "audio") {

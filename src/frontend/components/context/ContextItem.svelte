@@ -376,10 +376,6 @@
             const categoryId = $selected.data[0]
             enabled = !!$categories[categoryId]?.action
         },
-        category_template: () => {
-            const categoryId = $selected.data[0]
-            enabled = !!$categories[categoryId]?.template
-        },
         metadata_display: () => {
             const categoryId = $selected.data[0]
             enabled = !!$categories[categoryId]?.metadata

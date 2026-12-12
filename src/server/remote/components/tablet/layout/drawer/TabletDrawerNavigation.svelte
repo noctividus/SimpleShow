@@ -30,7 +30,6 @@
         activeOverlayCategory.set(catId)
     }
 
-    // Templates tab logic - only computed when templates tab is active
 
     function setCategory(catId: string) {
         _set("activeCategory", catId)

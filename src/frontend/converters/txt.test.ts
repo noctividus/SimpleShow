@@ -7,8 +7,7 @@ vi.mock("../stores", () => ({
     activeShow: writable(null),
     alertMessage: writable(""),
     drawerTabsData: writable({}),
-    splitLines: writable(0),
-    templates: writable({})
+    splitLines: writable(0)
 }))
 vi.mock("../components/helpers/shows", () => ({ _show: () => ({ get: () => null }) }))
 vi.mock("../components/helpers/show", () => ({ checkName: (name: string) => name }))
@@ -45,13 +44,16 @@ describe("plain text import", () => {
                 .every((line: any) => !line.chords)
         ).toBe(true)
     })
-    it("splits CRLF paragraphs and honors the line limit with child slides", () => {
+    it("splits CRLF paragraphs and honors the line limit with a plain ordered slide list", () => {
         splitLines.set(2)
         const { show } = convertText({ name: "Example", text: "One\r\nTwo\r\nThree\r\n \r\nFour", returnData: true })
         expect(textOf(show)).toEqual(["One\nTwo", "Three", "Four"])
         const layout = show.layouts[show.settings.activeLayout].slides
-        expect(layout).toHaveLength(2)
-        expect(show.slides[layout[0].id].children).toHaveLength(1)
+        expect(layout).toHaveLength(3)
+        expect(layout.map(({ id }) => show.slides[id].children)).toEqual([undefined, undefined, undefined])
+        expect(show.media).toEqual({})
+        expect(show.settings.template).toBeNull()
+        expect(layout.every((entry) => !entry.background)).toBe(true)
     })
     it("creates a show through the normal history path", () => {
         const result = convertText({ text: "Plain text", origin: "legacy", category: "category" })

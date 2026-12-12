@@ -6,7 +6,6 @@
     import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
     import { videoExtensions } from "../../values/extensions"
-    import { clone } from "../helpers/array"
     import { history } from "../helpers/history"
     import Icon from "../helpers/Icon.svelte"
     import { getExtension, getFileName, removeExtension } from "../helpers/media"
@@ -87,20 +86,6 @@
         // send(OUTPUT, ["ACTIVE_TIMERS"], $activeTimers)
     }
 
-    function removeSlideSetting(key: string) {
-        if (!slide || currentShow.locked) return
-
-        let settings = clone(slide.settings || {})
-        delete settings[key]
-        let newData = { style: settings }
-
-        history({
-            id: "slideStyle",
-            oldData: { style: slide.settings || {} },
-            newData,
-            location: { page: "show", show: $activeShow!, slide: layoutSlide.id }
-        })
-    }
 
     $: audio = layoutSlide.audio?.length ? _show().get()?.media?.[layoutSlide.audio[0]] || {} : {}
     $: audioPath = audio.path

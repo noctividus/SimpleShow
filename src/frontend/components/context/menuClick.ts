@@ -180,7 +180,7 @@ const clickActions = {
         const data = obj.sel?.data?.[0] || {}
 
         const renameById = ["show_drawer", "project", "folder", "stage", "theme", "style", "output", "tag", "profile", "interaction"]
-        const renameByIdDirect = ["overlay", "template", "player", "effect", "scene"]
+        const renameByIdDirect = ["overlay", "player", "effect", "scene"]
 
         if (renameById.includes(id)) activeRename.set(id + "_" + data.id)
         else if (renameByIdDirect.includes(id)) activeRename.set(id + "_" + data)
@@ -252,7 +252,7 @@ const clickActions = {
             selected.set({ id: "calendar", data: [{ id: calendarName, color: calColor }] })
         }
 
-        // "slide" || "group" || "overlay" || "template" || "output" || "effect"
+        // "slide" || "group" || "overlay" || "output" || "effect"
         activePopup.set("color")
     },
     remove_group: (obj: ObjData) => {
@@ -1146,7 +1146,7 @@ const clickActions = {
             activeEdit.set({ type: "show", slide: 0, items: [], showId })
             if (get(activePage) === "edit") refreshEditSlide.set(true)
             activePage.set("edit")
-        } else if (["overlay", "template", "effect", "scene"].includes(obj.sel.id || "")) {
+        } else if (["overlay", "effect", "scene"].includes(obj.sel.id || "")) {
             if (get(activePage) === "edit") refreshEditSlide.set(true)
             activePage.set("edit")
 

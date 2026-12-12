@@ -90,7 +90,6 @@ export function save(closeWhenFinished = false, customTriggers: SaveActions = {}
         resized: get(resized),
         slidesOptions: get(slidesOptions),
         splitLines: get(splitLines),
-        // templates: get(templates),
         theme: get(theme),
         transitionData: get(transitionData),
         // themes: get(themes),

@@ -440,7 +440,7 @@
             if ($activeEdit.id) {
                 if ($activeEdit.type === "overlay") {
                     return clone($overlays[$activeEdit.id]?.items?.[allItems[0]])
-                } else 
+                }
             }
 
             let slideId = getLayoutRef()[$activeEdit.slide!]?.id

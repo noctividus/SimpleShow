@@ -241,8 +241,6 @@
     //     }, 200)
     // }
 
-    // $: styleTemplate = getStyleTemplate(null, currentStyle)
-    // || styleTemplate.settings?.backgroundColor
 
     $: checkered = (transparentOutput || $special.transparentSlides) && !background
 

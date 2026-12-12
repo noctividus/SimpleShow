@@ -83,23 +83,6 @@
         let hideDuration = $currentWindow === "output" || preview ? item?.actions?.hideTimer || 0 : 0
         outDelay = hideDuration ? hideDuration * 1000 : 0
 
-        // EXTRA DELAY
-
-        // this is hopefully not needed anymore
-        // // auto size delay
-        // if (!outDelay) {
-        //     let customTemplate = getStyleTemplate(outSlide, currentStyle)
-
-        //     // only keep the legacy autosize delay when nothing has pre-populated a font size yet
-        //     const templateNeedsAutoSize = slideHasAutoSizeItem(customTemplate)
-
-        //     if (templateNeedsAutoSize || itemNeedsAutoSize(item)) {
-        //         autoSizeDelay = 500
-        //         outDelay = autoSizeDelay
-        //         if (!inDelay) inDelay = outDelay * 0.98
-        //     }
-        // }
-
         // add some time in case an identical item is "fading" in
         if (!outDelay && itemTransition?.duration === 0 && item.type === "media") outDelay = 250
         // the previous fallback kept the old item visible a moment longer to avoid a black flash,

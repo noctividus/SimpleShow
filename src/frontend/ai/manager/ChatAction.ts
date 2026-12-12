@@ -87,7 +87,7 @@ export class ChatAction {
                 refreshEditSlide.set(true)
                 newToast(translateText("actions.done"))
                 return
-            } else 
+            }
         }
 
         if (action.type === "CREATE_OVERLAY") {
