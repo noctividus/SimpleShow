@@ -19,7 +19,6 @@
     import Audio from "../tools/Audio.svelte"
     import MediaControls from "../tools/MediaControls.svelte"
     import NextTimer from "../tools/NextTimer.svelte"
-    import Overlay from "../tools/Overlay.svelte"
     import Show from "../tools/Show.svelte"
     import TimerControls from "../tools/TimerControls.svelte"
     import ClearButtons from "./ClearButtons.svelte"
@@ -176,7 +175,7 @@
     let autoChange = true
     $: if (outputId) autoChange = true
     $: if (autoChange && ($outputs || $overlayTimers || $activeTimers || $playingMetronome)) {
-        let active = getActiveClear(!isOutCleared("transition"), Object.keys($playingAudio).length || $playingMetronome, !isOutCleared("overlays") || !isOutCleared("effects"), !isOutCleared("slide") && (outputSlideHasContent(currentOutput) || isOutCleared("background")), !isOutCleared("background"))
+        let active = getActiveClear(!isOutCleared("transition"), Object.keys($playingAudio).length || $playingMetronome, !isOutCleared("slide") && (outputSlideHasContent(currentOutput) || isOutCleared("background")), !isOutCleared("background"))
         if (active !== activeClear) activeClear = active
     }
     // enable autochange again if active has no value
@@ -200,10 +199,9 @@
         })
     }
 
-    function getActiveClear(slideTimer: any, audio: any, overlays: any, slide: any, background: any) {
+    function getActiveClear(slideTimer: any, audio: any, slide: any, background: any) {
         if (slideTimer) return "nextTimer"
         if (audio) return "audio"
-        if (overlays) return "overlays"
         if (slide) return "slide"
         if (background) return "background"
         return null
@@ -282,8 +280,6 @@
                 <MediaControls currentOutput={currentBgOutput} outputId={backgroundOutputId} />
             {:else if updatedActiveClear === "slide"}
                 <Show {currentOutput} {ref} {linesIndex} {maxLines} />
-            {:else if updatedActiveClear === "overlays"}
-                <Overlay {currentOutput} />
             {:else if updatedActiveClear === "audio"}
                 <Audio />
             {:else if updatedActiveClear === "nextTimer"}

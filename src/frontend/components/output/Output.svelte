@@ -7,8 +7,8 @@
     import { uid } from "uid"
     import type { OutData } from "../../../types/Output"
     import type { Styles } from "../../../types/Settings"
-    import type { AnimationData, Item, LayoutRef, OutBackground, OutScene, OutSlide, Slide, SlideData, Template, Overlays as TOverlays, Transition } from "../../../types/Show"
-    import { allOutputs, colorbars, currentWindow, drawSettings, drawTool, effects, media, outputs, overlays, showsCache, styles, templates, transitionData } from "../../stores"
+    import type { AnimationData, Item, LayoutRef, OutBackground, OutScene, OutSlide, Slide, SlideData, Template, Transition } from "../../../types/Show"
+    import { allOutputs, colorbars, currentWindow, drawSettings, drawTool, effects, media, outputs, showsCache, styles, templates, transitionData } from "../../stores"
     import { wait } from "../../utils/common"
     import { custom } from "../../utils/transitions"
     import Draw from "../draw/Draw.svelte"
@@ -21,7 +21,6 @@
     import EffectOutput from "./effects/EffectOutput.svelte"
     import Background from "./layers/Background.svelte"
     import Overlay from "./layers/Overlay.svelte"
-    import Overlays from "./layers/Overlays.svelte"
     import PdfOutput from "./layers/PdfOutput.svelte"
     import SceneMedia from "./layers/SceneMedia.svelte"
     import SlideContent from "./layers/SlideContent.svelte"
@@ -60,7 +59,6 @@
     let out: OutData = {}
     let slide: OutSlide | null = null
     let background: OutBackground | null = null
-    let clonedOverlays: TOverlays | null = null
     let scene: OutScene | null = null
 
     let effectsIds: string[] = []
@@ -122,7 +120,6 @@
         if (refreshVersion !== handledRefreshVersion) {
             handledRefreshVersion = refreshVersion
             updateOutData("slide", true)
-            updateOutData("overlays", true)
         }
     }
     $: if (outputId) updateOutData()
@@ -146,34 +143,14 @@
             slide = clone(out.slide || null)
         }
         if (!type || type === "background") background = clone(out.background || null)
-        if (!type || type === "overlays") {
-            storedOverlayIds = JSON.stringify(overlayIds)
-            if (forceUpdate || JSON.stringify($overlays) !== storedOverlays) {
-                clonedOverlays = clone($overlays)
-                storedOverlays = JSON.stringify($overlays)
-            }
-        }
+
     }
 
     // scenes
     $: scene = out.scene || null
     $: sceneMedia = scene?.media || null
     $: sceneStyleId = scene?.style || ""
-    $: sceneHiddenOverlays = scene?.hiddenOverlays || []
-    $: sceneOverlays = (scene?.overlays || []).filter((id) => !sceneHiddenOverlays.includes(id))
     $: sceneHideLayers = styleIdOverride ? false : scene !== null && !sceneStyleId
-
-    // overlays
-    $: outputtedOverlayIds = sceneHideLayers ? [] : out.overlays || []
-    $: overlayIds = [...new Set([...sceneOverlays, ...(layers.includes("overlays") ? outputtedOverlayIds : [])])]
-    let storedOverlayIds = ""
-    let storedOverlays = ""
-    $: {
-        const newOverlayIdsStr = JSON.stringify(overlayIds)
-        if (newOverlayIdsStr !== storedOverlayIds) updateOutData("overlays")
-    }
-    $: outOverlays = overlayIds.filter((id) => !clonedOverlays?.[id]?.placeUnderSlide)
-    $: outUnderlays = overlayIds.filter((id) => clonedOverlays?.[id]?.placeUnderSlide)
 
     // layout & slide data
     let currentLayout: LayoutRef[] = []
@@ -356,7 +333,6 @@
     // remove PDF/PPT transition when background is outputted
     $: slideMediaTransition = !slide && backgroundData ? noTransition : transitions.media
 
-    $: overlaysActive = !!((scene === null ? layers.includes("overlays") : true) && clonedOverlays)
     // $: effectsActive = !!(layers.includes("overlays") && effectIds.length)
 
     // draw zoom
@@ -431,11 +407,6 @@
         <EffectOutput ids={effectsUnderSlide} transition={transitions.overlay} {mirror} />
     {/if}
 
-    <!-- "underlays" -->
-    {#if overlaysActive}
-        <!-- && outUnderlays?.length -->
-        <Overlays {outputId} overlays={clonedOverlays} activeOverlays={outUnderlays} transition={transitions.overlay} {mirror} {preview} styleIdOverride={styleIdOverride || sceneStyleId} />
-    {/if}
 
     <!-- slide -->
     {#if actualSlide?.type === "pdf" && layers.includes("background")}
@@ -462,11 +433,6 @@
         <EffectOutput ids={effectsOverSlide} transition={transitions.overlay} {mirror} />
     {/if}
 
-    <!-- overlays -->
-    <!-- outOverlays?.length -->
-    {#if overlaysActive}
-        <Overlays {outputId} overlays={clonedOverlays} activeOverlays={outOverlays} transition={transitions.overlay} {mirror} {preview} styleIdOverride={styleIdOverride || sceneStyleId} />
-    {/if}
 
     <!-- !layers.includes("!metadata") -->
     {#if actualSlide?.attributionString && layers.includes("slide")}

@@ -7,12 +7,11 @@ import type { Themes } from "./Settings"
 import type { Overlays, Shows, Templates, TrimmedShows } from "./Show"
 import type { StageLayouts } from "./Stage"
 
-export type SaveList = SaveListSettings | SaveListSyncedSettings | "themes" | "events" | "templates" | "overlays" | "driveKeys"
+export type SaveList = SaveListSettings | SaveListSyncedSettings | "themes" | "events" | "templates" | "driveKeys"
 
 export type SaveListSyncedSettings =
     | "categories"
     | "drawSettings"
-    | "overlayCategories"
     | "templateCategories"
     | "styles"
     | "profiles"
@@ -49,7 +48,6 @@ export type SaveListSettings =
     | "autoOutput"
     | "autosave"
     | "timeFormat"
-    | "lockedOverlays"
     | "activeScenes"
     | "drawer"
     | "drawerTabsData"
@@ -98,7 +96,7 @@ export interface SaveData {
     STAGE: StageLayouts
     // STORES
     PROJECTS: { projects: Projects; folders: Folders; projectTemplates: Projects }
-    OVERLAYS: Overlays
+    OVERLAYS?: Overlays
     TEMPLATES: Templates
     EVENTS: { [key: string]: Event }
     MEDIA: Media

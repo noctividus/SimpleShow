@@ -46,7 +46,8 @@ export function startTimerByName(name: string) {
     startTimerById(timerId)
 }
 
-export function startTimerById(id: string) {
+export function startTimerById(_id: string) {
+    const id = Object.keys(get(timers))[0]
     const timer = get(timers)[id]
     if (!timer) return
 

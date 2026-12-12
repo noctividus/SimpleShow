@@ -13,7 +13,6 @@ import { translateText } from "../../utils/language"
 import { confirmCustom } from "../../utils/popup"
 import { copyFromTextField, cutFromTextField, isFormField } from "../../utils/shortcutsHelper"
 import { removeSlide } from "../context/menuClick"
-import { deleteTimer } from "../drawer/timers/timers"
 import { updateSortedStageItems } from "../edit/scripts/itemHelpers"
 import { setCaret } from "../edit/scripts/textStyle"
 import { activeEdit } from "./../../stores"
@@ -714,13 +713,6 @@ const deleteActions = {
         historyDelete("UPDATE", data, { updater: "action" })
         data.forEach((selData) => sendMain(Main.CLOSE_MIDI, { id: selData.id }))
     },
-    timer: (data: any) => {
-        data.forEach((a) => {
-            const id = a.id || a.timer?.id
-            deleteTimer(id)
-        })
-    },
-    global_timer: (data: any) => deleteActions.timer(data),
     variable: (data: any) => {
         data.forEach(({ id }) => deleteStore("variables", id))
     },

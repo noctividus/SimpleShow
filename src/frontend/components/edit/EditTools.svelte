@@ -19,7 +19,6 @@
     import { addStyleString } from "./scripts/textStyle"
     import BoxStyle from "./tools/BoxStyle.svelte"
     import ItemStyle from "./tools/ItemStyle.svelte"
-    import OverlayStyle from "./tools/OverlayStyle.svelte"
     import SlideFilters from "./tools/SlideFilters.svelte"
     import SlideStyle from "./tools/SlideStyle.svelte"
     import TemplateStyle from "./tools/TemplateStyle.svelte"
@@ -438,8 +437,6 @@
             <div class="content">
                 {#if $activeEdit.type === "template"}
                     <TemplateStyle bind:allSlideItems />
-                {:else if $activeEdit.type === "overlay"}
-                    <OverlayStyle bind:allSlideItems />
                 {:else}
                     <SlideStyle bind:allSlideItems />
                 {/if}

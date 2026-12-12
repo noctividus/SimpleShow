@@ -15,7 +15,6 @@
     import EffectPreview from "./effect/EffectPreview.svelte"
     import FolderShow from "./folder/FolderShow.svelte"
     import MediaPreview from "./media/MediaPreview.svelte"
-    import OverlayPreview from "./overlay/OverlayPreview.svelte"
     import PdfPreview from "./pdf/PdfPreview.svelte"
     import PowerPointPreview from "./ppt/PowerPointPreview.svelte"
     import Section from "./Section.svelte"
@@ -71,8 +70,7 @@
                     <!-- update content when moving position in project -->
                     <Section section={show} />
                 {/key}
-            {:else if show.type === "overlay"}
-                <OverlayPreview {show} />
+
             {:else if show.type === "effect"}
                 <EffectPreview {show} />
             {:else if show.type === "pdf"}

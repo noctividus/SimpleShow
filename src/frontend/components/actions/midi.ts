@@ -72,7 +72,6 @@ export const defaultMidiActionChannels = {
     clear_all: { type: "noteon", values: { note: 0, velocity: -1, channel: 3 } },
     clear_background: { type: "noteon", values: { note: 1, velocity: -1, channel: 3 } },
     clear_slide: { type: "noteon", values: { note: 2, velocity: -1, channel: 3 } },
-    clear_overlays: { type: "noteon", values: { note: 3, velocity: -1, channel: 3 } },
     clear_audio: { type: "noteon", values: { note: 4, velocity: -1, channel: 3 } },
     clear_next_timer: { type: "noteon", values: { note: 5, velocity: -1, channel: 3 } },
 

@@ -8,7 +8,7 @@ import { clearAudio } from "../../audio/audioFading"
 import { AudioPlayer } from "../../audio/audioPlayer"
 import { AudioPlaylist } from "../../audio/audioPlaylist"
 import { dbToGain } from "../../audio/dBUtils"
-import { activeEdit, activePage, activeProject, activeShow, activeTimers, audioChannelsData, audioPlaylists, audioRouting, draw, drawSettings, drawTool, folders, groupNumbers, groups, media, outLocked, outputs, overlays, pdfImports, playingAudio, playingMetronome, projects, refreshEditSlide, selected, shows, showsCache, sortedShowsList, special, sttTempDisabled, styles, timers, variables } from "../../stores"
+import { activeEdit, activePage, activeProject, activeShow, activeTimers, audioChannelsData, audioPlaylists, audioRouting, draw, drawSettings, drawTool, folders, groupNumbers, groups, media, outLocked, outputs, pdfImports, playingAudio, playingMetronome, projects, refreshEditSlide, selected, shows, showsCache, sortedShowsList, special, sttTempDisabled, styles, timers, variables } from "../../stores"
 import { newToast } from "../../utils/common"
 import { send } from "../../utils/request"
 import { isOutputRecording, startOutputRecording, stopOutputRecording } from "../drawer/live/recorder"
@@ -302,34 +302,6 @@ export function selectEffectById(id: string) {
     if (get(outLocked)) return
 
     setOutput("effects", id, false, "", true)
-}
-
-function getSortedOverlays() {
-    return sortByName(keysToID(get(overlays)))
-}
-export function selectOverlayByIndex(index: number) {
-    if (get(outLocked)) return
-
-    const sortedOverlays = getSortedOverlays()
-    const overlayId = sortedOverlays[index]?.id
-    if (!overlayId) return // newToast("toast.action_no_id": action_id)
-
-    setOutput("overlays", overlayId, false, "", true)
-}
-export function selectOverlayByName(name: string) {
-    if (get(outLocked)) return
-
-    if (name.includes("{")) name = getDynamicValue(name)
-    const sortedOverlays = sortByClosestMatch(getSortedOverlays(), name)
-    const overlayId = sortedOverlays[0]?.id
-    if (!overlayId) return
-
-    setOutput("overlays", overlayId, false, "", true)
-}
-export function selectOverlayById(id: string) {
-    if (get(outLocked)) return
-
-    setOutput("overlays", id, false, "", true)
 }
 
 export function toggleLock(data: API_output_lock) {

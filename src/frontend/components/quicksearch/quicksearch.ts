@@ -589,7 +589,7 @@ const popups = [
     // CREATE NEW
     { id: "show", name: "new.show", icon: "add", data: { drawerTab: "shows" }, aliases: ["-Create", "-New presentation", "-Create presentation", "timer.create"] },
     { id: "action", name: "new.action", icon: "add", data: { drawerTab: "actions" }, aliases: ["-New macro"] },
-    { id: "timer", name: "new.timer", icon: "add", data: { drawerTab: "timer" } },
+    { id: "timer", name: "popup.timer", icon: "edit", data: { drawerTab: "timer" } },
     { id: "variable", name: "new.variable", icon: "add", data: { drawerTab: "variables" } },
     { id: "scene", name: "new.scene", icon: "add", data: { drawerTab: "scenes" } },
     { id: "audio_stream", name: "new.audio_stream", icon: "add", data: { drawerTab: "audio_inputs" } },

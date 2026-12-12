@@ -310,7 +310,7 @@
     function getOptions(options: string | any[]): any[] {
         if (typeof options === "string") {
             if (options === "timers") {
-                return getSortedTimers($timers, { showHours: item?.timer?.showHours !== false, firstActive: isStage }).map((a) => ({ value: a.id, label: a.name, data: a.extraInfo }))
+                return getSortedTimers($timers, { showHours: item?.timer?.showHours !== false }).map((a) => ({ value: a.id, label: a.name, data: a.extraInfo }))
             } else if (options === "actions") {
                 return sortByName(keysToID($actions)).map((a) => ({ value: a.id, label: a.name || "" }))
             } else if (options === "outputWindows") {
@@ -326,7 +326,6 @@
     function getValues(input: any) {
         const values = clone(input.values)
         if (input.type === "dropdown") {
-            if (values.options === "timers") values.addNew = "new.timer"
             values.options = getOptions(values.options)
         }
         return values

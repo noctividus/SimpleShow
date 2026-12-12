@@ -1,10 +1,10 @@
 import { get } from "svelte/store"
 import type { Effect } from "../../types/Effects"
 import type { MainFilePaths } from "../../types/Main"
-import type { Overlay, Template } from "../../types/Show"
+import type { Template } from "../../types/Show"
 import { DEFAULT_ITEM_STYLE } from "../components/edit/scripts/itemHelpers"
 import { setShow } from "../components/helpers/setShow"
-import { activePopup, audioFolders, deletedDefaults, effects, folders, mediaFolders, outputs, overlays, projects, serverData, shows, templates, variables } from "../stores"
+import { activePopup, audioFolders, deletedDefaults, effects, folders, mediaFolders, outputs, projects, serverData, shows, templates, variables } from "../stores"
 import { stageShows } from "./../stores"
 import { translateText } from "./language"
 import { save } from "./save"
@@ -39,7 +39,6 @@ export function createData(paths: MainFilePaths) {
 
     setExampleEffects()
 
-    setExampleOverlays()
 
     folders.update((a) => {
         a.default = { name: translateText("example.meetings"), parent: "/" }
@@ -365,137 +364,6 @@ function getDefaultEffects() {
 
     return a
 }
-
-export function setExampleOverlays() {
-    deletedDefaults.update((a) => {
-        delete a.overlays
-        return a
-    })
-
-    overlays.set({ ...get(overlays), ...getDefaultOverlays() })
-}
-
-function createDefaultOverlays() {
-    const deletedIds = get(deletedDefaults).overlays || []
-    const defaultOverlays = getDefaultOverlays()
-
-    overlays.update((a) => {
-        Object.keys(defaultOverlays).forEach((id) => {
-            // if deleted or exists, skip
-            if (deletedIds.includes(id) || a[id]) return
-            a[id] = defaultOverlays[id]
-        })
-
-        return a
-    })
-}
-
-function getDefaultOverlays() {
-    const a: Record<string, Overlay> = {}
-
-    a.watermark = {
-        isDefault: true,
-        name: translateText("example.watermark"),
-        color: "#F0008C",
-        category: "notice",
-        items: [
-            {
-                style: "top:870px;left:1248px;height:170px;width:630px;",
-                align: "align-items:flex-end;",
-                lines: [{ align: "text-align: right;", text: [{ value: "SimpleShow", style: "font-size:50px;font-weight:bold;color:#F0008C;" }] }]
-            }
-        ]
-    }
-    a.visual = {
-        isDefault: true,
-        name: translateText("example.recording"),
-        color: "red",
-        category: "visuals",
-        // TODO: create box
-        items: [{ style: "top:35px;left:36.5px;height:1008.21px;width:1847.62px;border:4px solid white;" }, { style: "top:80px;left:80px;height:40px;width:40px;background-color:red;border-radius:50%;" }, { style: "top:80px;left:140px;height:40px;width:100px;", lines: [{ align: "", text: [{ value: "REC", style: "font-size:40px;" }] }] }]
-    }
-    a.clock = {
-        isDefault: true,
-        name: translateText("example.clock"),
-        color: "dodgerblue",
-        category: "visuals",
-        items: [{ style: "top:70px;left:1450px;height:150px;width:470px;", type: "clock", clock: { type: "digital", dateFormat: "none", showTime: true, seconds: false } }]
-    }
-    a.clock_analog = {
-        isDefault: true,
-        name: "Clock (Analog)",
-        color: "dodgerblue",
-        category: "visuals",
-        items: [
-            {
-                style: "top:72.50px;left:50px;height:936.40px;width:936.40px;font-family:CMGSans;color:#FFFFFF;left:492.00px;border-radius:500px;border-width:2px;background-color:rgb(0 0 0 / 0.5);",
-                type: "clock",
-                clock: { type: "analog", dateFormat: "none", showTime: true, seconds: false }
-            }
-        ]
-    }
-    a.name = {
-        isDefault: true,
-        name: translateText("inputs.name"),
-        color: "#0b57a2",
-        category: "visuals",
-        displayDuration: 4,
-        items: [
-            { style: "top:875px;left:80px;height:135px;width:750px;background-color: #0b57a2;box-shadow: 2px 2px 10px 0px rgb(0 0 0 / 0.8);" },
-            { style: "top:875px;left:80px;height:135px;width:50px;background-color: #74cbfb;" },
-            {
-                style: "top:935px;left:130px;height:75px;width:700px;background-color: #0b57a2;padding: 0 10px;",
-                actions: {
-                    showTimer: 1,
-                    transition: { type: "slide", duration: 500, easing: "cubic" }
-                },
-                type: "text",
-                lines: [{ align: "text-align: left;", text: [{ value: "Name Surname", style: "font-family: Arial;font-size: 70px;text-shadow: 0 0 #000000;" }] }]
-            },
-            {
-                style: "top:875px;left:130px;height:60px;width:700px;background-color: #006fcf;padding: 0 10px;",
-                actions: {
-                    transition: { type: "slide", duration: 500, easing: "cubic" }
-                },
-                type: "text",
-                lines: [{ align: "text-align: left;", text: [{ value: "Title", style: "font-family: Arial;font-size: 40px;font-weight: bold;text-transform:uppercase;text-shadow: 0 0 #000000;" }] }]
-            }
-        ]
-    }
-    a.rounded = {
-        isDefault: true,
-        name: translateText("example.rounded"),
-        color: null,
-        category: "visuals",
-        locked: true,
-        items: [
-            { style: "top:0px;left:0px;height:50px;width:50px;background:radial-gradient(circle at 100% 100%, transparent 50px, black 0px);" },
-            { style: "top:0px;inset-inline-end:0px;height:50px;width:50px;background:radial-gradient(circle at 0 100%, transparent 50px, black 0px);" },
-            { style: "bottom:0px;inset-inline-end:0px;height:50px;width:50px;background:radial-gradient(circle at 0 0, transparent 50px, black 0px);" },
-            { style: "bottom:0px;left:0px;height:50px;width:50px;background:radial-gradient(circle at 100% 0, transparent 50px, black 0px);" }
-        ]
-    }
-    a.vignette = {
-        isDefault: true,
-        name: "Vignette",
-        color: "#dddddd",
-        category: "visuals",
-        locked: true,
-        items: [{ style: "top: -180px;left: -200px;width: 2320px;height: 1440px;border-radius: 500px;box-shadow: inset 0px 0px 248px 0px #FFFFFF;" }]
-    }
-    // this requires a variable
-    // a.progress = {
-    //     isDefault: true,
-    //     name: "Slide Progress",
-    //     color: null,
-    //     category: "visuals",
-    //     items: [{ style: "left: 0px;width: calc(1920px * (var(--variable-slide) / var(--variable-slides)));height:20px;top:1060px;background-color:#FF851B;", lines: [{ align: "", text: [{ value: "", style: "" }] }] }]
-    // }
-
-    return a
-}
-
-// TEMPLATES
 
 export function setExampleTemplates() {
     deletedDefaults.update((a) => {
@@ -1021,12 +889,10 @@ export function getDefaultElements() {
     // deleted default elements are now logged, but were not previously
     // this will get & store the deleted elements from pre 1.5.3
     getDeletedTemplates()
-    getDeletedOverlays()
     getDeletedEffects()
 
     // check if there's any missing element that should be added, that is not deleted
     createDefaultTemplates()
-    createDefaultOverlays()
     createDefaultEffects()
 }
 
@@ -1038,17 +904,6 @@ function getDeletedTemplates() {
     const deletedIds = templateIds.filter((id) => !get(templates)[id])
     deletedDefaults.update((a) => {
         a.templates = deletedIds
-        return a
-    })
-}
-
-const overlayIds = ["watermark", "visual", "clock", "clock_analog", "name", "rounded", "vignette"]
-function getDeletedOverlays() {
-    if (get(deletedDefaults).overlays) return
-
-    const deletedIds = overlayIds.filter((id) => !get(overlays)[id])
-    deletedDefaults.update((a) => {
-        a.overlays = deletedIds
         return a
     })
 }

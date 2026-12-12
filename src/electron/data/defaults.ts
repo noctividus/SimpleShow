@@ -56,7 +56,6 @@ export const defaultSettings: { [key in SaveListSettings]: any } = {
     labelsDisabled: false,
     groupNumbers: true,
     fullColors: false,
-    lockedOverlays: {},
     activeScenes: {},
     splitLines: 0,
     theme: "default",
@@ -87,11 +86,6 @@ export const defaultSyncedSettings: { [key in SaveListSyncedSettings]: any } = {
         presentation: { name: "category.presentation", icon: "presentation", default: true }
     },
     drawSettings: {},
-    overlayCategories: {
-        offers: { name: "category.offers", icon: "cash", default: true },
-        notice: { name: "category.notice", icon: "info", default: true },
-        visuals: { name: "category.visuals", icon: "star", default: true }
-    },
     templateCategories: {
         song: { name: "category.media", icon: "media", default: true },
         presentation: { name: "category.presentation", icon: "presentation", default: true }

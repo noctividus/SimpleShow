@@ -348,6 +348,7 @@ describe("syncManager tests", () => {
         const retiredDeleted = { "SCRIPTURES_old.txt": ["other-device-id"] }
         await createCloudState([
             { name: "Bibles/cloud.txt", content: "cloud legacy content" },
+            { name: "OVERLAYS.json", content: JSON.stringify({ legacy: { name: "Old overlay", items: [] } }) },
             { name: "SYNCED_SETTINGS.json", content: JSON.stringify({ scriptures, categories: {} }) }
         ], { created: retiredCreated, deleted: retiredDeleted })
         _store.SYNCED_SETTINGS!.store = { categories: { local: { name: "Local category" } } }
@@ -358,6 +359,7 @@ describe("syncManager tests", () => {
         expect(fs.existsSync(path.join(h.tempDir, "Bibles", "cloud.txt"))).toBe(false)
         const files = await decompressZipStream(mockProviderInstance.mockCloudZipPath!, false)
         expect(files.find((file) => file.name === "Bibles/cloud.txt")?.content).toBe("cloud legacy content")
+        expect(JSON.parse(files.find((file) => file.name === "OVERLAYS.json")!.content as string)).toEqual({ legacy: { name: "Old overlay", items: [] } })
         const settings = JSON.parse(files.find((file) => file.name === "SYNCED_SETTINGS.json")!.content as string)
         expect(settings.scriptures).toEqual(scriptures)
         const changes = JSON.parse(files.find((file) => file.name === "changes.json")!.content as string)

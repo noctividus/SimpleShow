@@ -359,11 +359,6 @@ export const previewShortcuts = {
     ".": () => {
         if (!presentationControllersKeysDisabled()) clearAll()
     },
-    F1: () => {
-        if (get(outLocked)) return
-        clearBackground()
-        timelineRecordingAction.set({ id: "clear_background" })
-    },
     F2: (e?: any) => {
         if (e?.repeat) return false
         // return if "rename" is selected
@@ -374,15 +369,10 @@ export const previewShortcuts = {
         const isDoublePress = now - lastF2Time < 500
         lastF2Time = isDoublePress ? 0 : now
 
+        clearBackground()
         clearSlide(isDoublePress)
         timelineRecordingAction.set({ id: "clear_slide" })
         return true
-    },
-    F3: () => {
-        if (get(outLocked)) return
-        setOutput("overlays", [])
-        setOutput("effects", [])
-        timelineRecordingAction.set({ id: "clear_overlays" })
     },
     F4: () => {
         if (get(outLocked)) return

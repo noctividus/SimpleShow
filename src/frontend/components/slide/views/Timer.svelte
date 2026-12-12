@@ -18,8 +18,9 @@
     export let edit = false
     export let showMs = false
 
-    $: ref = { id }
-    $: timer = $timers[id] || {}
+    $: timerId = Object.keys($timers)[0] || id
+    $: ref = { id: timerId }
+    $: timer = $timers[timerId] || {}
 
     let timeValue = "00:00"
     let currentTime: number

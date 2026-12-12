@@ -9,7 +9,7 @@ import { stopAllInteractions } from "../components/drawer/pages/interactions"
 import { clone, keysToID, removeDeleted } from "../components/helpers/array"
 import { isOutCleared, updateSyncedOutputs } from "../components/helpers/output"
 import { sendMain } from "../IPC/main"
-import { actionTags, actions, activePopup, activeProject, activeScenes, ai, alertMessage, alertUpdates, audioChannelsData, audioEffectPresets, audioEffects, audioFolders, audioPlaylists, audioRouting, audioStreams, autoOutput, autosave, calendarAddShow, calendars, categories, cloudSyncData, contentProviderData, customFonts, customMetadata, customizedIcons, deletedDefaults, deletedShows, disabledServers, drawSettings, drawer, drawerTabsData, driveData, driveKeys, effects, effectsLibrary, emitters, errorHasOccurred, events, folders, fullColors, globalRegexes, globalTags, groupNumbers, groups, interactions, labelsDisabled, language, lockedOverlays, maxConnections, media, mediaFolders, mediaOptions, mediaTags, metronome, obsData, openedFolders, outLocked, outputs, overlayCategories, overlays, playerTags, playerVideos, ports, profiles, projectTemplates, projects, redoHistory, renamedShows, resized, saved, scenes, serverData, shows, showsCache, slidesOptions, sorted, special, splitLines, stageShows, statusIndicator, styles, syncedOutputs, templateCategories, templates, textCache, theme, themes, timeFormat, timecode, timeline, timerTags, timers, transitionData, undoHistory, variableTags, variables, videoMarkers } from "../stores"
+import { actionTags, actions, activePopup, activeProject, activeScenes, ai, alertMessage, alertUpdates, audioChannelsData, audioEffectPresets, audioEffects, audioFolders, audioPlaylists, audioRouting, audioStreams, autoOutput, autosave, calendarAddShow, calendars, categories, cloudSyncData, contentProviderData, customFonts, customMetadata, customizedIcons, deletedDefaults, deletedShows, disabledServers, drawSettings, drawer, drawerTabsData, driveData, driveKeys, effects, effectsLibrary, emitters, errorHasOccurred, events, folders, fullColors, globalRegexes, globalTags, groupNumbers, groups, interactions, labelsDisabled, language, maxConnections, media, mediaFolders, mediaOptions, mediaTags, metronome, obsData, openedFolders, outLocked, outputs, playerTags, playerVideos, ports, profiles, projectTemplates, projects, redoHistory, renamedShows, resized, saved, scenes, serverData, shows, showsCache, slidesOptions, sorted, special, splitLines, stageShows, statusIndicator, styles, syncedOutputs, templateCategories, templates, textCache, theme, themes, timeFormat, timecode, timeline, timerTags, timers, transitionData, undoHistory, variableTags, variables, videoMarkers } from "../stores"
 import type { SaveActions, SaveData, SaveList, SaveListSettings, SaveListSyncedSettings } from "./../../types/Save"
 import { isSyncing, syncWithCloud } from "./cloudSync"
 import { newToast, setStatus, startAutosave } from "./common"
@@ -73,7 +73,6 @@ export function save(closeWhenFinished = false, customTriggers: SaveActions = {}
         autosave: get(autosave),
         timeFormat: get(timeFormat),
         // events: get(events),
-        lockedOverlays: get(lockedOverlays),
         activeScenes: get(activeScenes),
         drawer: get(drawer),
         drawerTabsData: get(drawerTabsData),
@@ -126,7 +125,6 @@ export function save(closeWhenFinished = false, customTriggers: SaveActions = {}
         STAGE: get(stageShows),
         // STORES
         PROJECTS: { projects: get(projects), folders: get(folders), projectTemplates: get(projectTemplates) },
-        OVERLAYS: get(overlays),
         TEMPLATES: get(templates),
         EVENTS: get(events),
         MEDIA: get(media),
@@ -168,7 +166,6 @@ export function getSyncedSettings(): { [key in SaveListSyncedSettings]: any } {
         categories,
         drawSettings,
         groups,
-        overlayCategories,
         templateCategories,
         styles,
         profiles,
@@ -195,7 +192,6 @@ export function getSyncedSettings(): { [key in SaveListSyncedSettings]: any } {
         effects,
         deletedDefaults,
         syncedOutputs,
-        providerItemLinks
     }
 }
 
@@ -369,7 +365,6 @@ const saveList: { [key in SaveList]: any } = {
     disabledServers,
     serverData,
     events,
-    lockedOverlays: null,
     activeScenes: null,
     drawer: null,
     drawerTabsData: null,
@@ -388,8 +383,6 @@ const saveList: { [key in SaveList]: any } = {
     sorted: null,
     styles,
     profiles,
-    overlayCategories,
-    overlays,
     playerVideos,
     resized: null,
     slidesOptions,

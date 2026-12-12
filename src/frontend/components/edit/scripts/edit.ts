@@ -118,11 +118,3 @@ export function openDrawer(id: string, openPopup = false) {
     if (popupId === "variables") popupId = "variable"
     activePopup.set(popupId as Popups)
 }
-
-// ADD NEW
-
-export const newDropdown = {
-    "new.timer": () => {
-        openDrawer("timer", true)
-    }
-}

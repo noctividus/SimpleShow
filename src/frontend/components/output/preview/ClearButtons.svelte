@@ -1,15 +1,14 @@
 <script lang="ts">
     import { createEventDispatcher } from "svelte"
     import { clearAudio } from "../../../audio/audioFading"
-    import { activeTimers, dictionary, isFadingOut, isTimelinePlaying, labelsDisabled, media, outLocked, outputCache, outputs, overlayTimers, playingAudio, playingMetronome, styles, timelineRecordingAction } from "../../../stores"
+    import { activeTimers, dictionary, isFadingOut, isTimelinePlaying, labelsDisabled, outLocked, outputCache, outputs, overlayTimers, playingAudio, playingMetronome, timelineRecordingAction } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { presentationControllersKeysDisabled } from "../../../utils/shortcuts"
     import Icon from "../../helpers/Icon.svelte"
-    import { getMediaLayerType } from "../../helpers/media"
     import { getActiveOutputs, getOutputContent, isOutCleared } from "../../helpers/output"
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
-    import { clearAll, clearBackground, clearOverlays, clearScene, clearSlide, clearTimers, restoreOutput } from "../clear"
+    import { clearAll, clearBackground, clearScene, clearSlide, clearTimers, restoreOutput } from "../clear"
 
     export let autoChange: any
     export let activeClear: any
@@ -34,9 +33,7 @@
     // ACTIONS
 
     const clearActions = {
-        background: () => clearBackground(),
-        slide: () => clearSlide(),
-        overlays: () => clearOverlays(),
+        slide: () => { clearBackground(); clearSlide() },
         audio: () => clearAudio("", { clearPlaylist: true, clearMicrophones: true, commonClear: true }),
         nextTimer: () => clearTimers(),
         scene: () => clearScene()
@@ -68,20 +65,12 @@
     $: backgroundCleared = isOutCleared("background", $outputs)
     $: outputId = getActiveOutputs($outputs, true, true, true)[0] || ""
     $: output = $outputs[outputId] || {}
-    $: outputStyle = $styles[output.style || ""] || {}
-    $: canDisplayStyleBG = !outputStyle.clearStyleBackgroundOnText || (!output.out?.slide && !output.out?.background)
-    $: styleBackground = backgroundCleared && !$outLocked && outputStyle.backgroundImage && canDisplayStyleBG
-    $: outBackground = output.out?.background || {}
-    $: backgroundData = $media[outBackground.path || ""] || {}
 
     $: isMetronome = $playingMetronome && !Object.keys($playingAudio).length
     $: isTimer = !output.out?.transition && !Object.values($overlayTimers).find((a) => a.outputId === outputId) && Object.keys($activeTimers).length
 
     $: slideCleared = isOutCleared("slide", $outputs)
 
-    $: effectsCleared = isOutCleared("effects", $outputs, true)
-    $: overlayCleared = isOutCleared("overlays", $outputs, true)
-    $: lockedOverlay = !overlayCleared && isOutCleared("overlays", $outputs, false)
 
     $: slideTimerCleared = [isOutCleared("transition", $outputs), !!$overlayTimers, !!$activeTimers][0]
 
@@ -138,24 +127,9 @@
     </span>
 
     <span class="group">
-        {#if outputContent?.type !== "pdf" && outputContent?.type !== "ppt"}
+        {#if !slideCleared || !backgroundCleared}
             <div class="combinedButton">
-                <MaterialButton style="padding: 0.3em 0.6em;{styleBackground ? 'opacity: 0.5;cursor: default;' : ''}" disabled={($outLocked || backgroundCleared) && !styleBackground} title={$outLocked || backgroundCleared ? "" : "clear.background [F1]"} on:click={() => clear("background")} red>
-                    <Icon id="image" size={1.2} white />
-                </MaterialButton>
-                {#if !allCleared}
-                    <MaterialButton style="padding: {activeClear === 'background' ? 0 : 2}px !important;min-height: 15px;border-left: 0 !important;" isActive={activeClear === "background"} disabled={backgroundCleared} on:click={() => openPreview("background")} title="preview.background">
-                        {#if activeClear === "background"}
-                            <Icon style="opacity: 0.8;" id="expand" size={0.7} white />
-                        {/if}
-                    </MaterialButton>
-                {/if}
-            </div>
-        {/if}
-
-        {#if getMediaLayerType(outBackground.path || "", backgroundData) !== "foreground" || !slideCleared}
-            <div class="combinedButton">
-                <MaterialButton style="padding: 0.3em 0.6em;" disabled={$outLocked || slideCleared} title="clear.slide  [F2]" on:click={() => clear("slide")} red>
+                <MaterialButton style="padding: 0.3em 0.6em;" disabled={$outLocked || (slideCleared && backgroundCleared)} title="clear.slide  [F2]" on:click={() => clear("slide")} red>
                     <!-- PDFs are visually the background layer as it is toggled by the style "Background" layer, but it behaves as a slide in the code -->
                     <!-- display recording icon here if a slide recoring is playing -->
                     <Icon id={outputContent?.type === "pdf" ? "image" : "slide"} size={1.2} white />
@@ -169,19 +143,6 @@
                 {/if}
             </div>
         {/if}
-
-        <div class="combinedButton">
-            <MaterialButton style="padding: 0.3em 0.6em;{lockedOverlay ? 'opacity: 0.5;cursor: default;' : ''}" disabled={$outLocked || (overlayCleared && effectsCleared)} title={lockedOverlay ? "" : "clear.overlays [F3]"} on:click={() => clear("overlays")} red>
-                <Icon id="overlays" size={1.2} white />
-            </MaterialButton>
-            {#if !allCleared}
-                <MaterialButton style="padding: {activeClear === 'overlays' ? 0 : 2}px !important;min-height: 15px;" isActive={activeClear === "overlays"} disabled={overlayCleared} on:click={() => openPreview("overlays")} title="preview.overlays">
-                    {#if activeClear === "overlays"}
-                        <Icon style="opacity: 0.8;" id="expand" size={0.7} white />
-                    {/if}
-                </MaterialButton>
-            {/if}
-        </div>
 
         <div class="combinedButton">
             <MaterialButton style="padding: 0.3em 0.6em;" disabled={$outLocked || audioCleared} title="clear.audio [F4]" on:click={() => clear("audio")} red>

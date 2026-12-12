@@ -72,9 +72,6 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     manage_variable_tags: { label: "popup.manage_tags", icon: "edit", iconColor: "#97c7ff" },
     variable_tag_set: { label: "context.setTag", icon: "tag", iconColor: "#979aff", items: ["LOAD_variable_tag_set"] },
     variable_tag_filter: { label: "context.filterByTags", icon: "tag", iconColor: "#979aff", items: ["LOAD_variable_tag_filter"] },
-    manage_timer_tags: { label: "popup.manage_tags", icon: "edit", iconColor: "#97c7ff" },
-    timer_tag_set: { label: "context.setTag", icon: "tag", iconColor: "#979aff", items: ["LOAD_timer_tag_set"] },
-    timer_tag_filter: { label: "context.filterByTags", icon: "tag", iconColor: "#979aff", items: ["LOAD_timer_tag_filter"] },
     reset_defaults: { label: "actions.reset_defaults", icon: "reset", iconColor: "#ff6b54" },
     action_history: { label: "popup.action_history", icon: "history", iconColor: "var(--secondary)" },
     newCategory: { label: "context.newCategory", icon: "add", iconColor: "var(--secondary)" },
@@ -194,11 +191,9 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     // LIVE
     startup_activate: { label: "actions.activate_on_startup", icon: "startup" },
     recording: { label: "actions.start_recording", icon: "record", iconColor: "#ff7a7a" },
-    // OVERLAYS
     lock_to_output: { label: "context.lock_to_output", icon: "locked", iconColor: "#ff5454" },
     place_under_slide: { label: "context.place_under_slide", icon: "under", iconColor: "#d497ff" },
     display_duration: { label: "popup.display_duration", icon: "clock", iconColor: "#d497ff" },
-    overlay_actions: { label: "tabs.actions", icon: "actions", iconColor: "#d497ff" },
     bind_to_effect: { label: "actions.specific_outputs", icon: "bind", iconColor: "#d497ff", items: ["LOAD_bind_effect"] },
     // SCENES
     scene_actions: { label: "tabs.actions", icon: "actions", iconColor: "#d497ff" },
@@ -258,13 +253,11 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     drawer_info: ["toggle_clock"],
     // NAVIGATION
     category_shows: ["newCategory"],
-    category_overlays: ["newCategory"],
     category_templates: ["newCategory"],
     category_media: ["newFolder"],
     category_audio: ["newFolder"],
     category_shows_button: ["GROUP_rename_icon", "category_action", "category_template", "metadata_display", "SEPARATOR", "delete", "SEPARATOR", "use_as_archive"],
     category_shows_button_readonly: [],
-    category_overlays_button: ["GROUP_rename_icon", "delete", "SEPARATOR", "use_as_archive"],
     category_templates_button: ["GROUP_rename_icon", "delete", "SEPARATOR", "use_as_archive"],
     category_media_button: ["GROUP_rename_only", "delete_remove", "SEPARATOR", "media_type", "SEPARATOR", "system_open"],
     category_audio_button: ["GROUP_rename_only", "delete_remove", "SEPARATOR", "system_open"],
@@ -274,7 +267,6 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     // CONTENT
     drawer_show: ["newShowPopup", "SEPARATOR", "manage_show_tags", "display_tags", "tag_filter", "sort_shows_by", "SEPARATOR", "selectAll"],
     // , "changeCategory" ? edit with rename & categories...
-    // , "convertToOverlay"
     // , "SEPARATOR", "export"
     drawer_show_button: ["GROUP_open", "tag_set", "tag_filter", "SEPARATOR", "rename", "duplicate", "delete"], // "GROUP_rename"
     drawer_show_button_readonly: ["tag_filter"],
@@ -284,10 +276,8 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     media_preview: ["create_show", "SEPARATOR", "system_open", "SEPARATOR", "close"],
     media_player_preview: ["close"],
     audio_preview: ["system_open", "SEPARATOR", "close"],
-    overlay_preview: ["close"],
     // , "delete_all"
     show_media: ["GROUP_open", "play_no_filters", "SEPARATOR", "system_open"], // "play_no_audio"
-    show_overlay: ["GROUP_open"],
     show_audio: ["preview", "SEPARATOR", "system_open"],
     slide_recorder_item: ["remove"],
     // , "addToShow"
@@ -295,10 +285,6 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     media: ["manage_media_tags", "media_tag_filter", "sort_media_by", "media_view"],
     media_card: ["GROUP_open", "createSlideshow", "play_no_audio", "play_no_filters", "SEPARATOR", "favourite", "SEPARATOR", "media_tag_set", "media_tag_filter", "sort_media_by", "SEPARATOR", "system_open"],
     // "addToFirstSlide",
-    drawer_overlays: ["reset_defaults"],
-    overlay_card: ["GROUP_open", "overlay_actions", "display_duration", "export", "SEPARATOR", "lock_to_output", "place_under_slide", "SEPARATOR", "rename", "recolor", "duplicate", "delete"], // "GROUP_rename_color"
-    overlay_card_default: ["GROUP_open", "duplicate", "delete"],
-    overlay_card_readonly: ["preview"],
     scene_card: ["GROUP_edit", "scene_actions", "bind_to_scene", "SEPARATOR", "rename", "duplicate", "delete"],
     scene_card_readonly: ["preview"],
     // "addToShow",
@@ -342,7 +328,6 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     project_show: ["GROUP_rename_only", "remove", "SEPARATOR", "mark_played", "private"],
     project_show_placeholder: ["remove"],
     project_section: ["GROUP_recolor", "remove"],
-    project_overlay: ["remove", "SEPARATOR", "mark_played"],
     project_effect: ["remove"],
     project_pdf: ["remove", "SEPARATOR", "mark_played"],
     project_ppt: ["remove", "SEPARATOR", "mark_played"],
@@ -353,10 +338,6 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     shows: ["newSlide", "selectAll"],
     // TIMER
     // timer: ["GROUP_edit", "play"], // , "reset"
-    timers: ["manage_timer_tags", "timer_tag_filter"],
-    timers_readonly: ["timer_tag_filter"],
-    global_timer: ["GROUP_edit", "play", "timer_tag_set", "timer_tag_filter", "SEPARATOR", "duplicate", "delete"], // , "reset" // "GROUP_duplicate_delete"
-    global_timer_readonly: ["play", "timer_tag_filter"], // , "reset"
     // VARIABLE
     variables: ["manage_variable_tags", "variable_tag_filter"],
     variables_readonly: ["variable_tag_filter"],
@@ -398,7 +379,6 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     edit_box: ["GROUP_dynamic", "item_actions", "item_bind_to", "format", "rearrange", "transition", "SEPARATOR", "duplicate", "delete"], // "copy", "paste" (shortcut or top menubar) // "GROUP_duplicate_delete"
     editbox_text: ["text_copy", "text_cut", "text_paste", "text_select_all", "SEPARATOR", "insert_virtual_break"],
     effect_item: ["hide", "SEPARATOR", "duplicate", "delete"],
-    scene_overlay: ["GROUP_edit", "hide", "SEPARATOR", "delete"],
     table_context: ["delete_row", "delete_col"],
 
     // TIMELINE

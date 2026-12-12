@@ -55,7 +55,7 @@ async function deleteLocalFiles() {
 const DEBUG_MODE = false && !isProd
 
 const EXTRACT_LOCATION = path.join(app.getPath("temp"), "freeshow-cloud")
-const MERGE_INDIVIDUAL = ["OVERLAYS", "PROJECTS", "STAGE", "TEMPLATES", "SYNCED_SETTINGS"] // "EVENTS", "THEMES"
+const MERGE_INDIVIDUAL = ["PROJECTS", "STAGE", "TEMPLATES", "SYNCED_SETTINGS"] // "EVENTS", "THEMES"
 
 // SYNCED_SETTINGS item-collections merged per-item via ledger.
 // Atomic settings (e.g. drawSettings) keep newest-file-wins behavior.
@@ -120,7 +120,7 @@ export async function syncData(data: { id: SyncProviderId; churchId: string; tea
     // Upload mode also reads the old archive first so it cannot erase another device's Bibles.
     for (const file of extractedFiles) {
         const name = file.name.replace(/\\/g, "/")
-        if (/^(Bibles|SCRIPTURES)\//i.test(name)) {
+        if (name === "OVERLAYS.json" || /^(Bibles|SCRIPTURES)\//i.test(name)) {
             legacyFiles.push({ name: file.name, filePath: file.content as string })
         } else if (name === "SYNCED_SETTINGS.json") {
             const settings = safeParseJSON(await readFileAsync(file.content as string))
@@ -146,7 +146,7 @@ export async function syncData(data: { id: SyncProviderId; churchId: string; tea
 
     // add any missing files in cloud as empty objects so they are properly merged
     const expectedStores = Object.entries(storeFilesData)
-        .filter(([id, data]) => data.portable || id === "MEDIA")
+        .filter(([id, data]) => id !== "OVERLAYS" && (data.portable || id === "MEDIA"))
         .map(([id]) => `${id}.json`)
     for (const name of expectedStores) {
         if (!extractedFiles.some((f) => f.name === name)) {
@@ -208,7 +208,7 @@ export async function syncData(data: { id: SyncProviderId; churchId: string; tea
         const cloudPath = file.content
 
         const normalizedName = file.name.replace(/\\/g, "/")
-        if (/^(Bibles|SCRIPTURES)\//i.test(normalizedName)) return
+        if (normalizedName === "OVERLAYS.json" || /^(Bibles|SCRIPTURES)\//i.test(normalizedName)) return
         if (normalizedName.startsWith("SHOWS/") && normalizedName.endsWith(".show")) {
             showsFound = true
             try {
@@ -599,7 +599,7 @@ async function compressUserData(legacyFiles: { name: string; filePath: string }[
     const backupResult = await startBackup({ isCloudSync: true })
     if (!backupResult?.entries?.length) return null
 
-    const files = backupResult.entries
+    const files = backupResult.entries.filter((file) => file.name !== "OVERLAYS.json")
     const settingsFile = files.find((file) => file.name === "SYNCED_SETTINGS.json")
     if (settingsFile) {
         const settings = safeParseJSON(settingsFile.filePath ? await readFileAsync(settingsFile.filePath) : String(settingsFile.content || "{}")) || {}

@@ -254,6 +254,8 @@
         return false
     }
 
+    $: dropBorders = id === "slide" && $selected.id === "slide" ? "edges" : borders
+
     let dragover: null | "start" | "center" | "end" = null
     let dragActive = false
 
@@ -313,14 +315,14 @@
                 <span id="start" class="TriggerBlock over" />
             {/if}
 
-            {#if borders === "all" || borders === "edges"}
+            {#if dropBorders === "all" || dropBorders === "edges"}
                 <span id="start" class="TriggerBlock" on:dragover={() => dragOver("start")} />
             {/if}
-            {#if borders === "all" || borders === "center"}
+            {#if dropBorders === "all" || dropBorders === "center"}
                 <span id="start_center" class="TriggerBlock" on:dragover={() => dragOver("center")} />
                 <span id="end_center" class="TriggerBlock" on:dragover={() => dragOver("center")} />
             {/if}
-            {#if borders === "all" || borders === "edges"}
+            {#if dropBorders === "all" || dropBorders === "edges"}
                 <span id="end" class="TriggerBlock" on:dragover={() => dragOver("end")} />
             {/if}
 

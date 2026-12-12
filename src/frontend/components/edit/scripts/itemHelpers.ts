@@ -8,7 +8,7 @@ import { activeEdit, activeShow, activeStage, activeTimers, audioChannelsData, o
 import { isOutputWindow } from "../../../utils/common"
 import { send } from "../../../utils/request"
 import { addSlideAction } from "../../actions/actions"
-import { createNewTimer, getCurrentTimerValue } from "../../drawer/timers/timers"
+import { getSingleTimerId, getCurrentTimerValue } from "../../drawer/timers/timers"
 import { clone, keysToID, sortByName } from "../../helpers/array"
 import { history } from "../../helpers/history"
 import { getFirstActiveOutput, isOutputBound } from "../../helpers/output"
@@ -68,7 +68,7 @@ export function addItem(type: ItemType, id: string | null = null, options: any =
     if (type === "text") newData.lines = [{ align: template?.[0]?.lines?.[0]?.align || "", text: [{ value: textValue, style: template?.[0]?.lines?.[0]?.text?.[0]?.style || "" }] }]
     // else if (type === "timer") newData.timer = { id: uid(), name: get(dictionary).timer?.counter || "Counter", type: "counter", start: 300, end: 0 }
     else if (type === "timer") {
-        const timerId = options.timer?.id || sortByName(keysToID(get(timers)))[0]?.id || createNewTimer()
+        const timerId = options.timer?.id || sortByName(keysToID(get(timers)))[0]?.id || getSingleTimerId()
         newData.timer = { id: timerId, ...get(timers)[timerId] }
         if (get(timers)[timerId]?.type === "counter") addSlideAction(get(activeEdit).slide ?? -1, "start_slide_timers")
     } else if (type === "clock") newData.clock = { type: "digital", dateFormat: "none", showTime: true, seconds: false }

@@ -12,9 +12,9 @@ import { markItemsAsPlayed } from "../../converters/project"
 import { sendMain } from "../../IPC/main"
 import { cameraManager } from "../../media/cameraManager"
 import { changeSlideGroups, mergeSlides, mergeTextboxes, splitItemInTwo, VIRTUAL_BREAK_CHAR } from "../../show/slides"
-import { actions, activeActionTagFilter, activeAudioEffects, activeDrawerTab, activeEdit, activeFocus, activeMediaTagFilter, activePage, activePlayerTagFilter, activePopup, activeRecording, activeRename, activeShow, activeStage, activeStyle, activeTagFilter, activeTimers, activeTimerTagFilter, activeVariableTagFilter, audioChannelsData, audioFolders, categories, colorbars, currentOutputSettings, drawer, drawerTabsData, editingProjectTemplate, editMode, effects, effectsLibrary, eventEdit, events, focusMode, forceClock, guideActive, interactions, livePrepare, media, mediaFolders, mediaOptions, openedInteractionId, outLocked, outputs, overlayCategories, overlays, playerVideos, popupData, previousShow, profiles, projects, projectTemplates, projectView, quickSearchActive, refreshEditSlide, scenes, selected, settingsTab, showRecentlyUsedProjects, shows, showsCache, slidesOptions, sorted, special, stageShows, styles, templateCategories, templates, themes, timers, toggleOutputEnabled, variables } from "../../stores"
+import { actions, activeActionTagFilter, activeAudioEffects, activeDrawerTab, activeEdit, activeFocus, activeMediaTagFilter, activePage, activePlayerTagFilter, activePopup, activeRecording, activeRename, activeShow, activeStage, activeStyle, activeTagFilter, activeTimers, activeVariableTagFilter, audioChannelsData, audioFolders, categories, colorbars, currentOutputSettings, drawer, drawerTabsData, editingProjectTemplate, editMode, effects, effectsLibrary, eventEdit, events, focusMode, forceClock, guideActive, interactions, livePrepare, media, mediaFolders, mediaOptions, openedInteractionId, outLocked, outputs, overlayCategories, overlays, playerVideos, popupData, previousShow, profiles, projects, projectTemplates, projectView, quickSearchActive, refreshEditSlide, scenes, selected, settingsTab, showRecentlyUsedProjects, shows, showsCache, slidesOptions, sorted, special, stageShows, styles, templateCategories, templates, themes, toggleOutputEnabled, variables } from "../../stores"
 import { escapeRegExp, hideDisplay, isOutputWindow, newToast, triggerFunction, wait } from "../../utils/common"
-import { setExampleEffects, setExampleOverlays, setExampleTemplates } from "../../utils/createData"
+import { setExampleTemplates } from "../../utils/createData"
 import { translateText } from "../../utils/language"
 import { confirmCustom } from "../../utils/popup"
 import { send } from "../../utils/request"
@@ -466,11 +466,7 @@ const clickActions = {
     reset_defaults: () => {
         const activeTab = get(activeDrawerTab)
         if (activeTab === "templates") setExampleTemplates()
-        else if (activeTab === "overlays") {
-            const subTab = get(drawerTabsData).overlays?.activeSubTab
-            if (subTab === "effects") setExampleEffects()
-            else setExampleOverlays()
-        }
+
     },
 
     // TAGS
@@ -623,34 +619,6 @@ const clickActions = {
     },
     variable_tag_filter: (obj: ObjData) => {
         toggleTagFilter(activeVariableTagFilter, getMenuTagId(obj.menu))
-    },
-    manage_timer_tags: () => {
-        openTagManager("timer")
-    },
-    timer_tag_set: (obj: ObjData) => {
-        const tagId = getMenuTagId(obj.menu)
-        if (tagId === "create") {
-            clickActions.manage_timer_tags()
-            return
-        }
-
-        const disable = get(timers)[get(selected).data[0]?.id]?.tags?.includes(tagId)
-
-        toggleSelectionTags({
-            data: obj.sel?.data,
-            tagId,
-            disable: !!disable,
-            getTags: ({ id }) => get(timers)[id]?.tags,
-            applyTags: ({ id }, tags) => {
-                timers.update((a) => {
-                    if (a[id]) a[id].tags = tags
-                    return a
-                })
-            }
-        })
-    },
-    timer_tag_filter: (obj: ObjData) => {
-        toggleTagFilter(activeTimerTagFilter, getMenuTagId(obj.menu))
     },
     action_history: () => {
         activePopup.set("action_history")

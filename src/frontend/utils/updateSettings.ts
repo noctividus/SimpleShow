@@ -9,11 +9,11 @@ import type { Metadata, Themes } from "../../types/Settings"
 import { migrateAudioEffects } from "../audio/effects/audioEffectsHelpers"
 import { initAudioRouting } from "../audio/routing/audioRoutingInit"
 import { clone, keysToID } from "../components/helpers/array"
-import { checkFFmpeg, checkWindowCapture, setOutput, startScene, toggleOutputs } from "../components/helpers/output"
+import { checkFFmpeg, checkWindowCapture, startScene, toggleOutputs } from "../components/helpers/output"
 import { migrateOutputsRtmp } from "../components/helpers/rtmpDestinations"
 import { defaultThemes } from "../components/settings/tabs/defaultThemes"
 import { sendMain } from "../IPC/main"
-import { actionTags, actions, activePopup, activeProject, ai, alertUpdates, audioChannelsData, audioEffectPresets, audioEffects, audioFolders, audioPlaylists, audioStreams, autoOutput, autosave, calendarAddShow, calendars, categories, cloudSyncData, contentProviderData, customFonts, customMetadata, customizedIcons, deletedDefaults, disabledServers, drawSettings, drawer, drawerTabsData, driveData, effects, effectsLibrary, emitters, fullColors, globalRegexes, globalTags, groupNumbers, groups, interactions, labelsDisabled, language, loaded, loadedState, lockedOverlays, activeScenes, maxConnections, mediaFolders, mediaOptions, mediaTags, metronome, obsData, openedFolders, os, outLocked, outputs, overlayCategories, overlays, playerTags, playerVideos, ports, profiles, projectView, resized, scenes, serverData, showRecentlyUsedProjects, slidesOptions, sorted, special, splitLines, styles, templateCategories, theme, themes, timeFormat, timecode, timeline, timerTags, timers, transitionData, variableTags, variables, version, videoMarkers } from "./../stores"
+import { actionTags, actions, activePopup, activeProject, ai, alertUpdates, audioChannelsData, audioEffectPresets, audioEffects, audioFolders, audioPlaylists, audioStreams, autoOutput, autosave, calendarAddShow, calendars, categories, cloudSyncData, contentProviderData, customFonts, customMetadata, customizedIcons, deletedDefaults, disabledServers, drawSettings, drawer, drawerTabsData, driveData, effects, effectsLibrary, emitters, fullColors, globalRegexes, globalTags, groupNumbers, groups, interactions, labelsDisabled, language, loaded, loadedState, activeScenes, maxConnections, mediaFolders, mediaOptions, mediaTags, metronome, obsData, openedFolders, os, outLocked, outputs, playerTags, playerVideos, ports, profiles, projectView, resized, scenes, serverData, showRecentlyUsedProjects, slidesOptions, sorted, special, splitLines, styles, templateCategories, theme, themes, timeFormat, timecode, timeline, timerTags, timers, transitionData, variableTags, variables, version, videoMarkers } from "./../stores"
 import { normalizeCloudSyncSettings } from "./cloudSyncSettings"
 import { checkForUpdates } from "./checkForUpdates"
 import { isMainWindow, startAutosave } from "./common"
@@ -203,26 +203,6 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
         if (v) projectView.set(false)
     },
 
-    lockedOverlays: (v: any) => {
-        if (Array.isArray(v)) {
-            const map: { [id: string]: string[] } = {}
-            v.forEach((id) => (map[id] = []))
-            v = map
-        }
-
-        lockedOverlays.set(v || {})
-
-        // timeout to ensure outputs are initialized
-        setTimeout(() => {
-            Object.entries(v || {}).forEach(([id, outputIds]: any) => {
-                // only get locked overlays
-                if (!get(overlays)[id]?.locked) return
-
-                if (outputIds?.length) outputIds.forEach((outputId: string) => setOutput("overlays", [id], false, outputId, true))
-                else setOutput("overlays", [id], false, "", true)
-            })
-        }, 10)
-    },
     activeScenes: (v: any) => {
         activeScenes.set(v || {})
 
@@ -301,7 +281,6 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
     mediaOptions: (v: any) => mediaOptions.set(v),
     openedFolders: (v: any) => openedFolders.set(v),
     outLocked: (v: any) => outLocked.set(v),
-    overlayCategories: (v: any) => overlayCategories.set(v),
     playerVideos: (v: any) => playerVideos.set(v),
     resized: (v: any) => resized.set(v),
     slidesOptions: (v: any) => slidesOptions.set(v),

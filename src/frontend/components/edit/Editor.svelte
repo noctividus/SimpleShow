@@ -14,11 +14,12 @@
     import CameraEditor from "./editors/CameraEditor.svelte"
     import EffectEditor from "./editors/EffectEditor.svelte"
     import MediaEditor from "./editors/MediaEditor.svelte"
-    import OverlayEditor from "./editors/OverlayEditor.svelte"
     import SceneEditor from "./editors/SceneEditor.svelte"
     import SlideEditor from "./editors/SlideEditor.svelte"
     import TemplateEditor from "./editors/TemplateEditor.svelte"
     import ItemAddMenu from "./ItemAddMenu.svelte"
+
+    $: if ($activeEdit.type === "overlay") activeEdit.set({ type: "show", items: [] })
 
     $: currentShowId = $activeShow?.id || $activeEdit.showId || ""
     $: currentShow = $showsCache[currentShowId]
@@ -56,11 +57,7 @@
 
 <div class="editor">
     {#key $refreshEditSlide}
-        {#if $activeEdit.type === "overlay"}
-            <OverlayEditor />
-
-            <ItemAddMenu />
-        {:else if $activeEdit.type === "template"}
+        {#if $activeEdit.type === "template"}
             <TemplateEditor />
 
             <ItemAddMenu />

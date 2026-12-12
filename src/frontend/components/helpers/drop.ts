@@ -11,17 +11,16 @@ import { addToPos } from "./mover"
 import { deselect } from "./select"
 import { getFileName } from "./media"
 
-export type DropAreas = "all_slides" | "slides" | "slide" | "edit" | "shows" | "project" | "projects" | "overlays" | "templates" | "scenes" | "navigation" | "audio_playlist" | "effects_library"
+export type DropAreas = "all_slides" | "slides" | "slide" | "edit" | "shows" | "project" | "projects" | "templates" | "scenes" | "navigation" | "audio_playlist" | "effects_library"
 
 const areas = {
     all_slides: ["template"],
-    slides: ["media", "player", "urls", "audio", "audio_effect", "overlay", "sound", "effect", "screen", "ndi", "camera", "microphone", "category_audio", "audio_stream", "metronome", "show", "global_timer", "variable", "midi", "action", "omt", "blackmagic", "scene"], // group
-    // slide: ["overlay", "sound", "camera"], // "media",
+    slides: ["media", "player", "urls", "audio", "audio_effect", "sound", "effect", "screen", "ndi", "camera", "microphone", "category_audio", "audio_stream", "metronome", "show", "global_timer", "variable", "midi", "action", "omt", "blackmagic", "scene"], // group
+    // slide: ["sound", "camera"], // "media",
     // projects: ["folder"],
-    project: ["show_drawer", "media", "audio", "audio_effect", "overlay", "player", "effect", "screen", "ndi", "camera", "omt", "blackmagic"],
-    overlays: ["slide"],
+    project: ["show_drawer", "media", "audio", "audio_effect", "player", "effect", "screen", "ndi", "camera", "omt", "blackmagic"],
     templates: ["slide"],
-    scenes: ["overlay", "camera", "screen", "ndi", "omt", "blackmagic"],
+    scenes: ["camera", "screen", "ndi", "omt", "blackmagic"],
     edit: ["media", "global_timer", "variable", "camera", "screen", "ndi", "omt", "blackmagic"],
     effects_library: ["audio", "audio_effect", "media"]
     // media_drawer: ["file"],
@@ -31,7 +30,7 @@ const areaChildren = {
     project: ["show", "media", "audio", "audio_effect", "show_drawer", "player", "action"],
     slides: ["slide", "group", "global_group", "effect", "screen", "ndi", "camera", "microphone", "media", "player", "urls", "audio", "audio_effect", "show", "omt", "blackmagic"],
     all_slides: [],
-    navigation: ["show", "show_drawer", "media", "audio", "audio_effect", "overlay", "template", "action", "global_timer", "variable"],
+    navigation: ["show", "show_drawer", "media", "audio", "audio_effect", "template", "action", "global_timer", "variable"],
     audio_playlist: ["audio"],
     effects_library: ["audio", "audio_effect", "media"]
 }
@@ -59,7 +58,7 @@ export async function ondrop(e: any, id: string) {
     const data: any = JSON.parse(elem?.getAttribute("data-item") || "{}")
     let index: undefined | number = data.index
     let center = false
-    if (trigger?.includes("center")) center = true
+    if (trigger?.includes("center") && sel.id !== "slide") center = true
     if (index !== undefined && trigger?.includes("end") && areaChildren[id]?.includes(sel.id || "")) index++
 
     const dropdata: DropData = { id, data, trigger, center, index }

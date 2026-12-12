@@ -4,7 +4,6 @@
     import CalendarTabs from "./navigation/CalendarTabs.svelte"
     import FunctionsTabs from "./navigation/FunctionsTabs.svelte"
     import MediaTabs from "./navigation/MediaTabs.svelte"
-    import OverlaysTabs from "./navigation/OverlaysTabs.svelte"
     import ShowsTabs from "./navigation/ShowsTabs.svelte"
     import TemplatesTabs from "./navigation/TemplatesTabs.svelte"
 
@@ -23,8 +22,6 @@
                     <MediaTabs />
                 {:else if id === "audio"}
                     <AudioTabs />
-                {:else if id === "overlays"}
-                    <OverlaysTabs />
                 {:else if id === "templates"}
                     <TemplatesTabs />
                 {:else if id === "functions"}

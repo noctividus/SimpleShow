@@ -5,7 +5,6 @@
     import { translateText } from "../../utils/language"
     import { formatSearch } from "../../utils/search"
     import VirtualList from "../drawer/VirtualList.svelte"
-    import { newDropdown } from "../edit/scripts/edit"
     import Icon from "../helpers/Icon.svelte"
     import InputRow from "../input/InputRow.svelte"
     import MaterialButton from "./MaterialButton.svelte"
@@ -256,7 +255,6 @@
 
     let addNewTextbox = false
     function createNew() {
-        if (newDropdown[addNew!]) return newDropdown[addNew!]()
 
         open = false
         addNewTextbox = true

@@ -27,8 +27,6 @@
         <MediaInfo {optionsOpen} />
     {:else if !$forceClock && id === "audio"}
         <AudioInfo />
-        <!-- {:else if !$forceClock && id === "overlays"}
-        <OverlayInfo /> -->
     {:else if !$forceClock && id === "templates"}
         <TemplateInfo {optionsOpen} />
     {:else if !$forceClock && id === "calendar"}

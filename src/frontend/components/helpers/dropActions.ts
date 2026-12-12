@@ -8,7 +8,7 @@ import type { DropData, Selected } from "../../../types/Main"
 import type { Item, Slide, SlideAction } from "../../../types/Show"
 import { sendMain } from "../../IPC/main"
 import { changeLayout, changeSlideGroups } from "../../show/slides"
-import { actions, actionTags, activeDrawerTab, activeEdit, activePage, activePopup, activeProject, activeShow, alertMessage, audioFolders, audioPlaylists, audioStreams, drawerTabsData, editingProjectTemplate, effectsLibrary, media, mediaFolders, overlays, playerVideos, projects, projectTemplates, refreshEditSlide, scenes, shows, showsCache, slidesOptions, templates, timers, timerTags, variables, variableTags } from "../../stores"
+import { actions, actionTags, activeDrawerTab, activeEdit, activePage, activePopup, activeProject, activeShow, alertMessage, audioFolders, audioPlaylists, audioStreams, drawerTabsData, editingProjectTemplate, effectsLibrary, media, mediaFolders, playerVideos, projects, projectTemplates, refreshEditSlide, scenes, shows, showsCache, slidesOptions, templates, timers, timerTags, variables, variableTags } from "../../stores"
 import { newToast } from "../../utils/common"
 import { getAccess } from "../../utils/profile"
 import { audioExtensions, imageExtensions, mediaExtensions, presentationExtensions, videoExtensions } from "../../values/extensions"
@@ -33,7 +33,6 @@ function getId(drag: Selected): string {
     const extension: string = getExtension(drag.data[0]?.name)
     if (drag.id === "files" && getMediaType(extension) === "audio") return "audio"
     if (drag.id === "show" && drag.data[0]?.type === "audio") return "audio"
-    if (drag.id === "effect") return "overlay"
     if ((drag.id === "show" && ["media", "image", "video"].includes(drag.data[0]?.type)) || drag.id === "media" || drag.id === "files" || drag.id === "camera" || drag.id === "screen" || drag.id === "ndi" || drag.id === "omt" || drag.id === "blackmagic" || drag.id === "player" || (drag.id === "urls" && (drag.data?.[0]?.includes?.("youtube.com") || drag.data?.[0]?.includes?.("youtu.be") || drag.data?.[0]?.includes?.("vimeo.com")))) return "media"
     // if (drag.id === "audio") return "audio"
     // if (drag.id === "global_group") return "global_group"
@@ -214,8 +213,6 @@ export const dropActions = {
             data = data.filter((a) => a.type !== "url")
         } else if (drag.id === "audio" || drag.id === "audio_effect") {
             data = data.map((a) => ({ id: a.path, name: removeExtension(a.name), type: "audio" }))
-        } else if (drag.id === "overlay") {
-            data = data.map((a) => ({ id: a, type: "overlay" }))
         } else if (drag.id === "effect") {
             data = data.map((a) => ({ id: a, type: "effect" }))
         } else if (drag.id === "player") {
@@ -416,7 +413,7 @@ export const dropActions = {
             return
         }
 
-        if (drop.data !== "all" && (drag.id === "overlay" || drag.id === "template")) {
+        if (drop.data !== "all" && drag.id === "template") {
             drag.data.forEach((id) => {
                 history({
                     id: "UPDATE",
@@ -488,7 +485,6 @@ export const dropActions = {
             history({ id: "UPDATE", newData: { data }, location: { page: "drawer", id: drop.id.slice(0, -1) } })
         })
     },
-    overlays: ({ drag, drop }: Data) => dropActions.templates({ drag, drop }),
     edit: ({ drag }: Data) => {
         const isStage = get(activePage) === "stage"
 
@@ -571,15 +567,10 @@ export const dropActions = {
         const scene = get(scenes)[sceneId]
         if (!scene) return
 
-        let key: "overlays" | "media" | null = null
+        let key: "media" | null = null
         let value: any = null
 
-        if (drag.id === "overlay") {
-            const newOverlays = (Array.isArray(drag.data) ? drag.data : [drag.data]).filter((id) => typeof id === "string" && get(overlays)[id])
-            if (!newOverlays.length) return
-            key = "overlays"
-            value = removeDuplicates([...(scene.content?.overlays || []), ...newOverlays])
-        } else if (["camera", "screen", "ndi", "omt", "blackmagic"].includes(drag.id || "") && drag.data?.[0]) {
+        if (["camera", "screen", "ndi", "omt", "blackmagic"].includes(drag.id || "") && drag.data?.[0]) {
             const item = drag.data[0]
             key = "media"
             value = { id: item.id || "", name: item.name || "", type: item.type || drag.id, group: item.group || item.cameraGroup || "" }
@@ -983,34 +974,12 @@ const slideDrop = {
         history.location!.layout = layoutId
         return history
     },
-    overlay: ({ drag, drop }: Data, history: History) => {
-        history.id = "SHOW_LAYOUT"
-
+    effect: ({ drag, drop }: Data, history: History) => {
         const ref = getLayoutRef()[drop.index!]
-
-        if (drag.id === "effect") {
-            if (!ref) return
-            const data: any[] = removeDuplicates([...(ref.data?.effects || []), ...drag.data])
-            history.newData = { key: "effects", data, dataIsArray: true, indexes: [drop.index! - (drop.trigger?.includes("end") ? 1 : 0)] }
-            return history
-        }
-
-        if (!ref) {
-            // create slide from overlay if dropping not on a slide
-            const slides: Slide[] = []
-            drag.data.forEach((id) => {
-                const overlay = clone(get(overlays)[id])
-                slides.push({ group: overlay.name, color: overlay.color, items: overlay.items, settings: {}, notes: "" })
-            })
-
-            history.id = "SLIDES"
-            history.newData = { data: slides }
-            return history
-        }
-
-        const data: any[] = removeDuplicates([...(ref.data?.overlays || []), ...drag.data])
-
-        history.newData = { key: "overlays", data, dataIsArray: true, indexes: [drop.index] }
+        if (!ref) return
+        history.id = "SHOW_LAYOUT"
+        const data = removeDuplicates([...(ref.data?.effects || []), ...drag.data])
+        history.newData = { key: "effects", data, dataIsArray: true, indexes: [drop.index! - (drop.trigger?.includes("end") ? 1 : 0)] }
         return history
     },
     audio_stream: ({ drag, drop }: Data, history: History) => {

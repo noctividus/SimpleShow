@@ -66,3 +66,11 @@ Modified source: https://github.com/noctividus/SimpleShow
 - Logos/icons and code-signing/publisher settings remain unchanged and are deferred.
 
 LICENSE and existing source copyright headers are unchanged. Distribute corresponding source for each binary build under GPL-3.0; recipients must have access even while this fork is private.
+
+## Window 8 changes
+
+- Removed the overlays drawer, editor, selector, output layer, live layer buttons, public overlay actions and timer list/creation UI. Overlay disk stores are neither opened nor saved; legacy overlay settings/navigation are ignored and cloud archives retain retired overlay data.
+- Slide drags use reorder targets only; center-drop content behavior remains available for media. Existing show items, layout media references and Show.ts fields are unchanged.
+- Expose one configurable counter/clock/event timer and at most one active timer. Keep the first legacy timer, preserve ignored timer records on disk, and accept pco_live data.
+- STOPPED/RISK: retain the background/video engine, legacy layout media rendering, shared transition/scene cleanup and compatibility stores. The media-item renderer mutes video, so converting the main video path without live playback verification risks audio, controls, transitions and multi-output/NDI.
+- Preserved freeshow userData, FreeShow attribution, Canva, cloud sync, general AI, Interactions, Calendar and slide labels. No dependencies removed.

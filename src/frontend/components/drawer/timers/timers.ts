@@ -1,5 +1,4 @@
 import { get } from "svelte/store"
-import { uid } from "uid"
 import type { Timer } from "../../../../types/Show"
 import { activeTimers, events, timers } from "../../../stores"
 import { clone, keysToID, sortByName } from "../../helpers/array"
@@ -10,7 +9,7 @@ import { joinTimeBig } from "../../helpers/time"
 import { getDynamicValue } from "../../edit/scripts/itemHelpers"
 
 const typeOrder = { counter: 1, clock: 2, event: 3, pco_live: 4 }
-export function getSortedTimers(updater = get(timers), options: { showHours?: boolean; firstActive?: boolean }) {
+export function getSortedTimers(updater = get(timers), options: { showHours?: boolean }) {
     const today = new Date()
 
     let timersList = sortByName(keysToID(updater), "name", true)
@@ -20,7 +19,6 @@ export function getSortedTimers(updater = get(timers), options: { showHours?: bo
             const timeValue = joinTimeBig(typeof currentTime === "number" ? currentTime : 0, options.showHours)
             return { id: a.id, name: a.name, extraInfo: timeValue }
         })
-    if (options.firstActive) timersList = [{ id: "", name: "stage.first_active_timer", extraInfo: "" }, ...timersList]
 
     return timersList
 }
@@ -66,22 +64,10 @@ export function createGlobalTimerFromLocalTimer(showId: string | undefined) {
         let timerIndex = items.findIndex((a) => !a?.timerId && a?.timer && !a?.timer?.id)
         while (timerIndex >= 0) {
             timerCreated = true
-            const globalTimerId = uid()
+            const globalTimerId = getSingleTimerId()
             currentShow.slides[slideId].items[timerIndex].timerId = globalTimerId
 
-            timers.update((t) => {
-                const globalTimer = clone(currentShow.slides[slideId].items[timerIndex].timer)
-                globalTimer.name = currentShow.name
-                delete globalTimer.id
-
-                // pre 0.5.3
-                if (globalTimer.type === "countdown") globalTimer.type = "counter"
-
-                t[globalTimerId] = globalTimer
-                return t
-            })
-
-            timerIndex = items.findIndex((a) => !a.timerId && a.timer)
+            timerIndex = items.findIndex((a) => !a.timerId && a.timer && !a.timer.id)
         }
     }
 
@@ -173,6 +159,7 @@ export function pauseAllTimers() {
 
 export function playPauseGlobal(id: any, timer: any, forcePlay = false, pausedState: boolean | null = null) {
     if (get(timers)[id]?.type !== "counter") return
+    if (get(activeTimers).some((a) => a.id !== id)) activeTimers.set([])
     const index = get(activeTimers).findIndex((a) => a.id === id)
 
     activeTimers.update((a) => {
@@ -194,33 +181,11 @@ export function playPauseGlobal(id: any, timer: any, forcePlay = false, pausedSt
     // send(OUTPUT, ["ACTIVE_TIMERS"], get(activeTimers))
 }
 
-export function createNewTimer(name = "") {
-    const timerId = uid()
-
-    timers.update((a) => {
-        a[timerId] = { name, type: "counter" }
-        return a
-    })
-
-    return timerId
+export function getSingleTimerId() {
+    return Object.keys(get(timers))[0]
 }
 
 export function resetTimer(id: string) {
     activeTimers.set(get(activeTimers).filter((a: any) => a.id !== id))
     // send(OUTPUT, ["ACTIVE_TIMERS"], get(activeTimers))
-}
-
-export function deleteTimer(id: string) {
-    const active = get(activeTimers).findIndex((a) => a.id === id)
-    if (active > -1) {
-        activeTimers.update((a) => {
-            a.splice(active, 1)
-            return a
-        })
-    }
-
-    timers.update((a) => {
-        delete a[id]
-        return a
-    })
 }

@@ -103,6 +103,7 @@ export function toggleOutput(id: string) {
 // transition: null,
 let resetActionTrigger = false
 export function setOutput(type: string, data: any, toggle = false, outputId = "", add = false) {
+    if (type === "overlays") return
     const ref = data?.layout ? _show(data.id).layouts([data.layout]).ref()[0] || [] : []
 
     // stop any active break slide recording when the slide changes
@@ -116,7 +117,6 @@ export function setOutput(type: string, data: any, toggle = false, outputId = ""
 
     // Set attribution text
     if (type === "slide" && data?.id) {
-        const showReference = _show(data.id).get("reference")
         const slide = _show(data.id).get("slides")?.[ref[data.index]?.id] || {}
 
         if (data.type === "pdf") {

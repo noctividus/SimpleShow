@@ -1,3 +1,4 @@
+import { preserveLegacyTimers } from "../../types/singleTimer"
 import { withoutScriptureSettings } from "../../types/legacySettings"
 // ----- FreeShow -----
 // Get all user configs
@@ -81,6 +82,7 @@ function checkStores(dataPath: string) {
     }
 
     Object.values(storeFilesData).forEach(({ fileName }) => {
+        if (fileName === "overlays") return
         const filePath = path.join(dataPath, fileName + ".json")
         if (!doesPathExist(filePath)) return
 
@@ -114,6 +116,7 @@ export function createStores(previousLocation?: string | null, setup = false) {
     if (previousLocation === configFolderPath) previousLocation = ""
 
     Object.entries(storeFilesData).forEach(([key, data]) => {
+        if (key === "OVERLAYS") return
         const createStoreConfig = (useCwd: boolean) => ({
             name: data.fileName,
             defaults: data.defaults,
@@ -183,6 +186,10 @@ function ensureWritableFolder(folderPath: string): boolean {
 
 // store file, retry if failed
 export async function safeStoreSet(store: any, newData: any, key: string): Promise<void> {
+    if (key === "OVERLAYS") return
+    if ((key === "SETTINGS" || key === "SYNCED_SETTINGS") && newData?.timers) {
+        newData = preserveLegacyTimers(store.store, newData)
+    }
     for (let attempt = 0; attempt < 3; attempt++) {
         try {
             store.store = key === "SETTINGS" || key === "SYNCED_SETTINGS" ? withoutScriptureSettings(newData) : newData
@@ -208,6 +215,7 @@ export function getStore(id: "config"): Config
 export function getStore<T extends keyof typeof storeFilesData>(id: T): (typeof storeFilesData)[T]["defaults"]
 export function getStore<T extends keyof typeof storeFilesData | "config">(id: T) {
     if (id === "config") return config.store
+    if (id === "OVERLAYS") return {}
 
     const storeId = id as keyof typeof storeFilesData
     if (!_store[storeId]) {
@@ -226,11 +234,13 @@ export function getStore<T extends keyof typeof storeFilesData | "config">(id: T
 
 // GET STORE VALUE (used in special cases - currently only some "config" keys)
 export function getStoreValue(data: { file: "config" | keyof typeof _store; key: string }) {
+    if (data.file === "OVERLAYS") return null
     const store = data.file === "config" ? config : _store[data.file]
     return (store as Store<any> | undefined)?.get(data.key) ?? null
 }
 // SET STORE VALUE (used in special cases - currently only some "config" keys)
 export function setStoreValue(data: { file: "config" | keyof typeof _store; key: string; value: any }) {
+    if (data.file === "OVERLAYS") return
     const store = data.file === "config" ? config : _store[data.file]
     store?.set(data.key, data.value)
 }

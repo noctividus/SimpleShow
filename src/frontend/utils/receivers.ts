@@ -43,7 +43,6 @@ import {
     outputs,
     outputSlideCache,
     outputState,
-    overlays,
     playerVideos,
     playingAudioPaths,
     playingVideoState,
@@ -213,7 +212,6 @@ export const receiveOUTPUTasOUTPUT: any = {
     CATEGORIES: (a: any) => categories.set(a),
 
     TEMPLATES: (a: any) => templates.set(a),
-    OVERLAYS: (a: any) => overlays.set(clone(a)),
     EVENTS: (a: any) => events.set(a),
     GROUPS: (a: any) => groups.set(a),
 

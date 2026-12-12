@@ -1,6 +1,7 @@
 // ----- FreeShow -----
 // Here are all the global app variables
 
+import { singleTimerStore, singleActiveTimerStore } from "./utils/singleTimer"
 import type { ICommonTagsResult } from "music-metadata"
 import { type Writable, writable } from "svelte/store"
 import type { ContentProviderId } from "../electron/contentProviders/base/types"
@@ -15,7 +16,7 @@ import type { History, HistoryNew } from "../types/History"
 import type { ActiveEdit, Clipboard, Interaction, Media, MediaOptions, NumberObject, OS, Popups, Profiles, Selected, SlidesOptions, Variable } from "../types/Main"
 import type { Folders, Projects, ShowRef } from "../types/Projects"
 import type { Dictionary, Styles, Themes } from "../types/Settings"
-import type { Action, CustomFont, Emitter, ID, Overlays, Scene, ShowGroups, ShowList, Shows, ShowType, SlideTimer, Tag, Templates, Timer, Transition, TrimmedShows } from "../types/Show"
+import type { Action, CustomFont, Emitter, ID, Overlays, Scene, ShowGroups, ShowList, Shows, ShowType, SlideTimer, Tag, Templates, Transition, TrimmedShows } from "../types/Show"
 import type { ServerData } from "../types/Socket"
 import type { ActiveStage, StageLayouts } from "../types/Stage"
 import type { Categories, DrawerTabs, EditMode, PlayerVideos, SettingsTabs, TopViews } from "../types/Tabs"
@@ -58,7 +59,7 @@ export const activeFocus: Writable<{ id: string; index?: number; type?: ShowType
 export const activeShow: Writable<null | ShowRef> = writable(null)
 export const activeEdit: Writable<ActiveEdit> = writable({ items: [] })
 export const activeStage: Writable<ActiveStage> = writable({ id: null, items: [] })
-export const activeTimers: Writable<any[]> = writable([])
+export const activeTimers = singleActiveTimerStore()
 export const activeRename: Writable<any> = writable(null)
 export const activeDrawerTab: Writable<DrawerTabIds> = writable("shows")
 export const drawerOpenedInEdit: Writable<boolean> = writable(false)
@@ -247,7 +248,7 @@ export const projectTemplates: Writable<Projects> = writable({}) // {}
 export const folders: Writable<Folders> = writable({}) // {default}
 
 // TIMERS
-export const timers: Writable<{ [key: string]: Timer }> = writable({}) // {}
+export const timers = singleTimerStore()
 
 // VARIABLES
 export const variables: Writable<{ [key: string]: Variable }> = writable({}) // {}
@@ -266,7 +267,7 @@ export const effects: Writable<Effects> = writable({}) // {default}
 
 // OVERLAYS
 export const overlayCategories: Writable<Categories> = writable({}) // {default}
-export const overlays: Writable<Overlays> = writable({}) // {default}
+export const overlays: Writable<Overlays> = { subscribe: writable<Overlays>({}).subscribe, set: () => {}, update: () => {} }
 
 export const deletedDefaults: Writable<{ [key: string]: string[] }> = writable({}) // {}
 

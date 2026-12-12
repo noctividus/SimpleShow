@@ -8,7 +8,6 @@
     import Actions from "./pages/Actions.svelte"
     import Interactions from "./pages/Interactions.svelte"
     import OBS from "./pages/OBS.svelte"
-    import Overlays from "./pages/Overlays.svelte"
     import Scenes from "./pages/Scenes.svelte"
     import Shows from "./pages/Shows.svelte"
     import Templates from "./pages/Templates.svelte"
@@ -56,8 +55,6 @@
         <Media {active} {searchValue} bind:streams />
     {:else if id === "audio"}
         <Audio {active} {searchValue} />
-    {:else if id === "overlays"}
-        <Overlays {active} {searchValue} />
     {:else if id === "templates"}
         <Templates {active} {searchValue} />
     {:else if id === "calendar"}

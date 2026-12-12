@@ -3,17 +3,18 @@ export function withoutScriptureSettings<T>(value: T): T {
     if (!value || typeof value !== "object" || Array.isArray(value)) return value
     const data: any = { ...value }
     const retiredProviders = ["planningcenter", "pco", "churchApps", "b1", "amazingLife", "amazinglife", "onStage", "onstage"]
-    for (const key of ["scriptures", "scriptureSettings", "scripturesCache", "USAGE", "usageLog", "logSongUsage", "storedChordsData"]) delete data[key]
+    for (const key of ["scriptures", "scriptureSettings", "scripturesCache", "USAGE", "usageLog", "logSongUsage", "storedChordsData", "lockedOverlays", "overlayCategories"]) delete data[key]
     if (data.drawerTabsData && typeof data.drawerTabsData === "object") {
         data.drawerTabsData = { ...data.drawerTabsData }
         delete data.drawerTabsData.scripture
+        delete data.drawerTabsData.overlays
         const mediaTab = data.drawerTabsData.media
         if (mediaTab && retiredProviders.includes(mediaTab.activeSubTab)) {
             data.drawerTabsData.media = { ...mediaTab, activeSubTab: "all" }
         }
     }
     for (const key of ["activeDrawerTab", "activeTab", "view"]) {
-        if (["scripture", "lyrics", ...retiredProviders].includes(data[key])) data[key] = "shows"
+        if (["scripture", "lyrics", "overlays", ...retiredProviders].includes(data[key])) data[key] = "shows"
     }
     if (data.styles && typeof data.styles === "object") {
         data.styles = Object.fromEntries(Object.entries(data.styles).map(([id, value]) => {
@@ -24,7 +25,7 @@ export function withoutScriptureSettings<T>(value: T): T {
     }
     if (data.slidesOptions?.mode === "lyrics") data.slidesOptions = { ...data.slidesOptions, mode: "grid" }
     if (data.editMode === "chords") data.editMode = "default"
-    if (data.activePopup === "choose_chord") data.activePopup = ""
+    if (["choose_chord", "select_overlay"].includes(data.activePopup)) data.activePopup = ""
     if (data.special && typeof data.special === "object") {
         data.special = { ...data.special }
         delete data.special.logSongUsage

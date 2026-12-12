@@ -1,13 +1,11 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte"
-    import { uid } from "uid"
     import type { Timer } from "../../../../types/Show"
-    import { events, timers, drawerTabsData } from "../../../stores"
+    import { events, timers } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { getDateString } from "../../drawer/calendar/calendar"
-    import { getTimer, getTimerDynamicValue } from "../../drawer/timers/timers"
+    import { getTimer, getTimerDynamicValue, getSingleTimerId } from "../../drawer/timers/timers"
     import T from "../../helpers/T.svelte"
-    import { deselect, getSelected } from "../../helpers/select"
     import { secondsToTime } from "../../helpers/time"
     import InputRow from "../../input/InputRow.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -18,7 +16,7 @@
     import MaterialTextInput from "../../inputs/MaterialTextInput.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
 
-    let currentTimer = getSelected("timer", 0)
+    const currentTimer = { id: getSingleTimerId() }
     let timer: Timer = {
         type: "counter",
         name: "",
@@ -29,10 +27,8 @@
     }
     $: if (currentTimer?.id) {
         timer = getTimer(currentTimer)
-        deselect()
     }
 
-    let chosenType = ""
     $: timerTypes = [
         { id: "counter", name: translateText("timer.from_to"), translate: true, icon: "timer" },
         { id: "clock", name: translateText("timer.to_time"), translate: true, icon: "clock" },
@@ -91,14 +87,6 @@
         eventCountdown = secondsToTime(eventTime.getTime() > today.getTime() ? (eventTime.getTime() - today.getTime()) / 1000 : 0)
     }
 
-    let timerNames: any = {
-        counter: translateText("timer.counter"),
-        clock: translateText("timer.time"),
-        event: translateText("timer.event")
-    }
-    $: if (timer.event && eventList.length) updateEventName()
-    const updateEventName = () => (timerNames.event = eventList.find((a) => a.id === timer.event)?.name)
-
     function changeName(e: any) {
         let newName = e.detail
 
@@ -107,51 +95,21 @@
             return
         }
 
-        // set unique timer name
-        let count = 1
-        while (Object.values($timers).find((a) => a.name === newName + (count > 1 ? ` ${count}` : ""))) {
-            count++
-        }
-        newName = newName + (count > 1 ? ` ${count}` : "")
-
         timer.name = newName
     }
 
     // TODO: history
 
     // auto save edits
-    $: if (timer && ((!created && currentTimer?.id) || chosenType)) updateTimer()
+    $: if (timer) updateTimer()
 
-    let created = false
     function updateTimer() {
-        let id = currentTimer?.id
-
-        const doesNotExist = !id
-        if (doesNotExist) {
-            // create timer
-            id = uid()
-            created = true
-
-            // set tag
-            if ($drawerTabsData.functions?.activeSubTab === "timer" && $drawerTabsData.functions?.activeSubmenu) {
-                timer.tags = [$drawerTabsData.functions?.activeSubmenu]
-            }
-        }
-
-        timers.update((a) => {
-            a[id] = getNewTimer()
-            return a
-        })
-
-        if (doesNotExist) {
-            currentTimer = { id }
-        }
+        timers.update((a) => ({ ...a, [currentTimer.id]: getNewTimer() }))
     }
 
     function getNewTimer() {
         let newTimer: Timer = { name: timer.name, type: timer.type }
 
-        // if (!newTimer.name && timer.type) newTimer.name = timerNames[timer.type] || $dictionary.timer?.counter || "Timer"
 
         if (timer.id) newTimer.id = timer.id
         if (timer.tags) newTimer.tags = timer.tags
@@ -208,14 +166,9 @@
 
 </script>
 
-{#if (!currentTimer?.id || created) && !chosenType}
-    <MaterialMultiChoice options={timerTypes} on:click={(e) => (chosenType = timer.type = e.detail)} />
-{:else}
-    {#if created}
-        <MaterialButton class="popup-back" icon="back" iconSize={1.3} title="actions.back" on:click={() => (chosenType = "")} />
-    {/if}
+<MaterialMultiChoice options={timerTypes} on:click={(e) => (timer.type = e.detail)} />
 
-    <MaterialTextInput label="inputs.name" value={timer.name} on:change={changeName} autoselect={created} />
+    <MaterialTextInput label="inputs.name" value={timer.name} on:change={changeName} />
 
     {#if timer.type === "counter"}
         <MaterialButton class="popup-options {showMore ? 'active' : ''}" icon="options" iconSize={1.3} title={showMore ? "actions.close" : "create_show.more_options"} on:click={() => (showMore = !showMore)} white />
@@ -337,7 +290,6 @@
             <!-- <MaterialToggleSwitch label="timer.flash" checked={timer.overflowFlash} defaultValue={false} on:change={(e) => updateTimerValue("overflowFlash", e.detail)} /> -->
         </div>
     </InputRow>
-{/if}
 
 <style>
     .timerbox {

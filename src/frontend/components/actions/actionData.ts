@@ -31,8 +31,6 @@ export const actionData = {
     clear_all: { name: "clear.all", icon: "clear", incompatible: ["restore_output", "clear_background", "clear_slide", "clear_overlays", "clear_audio", "clear_next_timer"] },
     clear_background: { slideId: "clearBackground", common: true, name: "clear.background", icon: "image", red: true, incompatible: ["restore_output", "clear_all"] },
     clear_slide: { common: true, name: "clear.slide", icon: "slide", red: true, incompatible: ["restore_output", "clear_all"] },
-    clear_overlays: { slideId: "clearOverlays", common: true, name: "clear.overlays", icon: "overlays", red: true, incompatible: ["restore_output", "clear_all", "clear_overlay"] },
-    clear_overlay: { name: "clear.overlay", icon: "overlays", input: "id", red: true, incompatible: ["restore_output", "clear_all", "clear_overlays"] }, // common: true,
     clear_audio: { slideId: "clearAudio", common: true, name: "clear.audio", icon: "audio", red: true, incompatible: ["restore_output", "clear_all"] },
     clear_next_timer: { name: "clear.nextTimer", icon: "timer", red: true, incompatible: ["restore_output", "clear_all"] },
     clear_scene: { name: "clear.scene", icon: "scene", red: true },
@@ -46,7 +44,6 @@ export const actionData = {
     // OVERLAYS
     // SECTION: "tabs.overlays",
     id_start_effect: { common: true, canAddMultiple: true, name: "actions.id_start_effect", icon: "effects", input: "id" },
-    id_select_overlay: { common: true, canAddMultiple: true, name: "actions.id_select_overlay", icon: "overlays", input: "id" },
 
     // OUTPUT
     start_scene: { SECTION: "guide_title.output", canAddMultiple: true, name: "actions.start_scene", icon: "scene", input: "id" },
@@ -82,7 +79,7 @@ export const actionData = {
     stop_microphone: { common: true, name: "actions.stop_microphone", icon: "mic", input: "microphone", red: true },
 
     // TIMERS
-    id_start_timer: { SECTION: "tabs.timers", common: true, canAddMultiple: true, name: "actions.id_start_timer", icon: "timer", input: "id", incompatible: ["pause_timers", "stop_timers"] },
+    id_start_timer: { SECTION: "tabs.timers", common: true, name: "actions.id_start_timer", icon: "timer", incompatible: ["pause_timers", "stop_timers"] },
     start_slide_timers: { slideId: "startTimer", common: true, name: "actions.start_slide_timers", icon: "timer", incompatible: ["pause_timers", "stop_timers"] },
     pause_timers: { common: true, name: "actions.pause_timers", icon: "pause", incompatible: ["id_start_timer", "start_slide_timers", "stop_timers"] },
     stop_timers: { slideId: "stopTimers", common: true, name: "actions.stop_timers", icon: "stop", red: true, incompatible: ["id_start_timer", "start_slide_timers", "pause_timers"] },

@@ -26,7 +26,7 @@ export type LedgerInit = {
 
 // Retired collections remain opaque in old ledgers: never create or acknowledge tombstones.
 export function isLegacySyncEntry(instanceId: string): boolean {
-    return /^(SYNCED_SETTINGS_scriptures(?:[/_.]|$)|SCRIPTURES(?:_|$)|Bibles(?:[/_]|$))/i.test(instanceId)
+    return /^(OVERLAYS(?:[_./]|$)|SYNCED_SETTINGS_scriptures(?:[/_.]|$)|SCRIPTURES(?:_|$)|Bibles(?:[/_]|$))/i.test(instanceId)
 }
 
 export class SyncLedger {

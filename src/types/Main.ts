@@ -372,7 +372,6 @@ export type Popups =
     | "select_show"
     | "select_template"
     | "select_style"
-    | "select_overlay"
     | "select_stage_layout"
     | "delete_duplicated_shows"
     | "icon"

@@ -1,12 +1,11 @@
 <script lang="ts">
     import { onMount } from "svelte"
-    import { actionHistory, activeTimers, drawerTabsData } from "../../../stores"
+    import { actionHistory, drawerTabsData } from "../../../stores"
     import { actionTimeouts, stopAllActionTimeouts } from "../../actions/actions"
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
     import Button from "../../inputs/Button.svelte"
     import InteractionsInfo from "../pages/InteractionsInfo.svelte"
-    import TimerInfo from "../timers/TimerInfo.svelte"
     import OBSInfo from "./OBSInfo.svelte"
     import ScenesInfo from "./ScenesInfo.svelte"
 
@@ -44,10 +43,6 @@
                 <span style="opacity: 0.5;margin-left: 5px;">({$actionTimeouts})</span>
             {/if}
         </Button>
-    {/if}
-{:else if type === "timer"}
-    {#if $activeTimers.length}
-        <TimerInfo />
     {/if}
 {:else if type === "variables"}
     <!-- VARIABLE -->

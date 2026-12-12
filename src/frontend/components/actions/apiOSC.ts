@@ -32,7 +32,6 @@ const oscActions = {
         all: () => ({ action: "clear_all" }),
         background: () => ({ action: "clear_background" }),
         slide: () => ({ action: "clear_slide" }),
-        overlays: () => ({ action: "clear_overlays" }),
         audio: () => ({ action: "clear_audio" }),
         next_timer: () => ({ action: "clear_next_timer" })
     },

@@ -22,14 +22,14 @@ import { changeStageOutputLayout, setOutput, startCamera, startRtmpStreaming, st
 import { OutputHelper } from "../helpers/OutputHelper"
 import { changeOutputStyle, playSlideTimers, randomSlide, replaceDynamicValues, selectProjectShow, sendMidi, startShowSync } from "../helpers/showActions"
 import { startTimerById, startTimerByName, stopTimers } from "../helpers/timerTick"
-import { clearAll, clearBackground, clearDrawing, clearOverlay, clearOverlays, clearScene, clearSlide, clearTimers, restoreOutput } from "../output/clear"
+import { clearAll, clearBackground, clearDrawing, clearScene, clearSlide, clearTimers, restoreOutput } from "../output/clear"
 import { fadePause, skipNext, skipPrev, spotifyPause, spotifyPlay } from "../output/preview/SpotifyManager"
 import { formatText } from "../show/formatTextEditor"
 
 import { pauseTimeline, setTimelineTime, startTimeline, stopTimeline } from "../timeline/TimelinePlayback"
 import { runActionByName, runActionId, toggleAction } from "./actions"
 import { getActions, getCategories, getOutput, getOutputGroupName, getOutputSlideText, getPlayingAudioData, getPlayingAudioDuration, getPlayingAudioTime, getPlayingPlaylist, getPlayingVideoDuration, getPlayingVideoState, getPlayingVideoTime, getPlaylists, getProject, getProjects, getShow, getShowLayout, getShows, getSlide, getVariable, getVariables } from "./apiGet"
-import { addGroup, addToProject, audioSeekTo, changeDrawZoom, changeShowLayout, changeVariable, createProject, deleteProject, disableSlide, editTimer, getClearedState, getMediaLoopState, getPDFThumbnails, getPlainText, getShowGroups, getTimersDetailed, gotoGroup, moveStageConnection, muteChannel, pauseAudio, pauseTimerById, pauseTimerByName, playAudio, playMedia, rearrangeGroups, removeProjectItem, renameProject, selectEffectById, selectOverlayById, selectOverlayByIndex, selectOverlayByName, selectProjectById, selectProjectByIndex, selectProjectByName, selectShowById, selectShowByName, selectSlideByIndex, selectSlideByName, setNextSlideTimer, setShowAPI, setTemplate, startPlaylistByName, startProjectItemByName, stopAudio, stopTimerById, stopTimerByName, timerSeekAdd, timerSeekTo, toggleAudioRecording, toggleIcecast, toggleLock, toggleMediaLoop, toggleMediaMute, toggleOutputRecording, toggleSttListening, updateVolumeValues, videoSeekTo } from "./apiHelper"
+import { addGroup, addToProject, audioSeekTo, changeDrawZoom, changeShowLayout, changeVariable, createProject, deleteProject, disableSlide, editTimer, getClearedState, getMediaLoopState, getPDFThumbnails, getPlainText, getShowGroups, getTimersDetailed, gotoGroup, moveStageConnection, muteChannel, pauseAudio, pauseTimerById, pauseTimerByName, playAudio, playMedia, rearrangeGroups, removeProjectItem, renameProject, selectEffectById, selectProjectById, selectProjectByIndex, selectProjectByName, selectShowById, selectShowByName, selectSlideByIndex, selectSlideByName, setNextSlideTimer, setShowAPI, setTemplate, startPlaylistByName, startProjectItemByName, stopAudio, stopTimerById, stopTimerByName, timerSeekAdd, timerSeekTo, toggleAudioRecording, toggleIcecast, toggleLock, toggleMediaLoop, toggleMediaMute, toggleOutputRecording, toggleSttListening, updateVolumeValues, videoSeekTo } from "./apiHelper"
 import { oscToAPI } from "./apiOSC"
 import { emitData } from "./emitters"
 import { sendRestCommandSync } from "./rest"
@@ -190,8 +190,6 @@ export const API_ACTIONS = {
     // put a live NDI/OMT source on an output's background
     show_live_source: (data: { id: string; type?: "ndi" | "omt"; outputId?: string }) => setOutput("background", { id: data.id, type: data.type || "omt" }, false, data.outputId || ""),
     clear_slide: () => clearSlide(), // BC
-    clear_overlays: () => clearOverlays(), // BC
-    clear_overlay: (data: API_id) => clearOverlay(data.id),
     clear_audio: () => clearAudio("", { clearPlaylist: true, commonClear: true }), // BC
     clear_next_timer: () => clearTimers(), // BC
     clear_scene: (data: API_id) => clearScene(data?.id),
@@ -210,9 +208,6 @@ export const API_ACTIONS = {
 
     // OVERLAYS
     id_start_effect: (data: API_id) => selectEffectById(data.id),
-    index_select_overlay: (data: API_index) => selectOverlayByIndex(data.index), // BC
-    name_select_overlay: (data: API_strval) => selectOverlayByName(data.value), // BC
-    id_select_overlay: (data: API_id) => selectOverlayById(data.id), // BC
 
     // OUTPUT
     start_scene: (data: API_id) => startScene(data.id),
@@ -254,7 +249,7 @@ export const API_ACTIONS = {
     // TIMERS
     // control timer time
     name_start_timer: (data: API_strval) => startTimerByName(data.value), // BC
-    id_start_timer: (data: API_id) => startTimerById(data.id),
+    id_start_timer: (data: API_id = { id: "" }) => startTimerById(data.id),
     start_slide_timers: (data: API_slide) => playSlideTimers(data),
     pause_timers: () => pauseAllTimers(), // BC
     stop_timers: () => stopTimers(), // BC
