@@ -26,6 +26,7 @@
     import Textbox from "./Textbox.svelte"
     import Zoomed from "./Zoomed.svelte"
 
+    export let fileOver = false
     export let showId: string
     export let slide: Slide
     export let layoutSlide: SlideData
@@ -290,7 +291,7 @@
 
         <!-- <DropArea id="slide" hoverTimeout={0} file> -->
         <div style="width: 100%;height: 100%;">
-            <SelectElem style={colorStyle} id="slide" data={{ index, showId }} draggable={!$focusMode && !isLocked} shiftRange={layoutSlides.map((_, index) => ({ index, showId }))} onlyRightClickSelect={$focusMode} selectable={!isLocked} trigger={list ? "column" : "row"}>
+            <SelectElem {fileOver} style={colorStyle} id="slide" data={{ index, showId }} draggable={!$focusMode && !isLocked} shiftRange={layoutSlides.map((_, index) => ({ index, showId }))} onlyRightClickSelect={$focusMode} selectable={!isLocked} trigger={list ? "column" : "row"}>
                 <!-- TODO: tab select on enter -->
 
                 <Zoomed

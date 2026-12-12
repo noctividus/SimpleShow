@@ -3,6 +3,7 @@ import type { Item, Show, ShowList, Shows, Slide, TrimmedShow, TrimmedShows } fr
 import { activeEdit, activeFocus, activePage, activeProject, activeShow, cachedShowsData, customMetadata, dictionary, focusMode, groupNumbers, groups, projects, refreshEditSlide, selected, shows, showsCache, sorted, sortedShowsList } from "../../stores"
 import { translateText } from "../../utils/language"
 import { clone, keysToID, removeValues, sortByName, sortByNameAndNumber } from "./array"
+import { mediaSlideLabel } from "./mediaSlides"
 import { GetLayout } from "./get"
 import { history } from "./history"
 import { isOutputBound, resolveOutputId } from "./output"
@@ -128,7 +129,9 @@ export function getGroupName({ show, showId }: { show: Show | null; showId: stri
     if (!show) return groupName || ""
     if (groupName === ".") return "." // . as name will be hidden
 
-    let name = groupName
+    const mediaLabel = mediaSlideLabel(show.slides?.[slideID]?.items)
+    let name = groupName || mediaLabel || groupName
+    if (addHTML && name) name = name.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     if (name === null) return name // child slide
 
     if (!name?.length) name = layoutNumber ? "—" : ""

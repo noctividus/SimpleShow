@@ -59,7 +59,7 @@ export async function ondrop(e: any, id: string) {
     let index: undefined | number = data.index
     let center = false
     if (trigger?.includes("center") && sel.id !== "slide") center = true
-    if (index !== undefined && trigger?.includes("end") && areaChildren[id]?.includes(sel.id || "")) index++
+    if (index !== undefined && trigger?.includes("end") && (areaChildren[id]?.includes(sel.id || "") || (sel.id === "files" && (id === "slides" || id === "slide")))) index++
 
     const dropdata: DropData = { id, data, trigger, center, index }
 

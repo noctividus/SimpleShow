@@ -409,7 +409,7 @@
 <div class="main" class:padding={!$focusMode} style="display: contents;">
     <Autoscroll class={$focusMode || isLocked ? "" : "context #shows__close"} {offset} disabled={disableAutoScroll} {shouldSkipSmooth} bind:scrollElem style="display: flex;">
         <DropArea id="all_slides" selectChildren>
-            <DropArea id="slides" hoverTimeout={0} selectChildren>
+            <DropArea id="slides" hoverTimeout={0} selectChildren file let:fileOver>
                 {#if !$focusMode}
                     <ShowHeader {showId} hideOptions={!layoutSlides?.length} />
                 {/if}
@@ -434,7 +434,7 @@
 
                                 {#if hasMounted && (loaded || i < lazyLoader)}
                                     {#if currentSlide && (mode === "grid" || mode === "groups" || mode === "grouped" || !slide.disabled) && (mode !== "groups" || currentSlide.group !== null || activeSlides[i] !== undefined)}
-                                        <Slide {showId} slide={currentSlide} show={currentShow} {layoutSlides} layoutSlide={slide} index={i} color={slide.color} output={activeSlides[i]} active={activeSlides[i] !== undefined} {endIndex} list={!gridMode} columns={$slidesOptions.columns} icons {altKeyPressed} centerPreview on:click={(e) => slideClick(e, i)} />
+                                        <Slide {fileOver} {showId} slide={currentSlide} show={currentShow} {layoutSlides} layoutSlide={slide} index={i} color={slide.color} output={activeSlides[i]} active={activeSlides[i] !== undefined} {endIndex} list={!gridMode} columns={$slidesOptions.columns} icons {altKeyPressed} centerPreview on:click={(e) => slideClick(e, i)} />
                                     {/if}
                                 {:else}
                                     <SkeletonSlide slide={currentSlide} index={i} color={slide.color} columns={$slidesOptions.columns} active={activeSlides[i] !== undefined} on:click={(e) => slideClick(e, i)} />

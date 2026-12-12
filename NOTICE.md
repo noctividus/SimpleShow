@@ -74,3 +74,10 @@ LICENSE and existing source copyright headers are unchanged. Distribute correspo
 - Expose one configurable counter/clock/event timer and at most one active timer. Keep the first legacy timer, preserve ignored timer records on disk, and accept pco_live data.
 - STOPPED/RISK: retain the background/video engine, legacy layout media rendering, shared transition/scene cleanup and compatibility stores. The media-item renderer mutes video, so converting the main video path without live playback verification risks audio, controls, transitions and multi-output/NDI.
 - Preserved freeshow userData, FreeShow attribution, Canva, cloud sync, general AI, Interactions, Calendar and slide labels. No dependencies removed.
+
+## Window 9 changes
+
+- Partial window: image drops create one contained, full-slide media item per file in drop order; center drops add image items to the existing slide. Explorer drops expose the same insertion targets as drawer drops. Media filenames supply default labels, including a display fallback for unlabeled single-media slides.
+- Added pure media-slide creation, filename and insertion helpers with regression tests. Inserting into a legacy grouped layout preserves its displayed order and per-slide actions/background references; the edited layout becomes a plain list while original grouped slides remain available to other layouts. Undo retains the original slide/layout/media state.
+- STOPPED/RISK: video drops retain the existing background engine. MediaItem remains visually muted because the central VideoPlayer already owns audio; unmuting the renderer would duplicate audio. Item audio routing still depends on the background layer, and live output/stage/audio verification was not performed because Electron must not be launched. Video conversion is not declared complete.
+- Template removal, general song-arrangement removal and black-default changes remain unfinished at this stop. No files or dependencies removed. Existing template files, Show.ts fields, legacy backgrounds, freeshow userData, FreeShow attribution and retained integrations are unchanged.

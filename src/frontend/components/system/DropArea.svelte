@@ -35,6 +35,10 @@
 
     async function dropEvent(e: any) {
         const files = getFiles(e)
+        if (!files.length && !getUrls(e).length && !validateDrop(id, $selected.id, true)) return
+        e.stopPropagation()
+        fileOver = false
+        hover = false
         if (files.length) {
             const webMediaFiles = files.filter((file) => isWebMediaFile(file))
             if (webMediaFiles.length) {

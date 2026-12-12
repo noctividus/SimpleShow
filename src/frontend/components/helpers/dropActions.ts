@@ -21,6 +21,7 @@ import { clone, removeDuplicates } from "./array"
 import { projectDropFolders } from "./drop"
 import { history, historyAwait } from "./history"
 import { downloadOnlineMedia, getExtension, getFileName, getMediaLayerType, getMediaStyle, getMediaType, removeExtension } from "./media"
+import { createMediaSlide, insertMediaSlides } from "./mediaSlides"
 import { addToPos, getIndexes, mover } from "./mover"
 import { updateActiveSceneOutputs } from "./output"
 import { getLayoutRef } from "./show"
@@ -649,7 +650,7 @@ const slideDrop = {
                 if (files[drop.id].includes(extension)) {
                     data.push({
                         path: window.api.showFilePath(a),
-                        name: removeExtension(a.name),
+                        name: a.name,
                         type: getMediaType(extension)
                     })
                 }
@@ -698,14 +699,15 @@ const slideDrop = {
             ).filter(Boolean)
         } else if (!data[0]?.name) data[0].name = data[0].path
 
-        let center = drop.center
-        if (drag.id === "files" && drop.index !== undefined) center = true
+        // Only an actual center target adds content to an existing slide.
+        const center = drop.center
 
         // videos are probably not meant to be background if they are added in bulk
         const shouldBeStandalone = data.length > 1 && !center
 
         data = data.map((a) => {
             const path = a.path || a.id
+            a.type = a.type && a.type !== "media" ? a.type : getMediaType(getExtension(path?.startsWith("data:") ? a.name : path || a.name))
 
             // project item
             a.path = path
@@ -727,6 +729,23 @@ const slideDrop = {
 
             return { ...a, path, ...(a.type === "video" || a.type === "player" ? backgroundData : backgroundData.videoType === "foreground" ? { videoType: "foreground" } : {}) }
         })
+
+        if (center && data.length && data.some((entry) => entry.type === "image")) {
+            const showId = get(activeShow)?.id || ""
+            const ref = getLayoutRef()
+            const targetIndex = drop.trigger?.includes("end") ? drop.index! - 1 : drop.index!
+            const slideId = ref[targetIndex]?.id
+            const slide = _show(showId).get()?.slides?.[slideId]
+            if (!slide || slide.locked || _show(showId).get()?.slides?.[ref[targetIndex]?.parent?.id || ""]?.locked) return
+            const slides = clone(_show(showId).get("slides"))
+            slides[slideId].items = [...(slide.items || []), ...data.filter((entry) => entry.type === "image").map((entry) => createMediaSlide(entry.path, entry.name).items[0])]
+            const layout = clone(_show(showId).layouts("active").get()[0]?.slides || [])
+            h.id = "slide"
+            h.newData = { slides, layout }
+            data = data.filter((entry) => entry.type !== "image")
+            if (!data.length) return h
+            history(clone(h))
+        }
 
         if (center) {
             if (!data[0]) return
@@ -774,10 +793,18 @@ const slideDrop = {
             return h
         }
 
-        h.id = "SLIDES"
-        const slides = drag.data.map((a) => ({ id: (a.id?.length > 11 ? "" : a.id) || uid(), group: removeExtension(a.name || ""), color: null, settings: {}, notes: "", items: [] }))
-
-        h.newData = { index: drop.index, data: slides, layout: { backgrounds: data } }
+        const show = _show().get()
+        if (!show || !data.length) return
+        const showMedia = { ...show.media }
+        const entries = data.map((entry) => {
+            if (entry.type === "image") return { slide: createMediaSlide(entry.path, entry.name) }
+            // STOPPED/RISK: video retains the existing background audio/control engine.
+            const id = uid()
+            showMedia[id] = entry
+            return { slide: { group: removeExtension(entry.name || ""), color: null, settings: {}, notes: "", items: [] }, layout: { background: id } }
+        })
+        h.id = "slide"
+        h.newData = { ...insertMediaSlides(show, entries, drop.index, uid), media: showMedia }
 
         return h
     },
