@@ -128,6 +128,7 @@ export interface Item {
     decoration?: boolean // ppt imported shapes & scripture items (no selection directly)
 
     src?: string // media item path
+    player?: { type: "youtube" | "vimeo"; id: string; name?: string } // YouTube/Vimeo video slide item (src is the player video id)
     customSvg?: string
     device?: { id: string; group?: string; name: string; type?: string } // (camera) input data
     fit?: string

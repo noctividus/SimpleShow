@@ -331,7 +331,8 @@ export const dropActions = {
                 if (isStage) addStageItem("media", { src })
                 else addItem("media", null, { src })
             })
-        } else if (drag.id === "camera" || drag.id === "screen" || drag.id === "ndi" || drag.id === "omt" || drag.id === "blackmagic") {
+        } else if (drag.id === "omt" || drag.id === "blackmagic") {
+            // camera, screen and NDI inputs were removed
             drag.data.forEach((device) => {
                 const deviceData = {
                     id: device.id,
@@ -472,8 +473,12 @@ const files = {
 }
 
 // Dropped images and videos become regular slide media items (centered, fitted, labeled with the file name).
-// Other sources (player/YouTube/Vimeo, camera, screen, NDI...) can only play on the background layer.
-const isSlideMedia = (entry: any) => entry?.type === "image" || entry?.type === "video"
+// YouTube/Vimeo videos become slide items too. Other sources (websites, OMT, Blackmagic...) stay on the background layer.
+const isOnlineVideo = (entry: any) => entry?.type === "player" && (entry.data?.type === "youtube" || entry.data?.type === "vimeo")
+const isSlideMedia = (entry: any) => entry?.type === "image" || entry?.type === "video" || isOnlineVideo(entry)
+const makeSlide = (entry: any) => (isOnlineVideo(entry) ? createMediaSlide(entry.path, entry.name, true, { type: entry.data.type, id: entry.data.id, name: entry.name || entry.data.name || "" }) : createMediaSlide(entry.path, entry.name, entry.type === "video"))
+// NDI, camera and screen inputs were removed: ignore them if they are still dropped or dragged in.
+const isRemovedInput = (entry: any) => ["camera", "screen", "ndi"].includes(entry?.type)
 
 const slideDrop = {
     media: async ({ drag, drop }: Data, h: History, keys: Keys) => {
@@ -537,6 +542,9 @@ const slideDrop = {
             ).filter(Boolean)
         } else if (!data[0]?.name) data[0].name = data[0].path
 
+        data = data.filter((entry) => !isRemovedInput(entry))
+        if (!data.length) return
+
         // Only an actual center target adds content to an existing slide.
         const center = drop.center
 
@@ -579,7 +587,7 @@ const slideDrop = {
             const slide = _show(showId).get()?.slides?.[slideId]
             if (!slide || slide.locked || _show(showId).get()?.slides?.[ref[targetIndex]?.parent?.id || ""]?.locked) return
             const slides = clone(_show(showId).get("slides"))
-            slides[slideId].items = [...(slide.items || []), ...data.filter(isSlideMedia).map((entry) => createMediaSlide(entry.path, entry.name, entry.type === "video").items[0])]
+            slides[slideId].items = [...(slide.items || []), ...data.filter(isSlideMedia).map((entry) => makeSlide(entry).items[0])]
             const layout = clone(_show(showId).layouts("active").get()[0]?.slides || [])
             h.id = "slide"
             h.newData = { slides, layout }
@@ -638,8 +646,8 @@ const slideDrop = {
         if (!show || !data.length) return
         const showMedia = { ...show.media }
         const entries = data.map((entry) => {
-            if (isSlideMedia(entry) && !backgroundChoice) return { slide: createMediaSlide(entry.path, entry.name, entry.type === "video") }
-            // Ctrl held (or player/camera/screen sources): keep the background layer.
+            if (isSlideMedia(entry) && !backgroundChoice) return { slide: makeSlide(entry) }
+            // Ctrl held on a slide center (or website/OMT/Blackmagic sources): keep the background layer.
             const id = uid()
             showMedia[id] = entry
             return { slide: { group: removeExtension(entry.name || ""), color: null, settings: {}, notes: "", items: [] }, layout: { background: id } }

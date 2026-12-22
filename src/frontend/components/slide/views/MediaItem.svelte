@@ -4,6 +4,7 @@
     import type { Item } from "../../../../types/Show"
     import { audioChannelsData, currentWindow, media, outputs, styles } from "../../../stores"
     import Image from "../../drawer/media/Image.svelte"
+    import Player from "../../system/Player.svelte"
     import { getCropState } from "../../helpers/cropping"
     import { encodeFilePath, getExtension, getMedia, getMediaType, getThumbnailPath, mediaSize } from "../../helpers/media"
     import { defaultLayers } from "../../helpers/output"
@@ -73,10 +74,15 @@
     let mediaPath = ""
 
     $: bgPath = item?.src
+    $: playerThumbnail = item.player?.type === "vimeo" ? "" : item.player ? "https://img.youtube.com/vi/" + item.player.id + "/hqdefault.jpg" : ""
     $: if (bgPath) loadMedia()
     else mediaPath = ""
     async function loadMedia() {
         if (item.type !== "media") return
+        if (item.player) {
+            mediaPath = item.src || ""
+            return
+        }
 
         if (typeof bgPath !== "string") return getCustomPath()
 
@@ -196,7 +202,15 @@
     {/if}
 
     <div class="mediaContainer" style={mediaContainerStyle}>
-        {#if ($currentWindow || preview) && getMediaType(getExtension(mediaPath)) === "video"}
+        {#if item.player}
+            {#if $currentWindow || preview}
+                <div class="playerItem" style="{mediaStyleCombinedString}">
+                    <Player id={item.src || ""} {outputId} preview={!outputId} />
+                </div>
+            {:else}
+                <Image style="{mediaStyleString}{mediaStyleCombinedString}" src={playerThumbnail} {updater} alt="" transition={false} />
+            {/if}
+        {:else if ($currentWindow || preview) && getMediaType(getExtension(mediaPath)) === "video"}
             {#if item.fit === "blur"}
                 <video bind:this={videoBlurElem} src={encodeFilePath(mediaPath)} style="{mediaStyleBlurString}{mediaStyleCombinedString}" muted autoplay loop={shouldLoop} />
             {/if}
@@ -219,3 +233,10 @@
         {/if}
     </div>
 {/if}
+
+<style>
+    .playerItem {
+        width: 100%;
+        height: 100%;
+    }
+</style>

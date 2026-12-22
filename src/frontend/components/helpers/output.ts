@@ -330,7 +330,7 @@ function checkAudio(type: string, data: any, allOutputIds: string[], outs: strin
 
         // start new video items
         newItems.forEach((item: any) => {
-            VideoPlayer.start(item.src, { loop: item.loop !== false, muted: item.muted, startAt: item.startAt || item.fromTime || 0, fromTime: item.fromTime, toTime: item.toTime, volume: item.volume, speed: item.speed, type: "item" }, allOutputIds)
+            VideoPlayer.start(item.src, { isOnline: !!item.player, loop: item.loop !== false, muted: item.muted, startAt: item.startAt || item.fromTime || 0, fromTime: item.fromTime, toTime: item.toTime, volume: item.volume, speed: item.speed, type: "item" }, allOutputIds)
         })
     }
 }
@@ -338,7 +338,7 @@ function getSlideVideoItems(slideData: any) {
     if (!slideData || !slideData.id) return []
     const layoutRef = slideData.layout ? _show(slideData.id).layouts([slideData.layout]).ref()[0] || [] : []
     const slide = _show(slideData.id).get("slides")?.[layoutRef[slideData.index]?.id] || {}
-    return (slide.items || []).filter((item: any) => item.type === "media" && item.src && getMediaType(getExtension(item.src)) === "video")
+    return (slide.items || []).filter((item: any) => item.type === "media" && item.src && (item.player || getMediaType(getExtension(item.src)) === "video"))
 }
 
 export function startFolderTimer(folderPath: string, file: { type: string; path: string }) {

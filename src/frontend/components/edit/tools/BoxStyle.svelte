@@ -308,8 +308,8 @@
         setBoxInputValue(box, "default", "loop", "hidden", !isVideo)
         setBoxInputValue(box, "default", "volume", "hidden", !isVideo)
         setBoxInputValue(box, "default", "speed", "hidden", !isVideo)
-        setBoxInputValue(box, "default", "fromTime", "hidden", !isVideo)
-        setBoxInputValue(box, "default", "toTime", "hidden", !isVideo)
+        setBoxInputValue(box, "default", "fromTime", "hidden", true)
+        setBoxInputValue(box, "default", "toTime", "hidden", true)
 
         // set default values to any global options
         const globalMedia = (item.src && $media[item.src]) || {}

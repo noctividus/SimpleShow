@@ -35,9 +35,8 @@ export const actionData = {
     clear_drawing: { name: "clear.drawing", icon: "paint", red: true },
 
     // MEDIA
-    start_camera: { SECTION: "tabs.media", common: true, name: "actions.start_camera", icon: "camera", input: "camera" },
-    start_screen: { common: true, name: "actions.start_screen", icon: "screen", input: "screen" },
-    toggle_playing_media: { name: "actions.toggle_playing_media", icon: "pause" },
+    // start_camera / start_screen removed together with camera and screen inputs
+    toggle_playing_media: { SECTION: "tabs.media", name: "actions.toggle_playing_media", icon: "pause" },
 
     // OVERLAYS
     // SECTION: "tabs.overlays",

@@ -18,6 +18,7 @@
     import { DEFAULT_ITEM_STYLE } from "./scripts/itemHelpers"
     import { addStyleString } from "./scripts/textStyle"
     import BoxStyle from "./tools/BoxStyle.svelte"
+    import VideoTrim from "./tools/VideoTrim.svelte"
     import ItemStyle from "./tools/ItemStyle.svelte"
     import SlideFilters from "./tools/SlideFilters.svelte"
     import SlideStyle from "./tools/SlideStyle.svelte"
@@ -357,6 +358,7 @@
             <div class="content">
                 {#if item}
                     {#key item.type || "text"}
+                        <VideoTrim {item} {allSlideItems} />
                         <BoxStyle id={item?.type || "text"} bind:allSlideItems bind:item {customLocalFonts} />
                     {/key}
                 {:else}
