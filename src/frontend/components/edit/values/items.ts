@@ -22,8 +22,7 @@ export const slideItems: AddItemGroup[] = [
     {
         // label: "media",
         items: [
-            { id: "media", icon: "image", label: "items.media" },
-            { id: "camera", icon: "camera", label: "items.camera" }
+            { id: "media", icon: "image", label: "items.media" }
         ]
     },
     {

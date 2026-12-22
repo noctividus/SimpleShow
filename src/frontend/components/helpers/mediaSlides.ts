@@ -13,20 +13,24 @@ export function mediaFileLabel(path: string): string {
 /**
  * A video slide plays once with sound (like the old standalone video slides) instead of looping muted.
  */
-export function createMediaSlide(path: string, name = "", video = false): Slide {
-    const playback = video ? { loop: false } : {}
+export type PlayerSlideData = { type: "youtube" | "vimeo"; id: string; name?: string }
+
+export function createMediaSlide(path: string, name = "", video = false, player?: PlayerSlideData): Slide {
+    const playback = video || player ? { loop: false } : {}
     return {
-        group: mediaFileLabel(path) || mediaFileLabel(name),
+        // online videos are keyed by an internal id, so label them with their title
+        group: player ? player.name || name || "" : mediaFileLabel(path) || mediaFileLabel(name),
         color: null,
         settings: {},
         notes: "",
-        items: [{ type: "media", src: path, fit: "contain", style: MEDIA_SLIDE_STYLE, ...playback }]
+        items: [{ type: "media", src: path, fit: "contain", style: MEDIA_SLIDE_STYLE, ...playback, ...(player ? { player } : {}) }]
     }
 }
 
 export function mediaSlideLabel(items: Item[] = []): string {
     const media = items.filter((item) => item.type === "media")
-    return media.length === 1 ? mediaFileLabel(media[0].src || "") : ""
+    if (media.length !== 1) return ""
+    return media[0].player ? media[0].player.name || "" : mediaFileLabel(media[0].src || "")
 }
 
 /** Insert into the displayed order without modifying legacy slides used by other layouts. */

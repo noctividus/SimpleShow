@@ -19,11 +19,7 @@
     import Center from "../../system/Center.svelte"
     import VirtualList from "../VirtualList.svelte"
     import BMDStreams from "../live/BMDStreams.svelte"
-    import Cameras from "../live/Cameras.svelte"
-    import NDIStreams from "../live/NDIStreams.svelte"
     import OMTStreams from "../live/OMTStreams.svelte"
-    import Screens from "../live/Screens.svelte"
-    import Windows from "../live/Windows.svelte"
     import PlayerVideos from "../player/PlayerVideos.svelte"
     import CLogo from "./CLogo.svelte"
     import Canva from "./Canva.svelte"
@@ -37,6 +33,8 @@
     export let active: string | null
     export let searchValue = ""
     export let streams: MediaStream[] = []
+    // screen inputs were removed; keep the shared list bound for the drawer without showing it
+    $: void streams
 
     const setView = (v: any) => mediaOptions.update((a) => ({ ...a, view: v }))
 
@@ -118,7 +116,10 @@
 
     $: currentOutput = getFirstActiveOutput($outputs)
 
-    let inputsTab = $drawerTabsData.media?.openedSubSubTab?.cameras || "cameras"
+    // NDI, camera and screen inputs were removed; only OMT and Blackmagic inputs remain
+    const removedInputTabs = ["cameras", "screens", "ndi"]
+    let inputsTab = $drawerTabsData.media?.openedSubSubTab?.cameras || "omt"
+    if (removedInputTabs.includes(inputsTab)) inputsTab = "omt"
     function clickInput(e: any, item: any, type: string) {
         if ($outLocked || e.ctrlKey || e.metaKey) return
         if (currentOutput?.out?.background?.id === item.id) clearBackground()
@@ -492,22 +493,6 @@
 
 {#if active === "inputs"}
     <div class="tabs">
-        <MaterialButton style="flex: 1;" isActive={inputsTab === "cameras"} on:click={() => setSubSubTab("cameras")}>
-            <Icon size={1.2} id="camera" white />
-            <p><T id="live.cameras" /></p>
-        </MaterialButton>
-        <MaterialButton style="flex: 1;" isActive={inputsTab === "screens"} on:click={() => setSubSubTab("screens")}>
-            <Icon size={1.2} id="screen" white />
-            <p><T id="live.screens" /></p>
-        </MaterialButton>
-        <!-- <MaterialButton style="flex: 1;" isActive={inputsTab === "windows"} on:click={() => setSubSubTab("windows")}>
-            <Icon size={1.2} id="window" white />
-            <p><T id="live.windows" /></p>
-        </MaterialButton> -->
-        <MaterialButton style="flex: 1;" isActive={inputsTab === "ndi"} on:click={() => setSubSubTab("ndi")}>
-            <Icon size={1.1} id="ndi" white />
-            <p>NDI</p>
-        </MaterialButton>
         <MaterialButton style="flex: 1;" isActive={inputsTab === "omt"} on:click={() => setSubSubTab("omt")}>
             <Icon size={1.2} id="omt" white />
             <p>OMT</p>
@@ -565,15 +550,7 @@
             <Canva {searchValue} />
         {:else if active === "inputs"}
             <div class="gridgap">
-                {#if inputsTab === "cameras"}
-                    <Cameras on:click={({ detail }) => clickInput(detail.event, detail.cam, "camera")} />
-                {:else if inputsTab === "screens"}
-                    <Screens bind:streams on:click={({ detail }) => clickInput(detail.event, detail.screen, "screen")} />
-                    <div style="width: 100%;height: 10px;" />
-                    <Windows bind:streams {searchValue} on:click={({ detail }) => clickInput(detail.event, detail.screen, "screen")} />
-                {:else if inputsTab === "ndi"}
-                    <NDIStreams on:click={({ detail }) => clickInput(detail.event, detail.screen, "ndi")} />
-                {:else if inputsTab === "omt"}
+                {#if inputsTab === "omt"}
                     <OMTStreams on:click={({ detail }) => clickInput(detail.event, detail.screen, "omt")} />
                 {:else if inputsTab === "blackmagic"}
                     <BMDStreams on:click={({ detail }) => clickInput(detail.event, detail.screen, "blackmagic")} />
