@@ -81,4 +81,11 @@ describe("media slides", () => {
         const result = insertMediaSlides(show(), [{ slide: createMediaSlide("One.png") }, { slide: blank(), layout: { background: "video1" } }, { slide: createMediaSlide("Two.png") }], 1, ids())
         expect(result.layout.slice(1, 4)).toEqual([{ id: "new1" }, { id: "new2", background: "video1" }, { id: "new3" }])
     })
+    it("creates a video slide as one contained item that plays once, labeled with the file name", () => {
+        const slide = createMediaSlide("C:\\Videos\\Opening Night.mp4", "", true)
+        expect(slide.group).toBe("Opening Night")
+        expect(slide.items).toEqual([{ type: "media", src: "C:\\Videos\\Opening Night.mp4", fit: "contain", style: MEDIA_SLIDE_STYLE, loop: false }])
+        expect(mediaSlideLabel(slide.items)).toBe("Opening Night")
+        expect(createMediaSlide("C:\\Photos\\Arrival.jpg").items[0].loop).toBeUndefined()
+    })
 })

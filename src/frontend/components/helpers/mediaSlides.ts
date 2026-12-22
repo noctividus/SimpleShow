@@ -10,13 +10,17 @@ export function mediaFileLabel(path: string): string {
     return name.replace(/\.[^.]+$/, "")
 }
 
-export function createMediaSlide(path: string, name = ""): Slide {
+/**
+ * A video slide plays once with sound (like the old standalone video slides) instead of looping muted.
+ */
+export function createMediaSlide(path: string, name = "", video = false): Slide {
+    const playback = video ? { loop: false } : {}
     return {
         group: mediaFileLabel(path) || mediaFileLabel(name),
         color: null,
         settings: {},
         notes: "",
-        items: [{ type: "media", src: path, fit: "contain", style: MEDIA_SLIDE_STYLE }]
+        items: [{ type: "media", src: path, fit: "contain", style: MEDIA_SLIDE_STYLE, ...playback }]
     }
 }
 

@@ -471,6 +471,10 @@ const files = {
     slide: fileDropExtensions,
 }
 
+// Dropped images and videos become regular slide media items (centered, fitted, labeled with the file name).
+// Other sources (player/YouTube/Vimeo, camera, screen, NDI...) can only play on the background layer.
+const isSlideMedia = (entry: any) => entry?.type === "image" || entry?.type === "video"
+
 const slideDrop = {
     media: async ({ drag, drop }: Data, h: History, keys: Keys) => {
         let data = clone(drag.data)
@@ -564,7 +568,10 @@ const slideDrop = {
             return { ...a, path, ...(a.type === "video" || a.type === "player" ? backgroundData : backgroundData.videoType === "foreground" ? { videoType: "foreground" } : {}) }
         })
 
-        if (center && data.length && data.some((entry) => entry.type === "image")) {
+        // Ctrl + drop on the center of a slide keeps the old behavior: put the media on the background layer.
+        const backgroundChoice = center && !!keys?.ctrlKey
+
+        if (center && !backgroundChoice && data.length && data.some(isSlideMedia)) {
             const showId = get(activeShow)?.id || ""
             const ref = getLayoutRef()
             const targetIndex = drop.trigger?.includes("end") ? drop.index! - 1 : drop.index!
@@ -572,11 +579,11 @@ const slideDrop = {
             const slide = _show(showId).get()?.slides?.[slideId]
             if (!slide || slide.locked || _show(showId).get()?.slides?.[ref[targetIndex]?.parent?.id || ""]?.locked) return
             const slides = clone(_show(showId).get("slides"))
-            slides[slideId].items = [...(slide.items || []), ...data.filter((entry) => entry.type === "image").map((entry) => createMediaSlide(entry.path, entry.name).items[0])]
+            slides[slideId].items = [...(slide.items || []), ...data.filter(isSlideMedia).map((entry) => createMediaSlide(entry.path, entry.name, entry.type === "video").items[0])]
             const layout = clone(_show(showId).layouts("active").get()[0]?.slides || [])
             h.id = "slide"
             h.newData = { slides, layout }
-            data = data.filter((entry) => entry.type !== "image")
+            data = data.filter((entry) => !isSlideMedia(entry))
             if (!data.length) return h
             history(clone(h))
         }
@@ -631,8 +638,8 @@ const slideDrop = {
         if (!show || !data.length) return
         const showMedia = { ...show.media }
         const entries = data.map((entry) => {
-            if (entry.type === "image") return { slide: createMediaSlide(entry.path, entry.name) }
-            // STOPPED/RISK: video retains the existing background audio/control engine.
+            if (isSlideMedia(entry) && !backgroundChoice) return { slide: createMediaSlide(entry.path, entry.name, entry.type === "video") }
+            // Ctrl held (or player/camera/screen sources): keep the background layer.
             const id = uid()
             showMedia[id] = entry
             return { slide: { group: removeExtension(entry.name || ""), color: null, settings: {}, notes: "", items: [] }, layout: { background: id } }
