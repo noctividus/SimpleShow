@@ -250,7 +250,7 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     category_shows: ["newCategory"],
     category_media: ["newFolder"],
     category_audio: ["newFolder"],
-    category_shows_button: ["GROUP_rename_icon", "category_action", "metadata_display", "SEPARATOR", "delete", "SEPARATOR", "use_as_archive"],
+    category_shows_button: ["GROUP_rename_icon", "category_action", "SEPARATOR", "delete", "SEPARATOR", "use_as_archive"],
     category_shows_button_readonly: [],
     category_media_button: ["GROUP_rename_only", "delete_remove", "SEPARATOR", "media_type", "SEPARATOR", "system_open"],
     category_audio_button: ["GROUP_rename_only", "delete_remove", "SEPARATOR", "system_open"],

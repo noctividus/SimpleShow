@@ -28,9 +28,6 @@
 
 {#if openedTab === "general"}
     <div class="bottom">
-        <MaterialButton variant="outlined" icon="info" on:click={() => open("manage_metadata")} small>
-            <T id="popup.manage_metadata" />
-        </MaterialButton>
         <MaterialButton variant="outlined" icon="dynamic" on:click={() => open("manage_dynamic_values")} small>
             <T id="popup.manage_dynamic_values" />
         </MaterialButton>

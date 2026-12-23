@@ -73,6 +73,8 @@ export class AudioMicrophone {
     }
 
     static async start(deviceId: string, metadata: AudioMetadata, options: AudioOptions = {}) {
+        // audio inputs removed: microphones are never started
+        return
         if (get(outLocked)) return
 
         const id = "mic_sub_" + deviceId

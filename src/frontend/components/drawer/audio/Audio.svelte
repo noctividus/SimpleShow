@@ -6,7 +6,7 @@
     import { AudioPlayer } from "../../../audio/audioPlayer"
     import { AudioPlaylist } from "../../../audio/audioPlaylist"
     import { addProjectItem } from "../../../converters/project"
-    import { activePlaylist, activePopup, activeRename, audioFolders, audioPlaylists, drawerTabsData, effectsLibrary, labelsDisabled, media, outLocked, selectAllAudio, selected } from "../../../stores"
+    import { activePlaylist, activeRename, audioFolders, audioPlaylists, drawerTabsData, effectsLibrary, labelsDisabled, media, outLocked, selectAllAudio, selected } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
@@ -19,14 +19,14 @@
     import MaterialNumberInput from "../../inputs/MaterialNumberInput.svelte"
     import Center from "../../system/Center.svelte"
     import DropArea from "../../system/DropArea.svelte"
-    import AudioStreams from "../live/AudioStreams.svelte"
-    import Microphones from "../live/Microphones.svelte"
     import Folder from "../media/Folder.svelte"
     import AudioEffect from "./AudioEffect.svelte"
     import AudioFile from "./AudioFile.svelte"
     import Metronome from "./Metronome.svelte"
 
     export let active: string | null
+    // the Inputs section (microphones, audio streams) was removed; old settings may still point at it
+    $: if (active === "inputs") active = "all"
     export let searchValue = ""
 
     type File = { path: string; name: string; extension?: string; folder?: boolean; favourite?: boolean; audio?: boolean }
@@ -296,48 +296,13 @@
         updater++
     }
 
-    let inputsTab = $drawerTabsData.audio?.openedSubSubTab?.microphones || "microphones"
-
-    function setSubSubTab(id: string) {
-        if (!active) return
-
-        drawerTabsData.update((a) => {
-            if (!a.audio) a.audio = { enabled: true, activeSubTab: active }
-            if (!a.audio.openedSubSubTab) a.audio.openedSubSubTab = {}
-            a.audio.openedSubSubTab[active] = id
-            return a
-        })
-
-        if (active === "inputs") inputsTab = id
-    }
 </script>
 
 <svelte:window on:keydown={keydown} />
 
-<!-- TABS -->
-
-{#if active === "inputs"}
-    <div class="tabs">
-        <MaterialButton style="flex: 1;" isActive={inputsTab === "microphones"} on:click={() => setSubSubTab("microphones")}>
-            <Icon size={1.2} id="microphone" white />
-            <p><T id="live.microphones" /></p>
-        </MaterialButton>
-        <MaterialButton style="flex: 1;" isActive={inputsTab === "audio_streams"} on:click={() => setSubSubTab("audio_streams")}>
-            <Icon size={1.2} id="audio_stream" white />
-            <p><T id="live.audio_streams" /></p>
-        </MaterialButton>
-    </div>
-{/if}
-
-<div class="scroll" style="flex: 1;overflow-y: auto;" class:full={active === "inputs" || active === "effects_library"} bind:this={scrollElem}>
+<div class="scroll" style="flex: 1;overflow-y: auto;" class:full={active === "effects_library"} bind:this={scrollElem}>
     <div class="grid" style={active !== "inputs" && active !== "effects_library" && !playlist && searchedFiles.length ? "" : "height: 100%;"}>
-        {#if active === "inputs"}
-            {#if inputsTab === "microphones"}
-                <Microphones />
-            {:else if inputsTab === "audio_streams"}
-                <AudioStreams />
-            {/if}
-        {:else if active === "metronome"}
+        {#if active === "metronome"}
             <Metronome />
         {:else if playlist && playlistSettings}
             <div class="settings">
@@ -392,14 +357,6 @@
 
 {#if active === "effects_library" || active === "metronome"}
     <!-- nothing -->
-{:else if active === "inputs"}
-    {#if inputsTab === "audio_streams"}
-        <FloatingInputs onlyOne>
-            <MaterialButton icon="add" style="flex: 1;" on:click={() => activePopup.set("audio_stream")} center title="new.audio_stream">
-                {#if !$labelsDisabled}<T id="new.audio_stream" />{/if}
-            </MaterialButton>
-        </FloatingInputs>
-    {/if}
 {:else if playlist}
     <FloatingInputs side="left">
         <MaterialButton
@@ -503,23 +460,6 @@
 {/if}
 
 <style>
-    .tabs {
-        display: flex;
-        position: relative;
-        background-color: var(--primary-darkest);
-        align-items: center;
-    }
-
-    .tabs :global(button) {
-        border-radius: 0;
-        border: none !important;
-        border-bottom: 1px solid var(--primary-lighter) !important;
-        padding: 8px;
-    }
-    .tabs :global(button.isActive) {
-        border-bottom: 1px solid var(--secondary) !important;
-    }
-
     .scroll {
         padding-bottom: 60px;
     }

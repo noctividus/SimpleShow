@@ -107,8 +107,8 @@ export class AudioRoutingManager {
             this.updateRoutingNodes()
             AudioAnalyser.recorderActivate()
 
-            if (a.desktopAudioEnabled) AudioInputCapture.getInstance().captureDesktopAudio("desktop_default")
-            else AudioInputCapture.getInstance().stopDesktopAudio()
+            // desktop audio input removed: never capture system audio
+            AudioInputCapture.getInstance().stopDesktopAudio()
         })
 
         audioChannelsData.subscribe((data) => data && this.updateAllGains())

@@ -3,7 +3,6 @@
     import type { MediaStyle } from "../../../../types/Main"
     import type { Media, MediaType, Overlay, SlideAction } from "../../../../types/Show"
     import { requestMain } from "../../../IPC/main"
-    import { AudioMicrophone } from "../../../audio/audioMicrophone"
     import { AudioPlayer } from "../../../audio/audioPlayer"
     import { activePopup, activeShow, alertMessage, media, outLocked, outputs, overlays, playingAudio, showsCache, styles } from "../../../stores"
     import { translateText } from "../../../utils/language"
@@ -327,23 +326,6 @@
             {/each}
         {/if}
 
-        {#if mics.length}
-            <h5><T id="live.microphones" /></h5>
-            {#each mics as mic}
-                {@const muted = !$playingAudio[mic.id]}
-
-                <SelectElem id="microphone" data={{ id: mic.id, type: "microphone", name: mic.name }} draggable>
-                    <Button style="padding: 8px;width: 100%;" bold={false} on:click={() => AudioMicrophone.start(mic.id, { name: mic.name }, { pauseIfPlaying: true })}>
-                        <Icon id="microphone" white={muted} right />
-                        <p style="width: 100%;text-align: start;">{mic.name}</p>
-
-                        {#if mic.count > 1}
-                            <span style="color: var(--secondary);font-weight: bold;">{mic.count}</span>
-                        {/if}
-                    </Button>
-                </SelectElem>
-            {/each}
-        {/if}
 
         {#if actions.length}
             <h5><T id="tabs.actions" /></h5>

@@ -8,7 +8,6 @@ import { AudioProcessor, PitchShiftNode } from "./audioProcessor"
 import { AudioSender } from "./audioSender"
 import { MIN_DB } from "./dBUtils"
 import { AudioInputCapture } from "./routing/audioInputCapture"
-import { AudioRoutingManager } from "./routing/audioRoutingManager"
 
 // NOTE: we don't have access to analyse audio from Website/YouTube/Vimeo (But the "Desktop audio" input is a good workaround)
 
@@ -28,19 +27,14 @@ export class AudioAnalyser {
     private static destinationNodes = new Map<string, GainNode>()
     private static elementSources = new WeakMap<HTMLMediaElement, AudioNode>()
     private static attachedInputIds = new Map<string, string[]>()
+    // media element source -> the attached output currently connected to the speakers
+    private static speakerOutputs = new WeakMap<AudioNode, { key: string; node: AudioNode }>()
 
     private static volumeBuffer = new Float32Array(256)
-    private static isContextSynced = false
 
     static getAudioContext(): AudioContext {
         if (this.ac.state === "suspended") this.ac.resume().catch(() => {})
 
-        if (!this.isContextSynced) {
-            this.isContextSynced = true
-            try {
-                AudioRoutingManager.getInstance().setAudioContext(this.ac)
-            } catch {}
-        }
 
         return this.ac
     }
@@ -112,7 +106,7 @@ export class AudioAnalyser {
             return
         }
 
-        AudioRoutingManager.getInstance().setAudioContext(this.getAudioContext())
+        // audio routing removed: media audio goes straight to the default output
         this.initAnalysers()
         this.recorderActivate()
 
@@ -146,7 +140,6 @@ export class AudioAnalyser {
         this.attachedInputIds.set(key, nodeIds)
         this.connectGain(processor, id, outputId)
 
-        setTimeout(() => AudioRoutingManager.getInstance().updateRoutingNodes(), 100)
 
         const path = AudioPlayer.getPath(id)
         const mediaData = get(media)[path] || get(media)[id]
@@ -433,28 +426,47 @@ export class AudioAnalyser {
     static connectGain(source: AudioNode | PitchShiftNode, id?: string, outputId?: string) {
         const node = source instanceof PitchShiftNode ? source.output : source
         const key = outputId ? `${id}_${outputId}` : id || ""
-        const nodeIds = (key && this.attachedInputIds.get(key)) || this.getInputNodeIds(id, outputId)
 
-        const manager = AudioRoutingManager.getInstance()
-        for (let i = 0; i < nodeIds.length; i++) {
-            manager.registerInputNode(nodeIds[i], node)
-        }
-        manager.updateRoutingNodes()
-    }
-
-    static disconnectGain(source: AudioNode | PitchShiftNode, id?: string, outputId?: string) {
-        const node = source instanceof PitchShiftNode ? source.output : source
-        const key = outputId ? `${id}_${outputId}` : id || ""
-        const nodeIds = (key && this.attachedInputIds.get(key)) || this.getInputNodeIds(id, outputId)
-
-        const manager = AudioRoutingManager.getInstance()
-        for (let i = 0; i < nodeIds.length; i++) {
-            manager.unregisterInputNode(nodeIds[i], node)
+        // keep one connection per media element so linked outputs don't stack the same audio
+        const sourceNode = key ? this.sources[key] : undefined
+        if (sourceNode) {
+            const existing = this.speakerOutputs.get(sourceNode)
+            if (existing && existing.key !== key && this.sources[existing.key] === sourceNode) return
+            this.speakerOutputs.set(sourceNode, { key, node })
         }
 
         try {
             node.disconnect()
         } catch {}
+        try {
+            node.connect(this.ac.destination)
+        } catch {}
+    }
+
+    static disconnectGain(source: AudioNode | PitchShiftNode, id?: string, outputId?: string) {
+        const node = source instanceof PitchShiftNode ? source.output : source
+        const key = outputId ? `${id}_${outputId}` : id || ""
+
+        try {
+            node.disconnect()
+        } catch {}
+
+        const sourceNode = key ? this.sources[key] : undefined
+        if (!sourceNode) return
+        const existing = this.speakerOutputs.get(sourceNode)
+        if (!existing || existing.key !== key) return
+        this.speakerOutputs.delete(sourceNode)
+
+        // another output still uses this media element: send that one to the speakers instead
+        for (const [otherKey, otherSource] of Object.entries(this.sources)) {
+            if (otherKey === key || otherSource !== sourceNode) continue
+            const otherNode = this.processors[otherKey]?.output || otherSource
+            try {
+                otherNode.connect(this.ac.destination)
+                this.speakerOutputs.set(sourceNode, { key: otherKey, node: otherNode })
+            } catch {}
+            break
+        }
     }
 
     static getOrCreateDestinationNode(targetId: string): GainNode {
@@ -463,7 +475,6 @@ export class AudioAnalyser {
         if (!destNode || destNode.context !== ctx) {
             destNode = AudioMultichannel.createMultichannelGainNode(ctx, this.channels)
             this.destinationNodes.set(targetId, destNode)
-            AudioRoutingManager.getInstance().setDestinationNode(targetId, destNode)
         }
         return destNode
     }

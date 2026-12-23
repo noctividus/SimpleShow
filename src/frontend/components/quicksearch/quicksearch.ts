@@ -578,7 +578,6 @@ function getDrawerSubmenus() {
 const popups = [
     // general manage
     { id: "manage_groups", name: "popup.manage_groups", icon: "groups" },
-    { id: "manage_metadata", name: "popup.manage_metadata", icon: "info" },
     { id: "manage_dynamic_values", name: "popup.manage_dynamic_values", icon: "dynamic" },
     { id: "manage_icons", name: "popup.manage_icons", icon: "star" },
     { id: "manage_colors", name: "popup.manage_colors", icon: "color" },

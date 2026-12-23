@@ -1,6 +1,5 @@
 import { get } from "svelte/store"
 import { AudioAnalyser } from "../../../audio/audioAnalyser"
-import { AudioRoutingManager } from "../../../audio/routing/audioRoutingManager"
 import { customMetadata, metronome, metronomeTimer, playingMetronome, special } from "../../../stores"
 import type { MetronomeSettings } from "../../../types/Audio"
 import type { API_metronome } from "../../actions/api"
@@ -129,7 +128,6 @@ let scheduledSources: AudioBufferSourceNode[] = []
 let activeTimeouts: NodeJS.Timeout[] = []
 
 async function initializeMetronome() {
-    AudioRoutingManager.getInstance().setAudioContext(getAudioContext())
     await setAudioBuffers()
 
     currentBeat = 1
@@ -201,14 +199,11 @@ async function playNoteAtTime(time: number, first = false) {
     const gainNode = audioContext.createGain()
     source.connect(gainNode)
 
-    // Connect to AudioRoutingManager (this also handles capture/visualizer)
-    AudioRoutingManager.getInstance().registerInputNode("metronome", gainNode)
-    AudioRoutingManager.getInstance().updateRoutingNodes()
+    // metronome audio is no longer sent to the output (only playing media outputs audio)
 
     scheduledSources.push(source)
 
     source.onended = () => {
-        AudioRoutingManager.getInstance().unregisterInputNode("metronome", gainNode)
         const idx = scheduledSources.indexOf(source)
         if (idx !== -1) scheduledSources.splice(idx, 1)
     }

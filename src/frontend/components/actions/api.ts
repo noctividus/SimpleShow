@@ -2,7 +2,6 @@ import { Main } from "../../../types/IPC/Main"
 import type { MidiValues, TransitionType } from "../../../types/Show"
 import { clearAudio } from "../../audio/audioFading"
 import { AudioMicrophone } from "../../audio/audioMicrophone"
-import { AudioPlayer } from "../../audio/audioPlayer"
 import { AudioPlaylist } from "../../audio/audioPlaylist"
 import { markItemsAsPlayed } from "../../converters/project"
 import { convertText } from "../../converters/txt"
@@ -230,7 +229,7 @@ export const API_ACTIONS = {
     audio_seekto: (data: API_seek) => audioSeekTo(data), // BC
     change_volume: (data: API_volume) => updateVolumeValues(data), // BC
     mute: (data: API_toggle_id) => muteChannel(data),
-    start_audio_stream: (data: API_id) => AudioPlayer.start(data.id, { name: "" }),
+    start_audio_stream: (_data: API_id) => {}, // audio streams removed
     toggle_audio_recording: (data: API_toggle_id = {}) => toggleAudioRecording(data),
     toggle_icecast: (data: API_toggle_specific = {}) => toggleIcecast(data),
     start_playlist: (data: API_id) => AudioPlaylist.start(data.id),

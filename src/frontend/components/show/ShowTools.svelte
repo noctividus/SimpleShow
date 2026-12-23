@@ -4,13 +4,12 @@
     import { _show } from "../helpers/shows"
     import Tabs from "../main/Tabs.svelte"
     import Media from "./tools/Media.svelte"
-    import Metadata from "./tools/Metadata.svelte"
 
     const tabs: TabsObj = {
-        metadata: { name: "tools.metadata", icon: "info" },
+        // metadata panel removed
         media: { name: "tools.media", icon: "media", remove: true }
     }
-    let active: string = Object.keys(tabs)[0]
+    let active: string = "media"
 
     $: showId = $activeShow?.id
     $: currentShow = $showsCache[showId || ""]
@@ -37,21 +36,19 @@
     }
 </script>
 
-<div class="main border" class:labels={!$labelsDisabled}>
-    <Tabs {tabs} bind:active />
+{#if !tabs.media.remove}
+    <div class="main border" class:labels={!$labelsDisabled}>
+        <Tabs {tabs} bind:active />
 
-    {#if currentShow}
-        {#if active === "media"}
-            <div class="content">
-                <Media />
-            </div>
-        {:else if active === "metadata"}
-            <div class="content">
-                <Metadata />
-            </div>
+        {#if currentShow}
+            {#if active === "media"}
+                <div class="content">
+                    <Media />
+                </div>
+            {/if}
         {/if}
-    {/if}
-</div>
+    </div>
+{/if}
 
 <style>
     .main {

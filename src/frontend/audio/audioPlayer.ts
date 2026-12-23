@@ -12,7 +12,6 @@ import { AudioAnalyser } from "./audioAnalyser"
 import { clearAudio, clearing, currentlyCrossfadingIn, fadeInAudio, fadeOutAudio } from "./audioFading"
 import { AudioMultichannel } from "./audioMultichannel"
 import { AudioPlaylist } from "./audioPlaylist"
-import { AudioRoutingManager } from "./routing/audioRoutingManager"
 
 type AudioMetadata = {
     name: string
@@ -316,7 +315,6 @@ export class AudioPlayer {
             customActionActivation("audio_start")
 
             await AudioAnalyser.attach(id, playing.stream || audio)
-            AudioRoutingManager.getInstance().updateRoutingNodes()
             this.applyProcessing(id)
         }
 

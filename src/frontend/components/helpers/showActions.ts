@@ -445,7 +445,7 @@ export function updateOut(showId: string, index: number, layout: LayoutRef[], ex
         if (data.actions.clearAudio) clearAudio()
 
         // startShow is at the top
-        if (data.actions.audioStream) AudioPlayer.start(data.actions.audioStream, { name: "" })
+        // audio streams removed
         // if (data.actions.sendMidi) sendMidi(_show(showId).get("midi")[data.actions.sendMidi])
         // if (data.actions.nextAfterMedia) // go to next when video/audio is finished
         if (data.actions.outputStyle) changeOutputStyle(data.actions as any)

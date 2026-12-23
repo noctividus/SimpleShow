@@ -1,6 +1,6 @@
 <script lang="ts">
     import { fadeinAllPlayingAudio, fadeoutAllPlayingAudio, isAllAudioFading } from "../../../audio/audioFading"
-    import { activeAudioEffects, activePopup, dataPath, special } from "../../../stores"
+    import { activePopup, dataPath, special } from "../../../stores"
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
     import FloatingInputs from "../../input/FloatingInputs.svelte"
@@ -9,8 +9,6 @@
     import MaterialNumberInput from "../../inputs/MaterialNumberInput.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
     import { VideoPlayer } from "../../media/video/videoPlayer"
-    import AudioEffects from "../audio/AudioEffects.svelte"
-    import AudioMixers from "../audio/AudioMixers.svelte"
 
     // export let optionsOpen: boolean
     let settingsOpened = false
@@ -62,16 +60,10 @@
             <T id="popup.now_playing" />
         </MaterialButton>
     </main>
-{:else if $activeAudioEffects}
-    <AudioEffects />
-{:else}
-    <AudioMixers />
 {/if}
 
-{#if !$activeAudioEffects}
-    <FloatingInputs round>
+<FloatingInputs round>
         <MaterialButton isActive={settingsOpened} title="audio.settings" on:click={() => (settingsOpened = !settingsOpened)}>
             <Icon size={1.1} id="options" white={!settingsOpened} />
         </MaterialButton>
     </FloatingInputs>
-{/if}

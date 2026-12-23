@@ -2,7 +2,6 @@
     import { onDestroy } from "svelte"
     import { activePage, activeRecording, activeStyle, audioChannelsData, dictionary, outputs, rtmpStatus, selected, settingsTab, special, streamStats, styles, toggleOutputEnabled } from "../../../stores"
     import { translateText } from "../../../utils/language"
-    import AudioMeter from "../../drawer/audio/AudioMeter.svelte"
     import { stopMediaRecorder } from "../../drawer/live/recorder"
     import { openDrawer } from "../../edit/scripts/edit"
     import Icon from "../../helpers/Icon.svelte"
@@ -257,7 +256,6 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
         {@const layers = Array.isArray(style.layers) ? style.layers : clone(defaultLayers)}
         {@const hasDisabledLayers = !layers.includes("background") || layers.includes("!standalone") || !layers.includes("slide") || !layers.includes("overlays") || layers.includes("!effects")}
         {@const isMuted = $audioChannelsData[`channel_${output.id}`]?.isMuted}
-        {@const isNetworkOutput = output.ndi || output.omt || output.webrtc || output.rtmp}
 
         <div id={output.id} class="outputPreview output_button context #output_preview" class:drop-target={!fullscreen && dragOverOutputId === output.id} on:dragover={(e) => handleDragOver(e, output.id)} on:dragleave={(e) => handleDragLeave(e, output.id)} on:drop={(e) => handleDrop(e, output.id)} style={fullscreen ? (fullscreenId === output.id ? "display: contents;" : "opacity: 0;position: absolute;") : outs.length > 1 ? `width: ${100 / gridColumns}%;` : "display: contents;"}>
             {#if !fullscreen && allEnabledOuts.length > 1}
@@ -345,12 +343,6 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
                     </div>
                 {/if}
 
-                <!-- Network Output Audio -->
-                {#if isNetworkOutput}
-                    <div class="preview-meter">
-                        <AudioMeter channelId="network_sub_{output.id}" preview />
-                    </div>
-                {/if}
             </div>
         </div>
     {/each}
@@ -549,14 +541,4 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
 
     /* Audio */
 
-    .preview-meter {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        right: 0;
-        width: 4px;
-        z-index: 5;
-
-        opacity: 0.7;
-    }
 </style>

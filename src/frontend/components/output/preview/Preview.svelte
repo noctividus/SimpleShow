@@ -4,7 +4,6 @@
     import { formatSearch } from "../../../utils/search"
     import { getNormalizedKey, previewCtrlShortcuts, previewShortcuts } from "../../../utils/shortcuts"
     import { runAction } from "../../actions/actions"
-    import AudioMeter from "../../drawer/audio/AudioMeter.svelte"
     import { getSlideText } from "../../edit/scripts/textStyle"
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
@@ -22,7 +21,6 @@
     import Show from "../tools/Show.svelte"
     import TimerControls from "../tools/TimerControls.svelte"
     import ClearButtons from "./ClearButtons.svelte"
-    import IcecastStatus from "./IcecastStatus.svelte"
     import MultiOutputs from "./MultiOutputs.svelte"
     import SpotifyController from "./SpotifyController.svelte"
 
@@ -218,9 +216,6 @@
             <MaterialButton class="hide" icon="hide" style="z-index: 2;" title="preview._hide_preview" on:click={() => (enablePreview = false)} />
             <!-- disable before hiding: disableTransitions={!enablePreview} -->
             <MultiOutputs />
-            <div class="preview-meter">
-                <AudioMeter channelId="main" preview />
-            </div>
         </div>
     {:else}
         <Button on:click={() => (enablePreview = true)} style="width: 100%;" center dark>
@@ -256,7 +251,6 @@
             {/if}
         </div>
 
-        <IcecastStatus />
         <SpotifyController />
     {/if}
 </div>
@@ -335,12 +329,4 @@
         --background: rgba(225, 225, 225, 0.6);
     }
 
-    .preview-meter {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        right: 0;
-        width: 4px;
-        z-index: 5;
-    }
 </style>
