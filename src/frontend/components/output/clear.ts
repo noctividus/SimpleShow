@@ -2,7 +2,7 @@ import { get } from "svelte/store"
 import type { OutSlide } from "../../../types/Show"
 import { clearAudio } from "../../audio/audioFading"
 import { AudioPlayer } from "../../audio/audioPlayer"
-import { activeEdit, activePage, activePopup, activeStage, contextActive, customMessageCredits, drawSettings, focusMode, outLocked, outputCache, outputs, outputSlideCache, overlays, overlayTimers, playingAudio, playingMetronome, selected, slideTimers, topContextActive } from "../../stores"
+import { activeEdit, activePage, activePopup, activeStage, contextActive, customMessageCredits, displayMessage, drawSettings, focusMode, outLocked, outputCache, outputs, outputSlideCache, overlays, overlayTimers, playingAudio, playingMetronome, selected, slideTimers, topContextActive } from "../../stores"
 import { customActionActivation } from "../actions/actions"
 import { startMetronome } from "../drawer/audio/metronome"
 import { clone } from "../helpers/array"
@@ -18,8 +18,11 @@ export function clearAll(button = false) {
     outputSlideCache.set({})
 
     const audioCleared = !Object.keys(get(playingAudio)).length && !get(playingMetronome)
-    const allCleared = isOutCleared(null) && audioCleared
+    const messageShown = !!get(displayMessage)?.stage || !!get(displayMessage)?.main
+    const allCleared = isOutCleared(null) && audioCleared && !messageShown
     if (allCleared) return
+
+    if (messageShown) displayMessage.update((a) => ({ ...a, stage: false, main: false }))
 
     storeCache()
 

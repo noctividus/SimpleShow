@@ -20,6 +20,8 @@
     import Snaplines from "../system/Snaplines.svelte"
     import { getSlideTextItems, stageItemToItem, updateStageShow } from "./stage"
     import Stagebox from "./Stagebox.svelte"
+    import DisplayMessage from "../output/DisplayMessage.svelte"
+    import { displayMessage } from "../../stores"
 
     export let outputId = ""
     export let stageId = ""
@@ -169,6 +171,9 @@
                             {/if}
                         {/each}
                     {/key}
+                    {#if !edit && $displayMessage.stage && $displayMessage.text}
+                        <DisplayMessage text={$displayMessage.text} />
+                    {/if}
                 </Zoomed>
             {/if}
         {:else if edit}

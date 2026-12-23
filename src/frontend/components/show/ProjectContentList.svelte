@@ -4,12 +4,10 @@
     import type { ProjectShowRef, Tree } from "../../../types/Projects"
     import type { ShowType } from "../../../types/Show"
     import { addProjectItem, addToProject, updateRecentlyAddedFiles } from "../../converters/project"
-    import { actions, activeFocus, activePopup, activeProject, activeShow, contextActive, drawer, editingProjectTemplate, focusMode, fullColors, playerVideos, popupData, projects, projectTemplates, projectView, recentFiles, selected, special } from "../../stores"
-    import { triggerFunction } from "../../utils/common"
+    import { actions, activeFocus, activePopup, activeProject, activeShow, contextActive, quickSearchActive, drawer, editingProjectTemplate, focusMode, fullColors, playerVideos, popupData, projects, projectTemplates, projectView, recentFiles, selected, special } from "../../stores"
     import { getAccess } from "../../utils/profile"
     import { getActionIcon } from "../actions/actions"
     import { getTimeUntilClock } from "../drawer/timers/timers"
-    import { openDrawer } from "../edit/scripts/edit"
     import { clone } from "../helpers/array"
     import { brightenDarkColor, fadeColor, getContrast } from "../helpers/color"
     import { history } from "../helpers/history"
@@ -154,9 +152,8 @@
     //     activePopup.set("show")
     //     openDrawer("shows")
     // }
-    function openSearch(page: string) {
-        openDrawer(page)
-        triggerFunction("drawer_search")
+    function openSearch(_page: string) {
+        quickSearchActive.set(true)
     }
 
     onMount(() => {

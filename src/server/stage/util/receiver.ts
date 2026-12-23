@@ -3,7 +3,7 @@ import type { Show } from "../../../types/Show"
 import type { StageLayout } from "../../../types/Stage"
 import { lastAttemptedLayoutId, lastAttemptedPassword, openLayout, setError, translate } from "./helpers"
 import { send } from "./socket"
-import { _, _get, _set, _update, activeTimers, events, metronome, metronomeTimer, outputSlideCache, progressData, stream, timeFormat, timers, variables } from "./stores"
+import { _, _get, _set, _update, activeTimers, events, metronome, metronomeTimer, outputSlideCache, progressData, stream, timeFormat, timers, variables, displayMessage } from "./stores"
 
 export type ReceiverKey = keyof typeof receiver
 export const receiver = {
@@ -84,6 +84,7 @@ export const receiver = {
     METRONOME: (data: any) => metronome.set(data),
     METRONOME_TIMER: (data: any) => metronomeTimer.set(data),
     REQUEST_PROGRESS: (data: any) => progressData.set(data),
+    DISPLAY_MESSAGE: (data: any) => displayMessage.set(data || { text: "", stage: false, main: false }),
     DATA: (data: any) => {
         if (data.timeFormat) timeFormat.set(data.timeFormat)
     },

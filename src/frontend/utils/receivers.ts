@@ -7,7 +7,7 @@ import { runAction } from "../components/actions/actions"
 import { getDynamicValue } from "../components/edit/scripts/itemHelpers"
 import { clone } from "../components/helpers/array"
 import { receiveMainGlobal } from "../IPC/main"
-import { actions, activePopup, activeProject, activeShow, activeTimers, alertMessage, allOutputs, audioChannelsData, audioData, cachedDynamicValues, categories, closeAd, colorbars, customMessageCredits, customMetadata, draw, drawSettings, drawTool, driveData, dynamicValueData, effects, events, focusMode, globalRegexes, groups, livePrepare, media, metronome, metronomeTimer, ndiData, omtData, outputDisplay, outputs, outputSlideCache, outputState, playerVideos, playingAudioPaths, playingVideoState, popupData, projects, shows, showsCache, presenting, slideTimelineSpeedMultiplier, special, stageShows, styles, renderGroups, syncedOutputs, timeFormat, timers, transitionData, variables, visualizerData, websiteAction } from "../stores"
+import { actions, activePopup, activeProject, activeShow, activeTimers, alertMessage, allOutputs, audioChannelsData, audioData, cachedDynamicValues, categories, closeAd, colorbars, customMessageCredits, customMetadata, displayMessage, draw, drawSettings, drawTool, driveData, dynamicValueData, effects, events, focusMode, globalRegexes, groups, livePrepare, media, metronome, metronomeTimer, ndiData, omtData, outputDisplay, outputs, outputSlideCache, outputState, playerVideos, playingAudioPaths, playingVideoState, popupData, projects, shows, showsCache, presenting, slideTimelineSpeedMultiplier, special, stageShows, styles, renderGroups, syncedOutputs, timeFormat, timers, transitionData, variables, visualizerData, websiteAction } from "../stores"
 import { newToast } from "./common"
 import { syncDrive } from "./drive"
 import { setLanguage } from "./language"
@@ -164,6 +164,7 @@ export const receiveOUTPUTasOUTPUT: any = {
     OUT_SLIDE_CACHE: (a: any) => outputSlideCache.set(a),
     CUSTOM_METADATA: (a: any) => customMetadata.set(a),
     CUSTOM_CREDITS: (a: any) => customMessageCredits.set(a),
+    DISPLAY_MESSAGE: (a: any) => displayMessage.set(a || { text: "", stage: false, main: false }),
     EFFECTS: (a: any) => effects.set(clone(a)),
     TIMERS: (a: any) => timers.set(clone(a)),
     VARIABLES: (a: any) => variables.set(clone(a)),

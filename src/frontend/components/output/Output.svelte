@@ -26,6 +26,8 @@
     import SlideContent from "./layers/SlideContent.svelte"
     import RepaintTick from "./RepaintTick.svelte"
     import Window from "./Window.svelte"
+    import DisplayMessage from "./DisplayMessage.svelte"
+    import { displayMessage } from "../../stores"
 
     export let outputId = ""
     export let style = ""
@@ -428,6 +430,11 @@
         {:else}
             <p class="attributionString" transition:custom={textTransition}>{actualSlide.attributionString.slice(0, 135)}</p>
         {/if}
+    {/if}
+
+    <!-- SimpleShow typed message on the main output -->
+    {#if $displayMessage.main && $displayMessage.text}
+        <DisplayMessage text={$displayMessage.text} />
     {/if}
 
     <!-- draw -->

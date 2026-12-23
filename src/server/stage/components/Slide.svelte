@@ -5,6 +5,7 @@
     import { output, stageLayout } from "../util/stores"
     import Stagebox from "./Stagebox.svelte"
     import Zoomed from "./Zoomed.svelte"
+    import DisplayMessage from "./DisplayMessage.svelte"
 
     import { onDestroy, onMount, setContext } from "svelte"
 
@@ -67,6 +68,7 @@
             <!-- {/key} -->
         {/if}
     </div>
+    <DisplayMessage />
 </div>
 
 <style>

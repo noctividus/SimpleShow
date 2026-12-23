@@ -147,6 +147,9 @@ export const closeAd: Writable<boolean> = writable(false)
 export const textLoaded: Writable<boolean> = writable(false)
 export const toggleOutputEnabled: Writable<boolean> = writable(false)
 export const customMessageCredits: Writable<string> = writable("")
+// SimpleShow: "type message" shown on the stage screen and/or the main output
+export type DisplayMessage = { text: string; stage: boolean; main: boolean }
+export const displayMessage: Writable<DisplayMessage> = writable({ text: "", stage: false, main: false })
 export const presentationData: Writable<any> = writable({})
 export const presentationApps: Writable<null | string[]> = writable(null)
 export const colorbars: Writable<{ [key: string]: string }> = writable({})
@@ -475,6 +478,7 @@ export const $ = {
     styles,
     customMetadata,
     customMessageCredits,
+    displayMessage,
     slideTimelineSpeedMultiplier,
     outLocked,
     ports,

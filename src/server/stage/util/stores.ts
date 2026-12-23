@@ -49,6 +49,7 @@ export let timeFormat: Writable<"12" | "24"> = writable("24")
 export let progressData: Writable<any> = writable({})
 export let metronome: Writable<any> = writable({})
 export let metronomeTimer: Writable<{ beat: number; timeToNext: number }> = writable({ beat: 0, timeToNext: 0 })
+export let displayMessage: Writable<{ text: string; stage: boolean; main: boolean }> = writable({ text: "", stage: false, main: false })
 
 /////
 

@@ -6,7 +6,7 @@ import { hidInListen } from "../components/actions/hid"
 import { getAllActiveOutputIds, getAllNormalOutputs, updateSyncedOutputs } from "../components/helpers/output"
 import { loadShows } from "../components/helpers/setShow"
 import { getShowCacheId, syncCachedShows, updateCachedShow, updateCachedShows, updateShowsList } from "../components/helpers/show"
-import { actions, actionTags, activeProject, activeShow, activeTimers, audioChannelsData, audioData, audioRouting, cachedShowsData, categories, colorbars, customMessageCredits, customMetadata, draw, drawSettings, drawTool, driveKeys, effects, events, folders, globalRegexes, groups, livePrepare, media, metronome, metronomeTimer, openedFolders, outputs, outputSlideCache, overlayCategories, overlays, playerVideos, playingAudio, playingVideoState, projects, refreshSlideThumbnails, runningActions, shows, showsCache, slideTimelineSpeedMultiplier, special, stageShows, styles, syncedOutputs, theme, themes, timeFormat, timers, timerTags, transitionData, variables, variableTags } from "../stores"
+import { actions, actionTags, activeProject, activeShow, activeTimers, audioChannelsData, audioData, audioRouting, cachedShowsData, categories, colorbars, customMessageCredits, customMetadata, displayMessage, draw, drawSettings, drawTool, driveKeys, effects, events, folders, globalRegexes, groups, livePrepare, media, metronome, metronomeTimer, openedFolders, outputs, outputSlideCache, overlayCategories, overlays, playerVideos, playingAudio, playingVideoState, projects, refreshSlideThumbnails, runningActions, shows, showsCache, slideTimelineSpeedMultiplier, special, stageShows, styles, syncedOutputs, theme, themes, timeFormat, timers, timerTags, transitionData, variables, variableTags } from "../stores"
 import { hasNewerUpdate } from "./common"
 import { driveConnect } from "./drive"
 import { convertBackgrounds, getFilteredAudioChannels } from "./remoteTalk"
@@ -195,6 +195,10 @@ export function storeSubscriber() {
     })
     customMessageCredits.subscribe((data) => {
         send(OUTPUT, ["CUSTOM_CREDITS"], data)
+    })
+    displayMessage.subscribe((data) => {
+        send(OUTPUT, ["DISPLAY_MESSAGE"], data)
+        send(STAGE, ["DISPLAY_MESSAGE"], data)
     })
 
     effects.subscribe(async (data) => {
@@ -404,6 +408,7 @@ const initalOutputData = {
     SHOWS_DATA: "shows",
     CUSTOM_METADATA: "customMetadata",
     CUSTOM_CREDITS: "customMessageCredits",
+    DISPLAY_MESSAGE: "displayMessage",
 
     // received by Output
     VOLUME: "volume"
