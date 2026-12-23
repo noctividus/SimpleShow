@@ -10,6 +10,8 @@
     export let outputId = ""
     export let preview = false
     export let mirror = false
+    // slide editor scrubbing: seek exactly to videoTime, even for small moves
+    export let scrub = false
 
     let data: { type: "youtube" | "vimeo"; id: string; name?: string } | null = null
     $: if (!$playerVideos[id]) getProjectData()
@@ -28,6 +30,7 @@
     // TODO: looping player videos does not work!
 
     let actualVideoTime = 0
+    let volume = 1
     let lastLive: { time: number; at: number } | null = null
 
     let unsubscribe: (() => void) | null = null
@@ -55,6 +58,7 @@
             if (videoData.loop !== data.loop) videoData.loop = data.loop
             if (videoData.paused !== data.paused) videoData.paused = data.paused
             if (videoData.muted !== data.muted) videoData.muted = data.muted
+            if (data.volume !== undefined && volume !== data.volume) volume = data.volume
         })
     }
 
@@ -65,10 +69,10 @@
 
 {#if video?.type === "youtube"}
     {#key video.id}
-        <YouTube id={video.id} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} on:loaded on:ended />
+        <YouTube id={video.id} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} {scrub} {volume} on:loaded on:ended />
     {/key}
 {:else if video?.type === "vimeo"}
     {#key video.id}
-        <Vimeo id={video.id} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} on:loaded />
+        <Vimeo id={video.id} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} {scrub} {volume} on:loaded />
     {/key}
 {/if}

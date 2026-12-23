@@ -10,6 +10,7 @@
     import { joinTime, secondsToTime } from "../../helpers/time"
     import Button from "../../inputs/Button.svelte"
     import Slider from "../../inputs/Slider.svelte"
+    import VolumeSlider from "./VolumeSlider.svelte"
 
     function getName(id: string) {
         return removeExtension(getFileName(AudioPlayer.getPath(id))) || id
@@ -81,6 +82,9 @@
     }
 
     let fullLength = false
+
+    $: audioIds = Object.keys($playingAudio)
+    $: audioVolumeTarget = audioIds.length ? { kind: "audio" as const, ids: audioIds } : null
 </script>
 
 {#if Object.keys($playingAudio).length > 1}
@@ -93,6 +97,9 @@
             </Button>
         {/each}
     </span>
+    <div class="controls volumeOnly">
+        <VolumeSlider target={audioVolumeTarget} />
+    </div>
 {:else if key}
     {@const name = playing.name || getName(key)}
 
@@ -142,6 +149,8 @@
                     <Icon id="audio_forward" size={1.2} />
                 </Button>
             {/if}
+
+            <VolumeSlider target={audioVolumeTarget} />
         </div>
     {/if}
 {:else if $playingMetronome}
@@ -166,6 +175,10 @@
     }
     .controls :global(button) {
         padding: 0.3em !important;
+    }
+    .controls.volumeOnly {
+        justify-content: flex-end;
+        padding: 2px 6px;
     }
     .controls span {
         padding: 0 0.3em;

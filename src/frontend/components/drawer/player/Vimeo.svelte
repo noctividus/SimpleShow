@@ -10,6 +10,8 @@
     // export let outputId
     export let preview = false
     export let mirror = false
+    export let scrub = false
+    export let volume = 1
 
     // export let startAt = 0
 
@@ -46,7 +48,7 @@
 
         loaded = true
 
-        videoData.paused = $focusMode
+        videoData.paused = $focusMode || scrub
         seekTo(videoTime)
         dispatch("loaded", true)
 
@@ -104,7 +106,7 @@
 
     $: if (loaded && !seeking && videoTime !== undefined) seekPlayer()
     function seekPlayer() {
-        if (!player || !loaded || (preview && !paused) || Math.abs(time - videoTime) < 1.0) return
+        if (!player || !loaded || (preview && !paused && !scrub) || Math.abs(time - videoTime) < (scrub ? 0.05 : 1.0)) return
 
         seekTo(videoTime)
     }
@@ -164,6 +166,17 @@
     //         })
     //         .catch((err) => console.warn("Vimeo getCurrentTime error:", err))
     // }
+
+    // volume of this video (set from the playback volume slider), 0-1
+    let appliedVolume = -1
+    $: if (player && loaded && volume !== undefined) applyVolume(volume)
+    function applyVolume(vol: number) {
+        if (!player) return
+        const target = Math.min(1, Math.max(0, vol ?? 1))
+        if (target === appliedVolume) return
+        appliedVolume = target
+        player.setVolume(target).catch((err) => console.warn("Vimeo setVolume error:", err))
+    }
 
     // $: mainVol = $audioChannelsData.main?.isMuted ? 0 : ($audioChannelsData.main?.volume ?? 1)
     // $: if (!shouldBeMuted && mainVol !== undefined) updateVolume()

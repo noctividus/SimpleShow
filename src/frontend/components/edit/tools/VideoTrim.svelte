@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Item } from "../../../../types/Show"
-    import { activeEdit, activeShow } from "../../../stores"
+    import { onDestroy } from "svelte"
+    import { activeEdit, activeShow, editorVideoScrub } from "../../../stores"
     import { getYouTubeData, getVimeoData } from "../../drawer/player/playerHelper"
     import { getLayoutRef } from "../../helpers/show"
     import { history } from "../../helpers/history"
@@ -46,6 +47,17 @@
     $: if (editing !== "in") inText = formatTime(fromTime)
     $: if (editing !== "out") outText = formatTime(toTime)
 
+    // show the frame at the point being set in the slide editor preview
+    function scrubTo(time: number) {
+        if (!item?.src) return
+        let t = Math.max(0, time)
+        // the very end of a video often shows a blank frame
+        if (duration && t >= duration - 0.05) t = Math.max(0, duration - 0.1)
+        editorVideoScrub.set({ src: item.src, time: t })
+    }
+    $: if (item?.src && $editorVideoScrub && $editorVideoScrub.src !== item.src) editorVideoScrub.set(null)
+    onDestroy(() => editorVideoScrub.set(null))
+
     function selectedIndexes(): number[] {
         const selected = [...($activeEdit.items || [])]
         if (selected.length) return selected
@@ -86,8 +98,15 @@
     function moveDrag(e: PointerEvent) {
         if (!dragging) return
         const t = timeFromPointer(e)
-        if (dragging === "in") save(Math.min(t, (toTime || max) - 0.1), toTime, "in")
-        else save(fromTime, Math.max(t, fromTime + 0.1), "out")
+        if (dragging === "in") {
+            const v = Math.min(t, (toTime || max) - 0.1)
+            save(v, toTime, "in")
+            scrubTo(v)
+        } else {
+            const v = Math.max(t, fromTime + 0.1)
+            save(fromTime, v, "out")
+            scrubTo(v)
+        }
     }
     function endDrag() {
         dragging = ""
@@ -105,8 +124,13 @@
         e.preventDefault()
         const step = e.shiftKey ? 5 : e.ctrlKey || e.metaKey ? 0.1 : 1
         const delta = e.deltaY < 0 ? step : -step
-        if (which === "in") save(fromTime + delta, toTime, "in")
-        else save(fromTime, (toTime || max) + delta, "out")
+        if (which === "in") {
+            save(fromTime + delta, toTime, "in")
+            scrubTo(Math.max(0, fromTime + delta))
+        } else {
+            save(fromTime, (toTime || max) + delta, "out")
+            scrubTo(Math.max(fromTime + 0.1, (toTime || max) + delta))
+        }
     }
 
     // ----- typed times -----
@@ -114,8 +138,13 @@
         const parsed = parseTimeInput(which === "in" ? inText : outText)
         editing = ""
         if (parsed === null) return
-        if (which === "in") save(parsed, toTime, "in")
-        else save(fromTime, parsed, "out")
+        if (which === "in") {
+            save(parsed, toTime, "in")
+            scrubTo(parsed)
+        } else {
+            save(fromTime, parsed, "out")
+            scrubTo(parsed)
+        }
     }
     function keyText(which: "in" | "out", e: KeyboardEvent) {
         if (e.key === "Enter") (e.currentTarget as HTMLInputElement).blur()
@@ -123,8 +152,13 @@
             e.preventDefault()
             const step = e.shiftKey ? 5 : 1
             const delta = e.key === "ArrowUp" ? step : -step
-            if (which === "in") save(fromTime + delta, toTime, "in")
-            else save(fromTime, (toTime || max) + delta, "out")
+            if (which === "in") {
+                save(fromTime + delta, toTime, "in")
+                scrubTo(Math.max(0, fromTime + delta))
+            } else {
+                save(fromTime, (toTime || max) + delta, "out")
+                scrubTo(Math.max(fromTime + 0.1, (toTime || max) + delta))
+            }
         }
     }
     function resetTrim() {
@@ -156,7 +190,7 @@
             </label>
             <button class="reset" on:click={resetTrim} title="Play the whole video">Reset</button>
         </div>
-        <p class="hint">Drag the handles, scroll over a handle or field, or type a time (m:ss or seconds). Scroll step: 1 s, Shift 5 s, Ctrl 0.1 s.</p>
+        <p class="hint">Drag the handles, scroll over a handle or field, or type a time (m:ss or seconds). The preview shows the frame at the point you are setting. Scroll step: 1 s, Shift 5 s, Ctrl 0.1 s.</p>
     </div>
 {/if}
 

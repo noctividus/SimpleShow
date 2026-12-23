@@ -10,6 +10,8 @@
     // export let outputId
     export let preview = false
     export let mirror = false
+    export let scrub = false
+    export let volume = 1
 
     // export let startAt = 0
 
@@ -40,7 +42,7 @@
 
         loaded = true
 
-        videoData.paused = $focusMode
+        videoData.paused = $focusMode || scrub
 
         dispatch("loaded", true)
     }
@@ -71,7 +73,7 @@
     let seeking = false
     $: if (videoTime !== undefined) seekPlayer(videoTime)
     function seekPlayer(time: number) {
-        if (!player || !loaded || seeking || Math.abs(player.getCurrentTime() - time) < 2) return
+        if (!player || !loaded || seeking || Math.abs(player.getCurrentTime() - time) < (scrub ? 0.05 : 2)) return
 
         seeking = true
         player.seekTo(time, true)
@@ -118,6 +120,19 @@
 
     function ended() {
         dispatch("ended", true)
+    }
+
+    // volume of this video (set from the playback volume slider), 0-1 (YouTube uses 0-100)
+    let appliedVolume = -1
+    $: if (player && loaded && volume !== undefined) applyVolume(volume, shouldBeMuted)
+    function applyVolume(vol: number, _muted: boolean) {
+        if (!player || typeof player.setVolume !== "function") return
+        const target = Math.round(Math.min(1, Math.max(0, vol ?? 1)) * 100)
+        if (target === appliedVolume) return
+        appliedVolume = target
+        try {
+            player.setVolume(target)
+        } catch {}
     }
 
     // WIP main volume channel should control player videos even though it's not connected at the moment ?

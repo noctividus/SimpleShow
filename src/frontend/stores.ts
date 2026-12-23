@@ -119,6 +119,7 @@ export const nextActionEventPaused: Writable<boolean> = writable(false)
 export const playingAudio: Writable<{ [key: string]: AudioData }> = writable({})
 export const playingAudioPaths: Writable<string[]> = writable([])
 export const playingVideos: Writable<VideoAudioData[]> = writable([])
+export const editorVideoScrub: Writable<{ src: string; time: number } | null> = writable(null) // slide editor: show this frame of a video while setting in/out points
 export const playingVideoState: Writable<{ [key: string]: PlayingVideoState }> = writable({})
 export const activePlaylist: Writable<any> = writable(null)
 export const playingMetronome: Writable<boolean> = writable(false)

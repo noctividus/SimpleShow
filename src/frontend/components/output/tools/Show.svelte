@@ -11,6 +11,7 @@
     import Button from "../../inputs/Button.svelte"
     import { VideoPlayer } from "../../media/video/videoPlayer"
     import VideoSlider from "../VideoSlider.svelte"
+    import VolumeSlider from "./VolumeSlider.svelte"
 
     export let currentOutput: Output
     export let ref: LayoutRef[] | { temp: boolean; items: any; id: string }[] | undefined
@@ -112,6 +113,7 @@
                     <Button center title={translateText(data.muted === false ? "actions.mute" : "actions.unmute")} disabled={$outLocked} on:click={() => VideoPlayer.toggleMute(path, outputId)}>
                         <Icon id={data.muted === false ? "volume" : "muted"} white={data.muted !== false} />
                     </Button>
+                    <VolumeSlider target={{ kind: "video", path }} />
                 </span>
             </div>
         {/each}

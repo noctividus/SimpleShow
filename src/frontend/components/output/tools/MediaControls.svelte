@@ -15,6 +15,7 @@
     import { VideoPlayer } from "../../media/video/videoPlayer"
     import { videoSync } from "../../media/video/videoSync"
     import VideoSlider from "../VideoSlider.svelte"
+    import VolumeSlider from "./VolumeSlider.svelte"
 
     export let currentOutput: Output | null
     export let outputId: string
@@ -115,6 +116,8 @@
     }
 
     let changeValue = 0
+
+    $: volumeTarget = path && isVideo ? { kind: "video" as const, path } : null
 </script>
 
 {#if background}
@@ -160,6 +163,8 @@
                 <MaterialButton title={videoData.muted === false ? "actions.mute" : "actions.unmute"} disabled={$outLocked} on:click={toggleMute}>
                     <Icon id={videoData.muted === false ? "volume" : "muted"} white={videoData.muted !== false} size={1.3} />
                 </MaterialButton>
+
+                <VolumeSlider target={volumeTarget} big />
             </FloatingInputs>
         {/if}
     {:else}
@@ -196,6 +201,7 @@
                 <Button center title={translateText(videoData.muted === false ? "actions.mute" : "actions.unmute")} disabled={$outLocked} on:click={toggleMute}>
                     <Icon id={videoData.muted === false ? "volume" : "muted"} white={videoData.muted !== false} size={1.2} />
                 </Button>
+                <VolumeSlider target={volumeTarget} />
             </span>
         {/if}
     {/if}

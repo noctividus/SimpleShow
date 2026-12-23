@@ -2,7 +2,7 @@
     import { onDestroy } from "svelte"
     import type { Unsubscriber } from "svelte/store"
     import type { Item } from "../../../../types/Show"
-    import { audioChannelsData, currentWindow, media, outputs, styles } from "../../../stores"
+    import { audioChannelsData, currentWindow, editorVideoScrub, media, outputs, styles } from "../../../stores"
     import Image from "../../drawer/media/Image.svelte"
     import Player from "../../system/Player.svelte"
     import { getCropState } from "../../helpers/cropping"
@@ -172,6 +172,10 @@
         })
     }
 
+    let scrubPlayerTime = 0
+    const scrubVideoData = { muted: true, paused: true, loop: false, duration: 0 }
+    $: scrubPlayerTime = scrubTime ?? 0
+
     $: playbackRate = item.speed ?? (Number($media[mediaPath]?.speed) || 1)
     let _lastAppliedRate = 1
     $: if (playbackRate !== _lastAppliedRate) {
@@ -182,6 +186,18 @@
     }
 
     $: shouldLoop = item.loop !== false
+
+    // Slide editor: show the frame at the in/out point being adjusted (VideoTrim)
+    $: scrubTime = edit && !$currentWindow && !!item?.src && $editorVideoScrub?.src === item.src ? $editorVideoScrub.time : null
+    let scrubVideo: HTMLVideoElement | null = null
+    function seekScrub(video: HTMLVideoElement | null, time: number | null) {
+        if (!video || time === null) return
+        if (video.readyState < 1) return
+        try {
+            video.currentTime = time
+        } catch {}
+    }
+    $: seekScrub(scrubVideo, scrubTime)
 
     // Soft loop
 
@@ -202,6 +218,15 @@
     {/if}
 
     <div class="mediaContainer" style={mediaContainerStyle}>
+        {#if scrubTime !== null}
+            {#if item.player}
+                <div class="scrubPreview" style={mediaStyleCombinedString}>
+                    <Player id={item.src || ""} scrub bind:videoTime={scrubPlayerTime} videoData={scrubVideoData} />
+                </div>
+            {:else if getMediaType(getExtension(item.src || mediaPath)) === "video"}
+                <video class="scrubPreview" bind:this={scrubVideo} src={encodeFilePath(item.src || mediaPath)} style="{mediaStyleString}{mediaStyleCombinedString}" muted preload="auto" on:loadedmetadata={() => seekScrub(scrubVideo, scrubTime)} />
+            {/if}
+        {/if}
         {#if item.player}
             {#if $currentWindow || preview}
                 <div class="playerItem" style="{mediaStyleCombinedString}">
@@ -238,5 +263,14 @@
     .playerItem {
         width: 100%;
         height: 100%;
+    }
+    .scrubPreview {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
     }
 </style>

@@ -70,6 +70,7 @@ export type PlayingVideoState = {
     softLoopOpacity?: number
     type?: "background" | "item"
     isFadingOut?: boolean
+    volume?: number
 }
 
 export class VideoPlayer {
@@ -929,7 +930,7 @@ export class VideoPlayer {
         this.syncClockTimer = setInterval(() => this.syncState(), get(isOptimizedMode) ? 300 : 100)
     }
 
-    private static syncState() {
+    static syncState() {
         let isPlaying = false
 
         playingVideoState.update((a) => {
@@ -987,6 +988,7 @@ export class VideoPlayer {
                         softLoop,
                         softLoopOpacity,
                         type: video.type || "background",
+                        volume: this.getVolume(video.path),
                         isFadingOut: this.isFadingOutKey(video.path, outputId)
                     }
                 })
