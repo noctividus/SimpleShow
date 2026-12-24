@@ -75,7 +75,8 @@
         </div>
 
         <Resizeable id="rightPanel" let:width side="right">
-            <div class="right" class:row={width > DEFAULT_WIDTH * 1.8}>
+            <div class="right">
+                <div class="rightContent" class:row={width > DEFAULT_WIDTH * 1.8}>
                 <Preview />
                 {#if page === "show"}
                     {#if $activeShow && ($activeShow.type === "show" || $activeShow.type === undefined) && !$focusMode}
@@ -105,6 +106,7 @@
                     <LazyLoad component={() => import("./components/settings/SettingsTools.svelte")} show={page === "settings"} />
                 {/if}
 
+                </div>
                 <RightBarFooter />
             </div>
         </Resizeable>
@@ -167,20 +169,27 @@
         justify-content: space-between;
         overflow: hidden;
     }
-    .right.row {
+    .rightContent {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+    }
+    .rightContent.row {
         flex-direction: row-reverse;
     }
 
-    .right :global(.border) {
+    .rightContent :global(.border) {
         border-top: 2px solid var(--primary-lighter);
     }
-    .right.row :global(.border) {
+    .rightContent.row :global(.border) {
         border: none;
         border-inline-end: 2px solid var(--primary-lighter);
         min-width: 50%;
     }
 
-    .right.row :global(.textfield .picker) {
+    .rightContent.row :global(.textfield .picker) {
         left: unset !important;
         right: 0;
     }

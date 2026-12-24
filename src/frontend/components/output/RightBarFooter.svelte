@@ -38,15 +38,13 @@
 </script>
 
 <div class="rightBarFooter border">
-    <div class="row clocks">
-        <div class="timer" data-title="Show timer">
-            <Icon id="timer" size={1.1} white />
-            <Timers />
-        </div>
-        <div class="clock" data-title="Current time">
-            <Icon id="clock" size={1.1} white />
-            <Clock style={false} />
-        </div>
+    <div class="row clock" data-title="Current time">
+        <Icon id="clock" size={1.1} white />
+        <Clock style={false} />
+    </div>
+    <div class="row timer" data-title="Show timer">
+        <Icon id="timer" size={1.1} white />
+        <Timers />
     </div>
 
     <div class="row message">
@@ -82,18 +80,16 @@
         gap: 4px;
     }
 
-    .clocks {
-        justify-content: space-between;
+    .clock,
+    .timer {
+        justify-content: center;
         font-size: 1.3em;
         font-variant-numeric: tabular-nums;
     }
 
-    .timer,
-    .clock {
-        display: flex;
-        align-items: center;
+    .clock,
+    .timer {
         gap: 6px;
-        min-width: 0;
     }
 
     .timer :global(div[style*="padding: 10px"]) {
