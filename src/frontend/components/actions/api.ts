@@ -21,17 +21,18 @@ import { changeStageOutputLayout, setOutput, startCamera, startRtmpStreaming, st
 import { OutputHelper } from "../helpers/OutputHelper"
 import { changeOutputStyle, playSlideTimers, randomSlide, replaceDynamicValues, selectProjectShow, sendMidi, startShowSync } from "../helpers/showActions"
 import { startTimerById, startTimerByName, stopTimers } from "../helpers/timerTick"
-import { clearAll, clearBackground, clearDrawing, clearScene, clearSlide, clearTimers, restoreOutput } from "../output/clear"
+import { clearAll, clearBackground, clearScene, clearSlide, clearTimers, restoreOutput } from "../output/clear"
 import { fadePause, skipNext, skipPrev, spotifyPause, spotifyPlay } from "../output/preview/SpotifyManager"
 import { formatText } from "../show/formatTextEditor"
 
 import { pauseTimeline, setTimelineTime, startTimeline, stopTimeline } from "../timeline/TimelinePlayback"
 import { runActionByName, runActionId, toggleAction } from "./actions"
 import { getActions, getCategories, getOutput, getOutputGroupName, getOutputSlideText, getPlayingAudioData, getPlayingAudioDuration, getPlayingAudioTime, getPlayingPlaylist, getPlayingVideoDuration, getPlayingVideoState, getPlayingVideoTime, getPlaylists, getProject, getProjects, getShow, getShowLayout, getShows, getSlide, getVariable, getVariables } from "./apiGet"
-import { addToProject, audioSeekTo, changeDrawZoom, changeShowLayout, changeVariable, createProject, deleteProject, disableSlide, editTimer, getClearedState, getMediaLoopState, getPDFThumbnails, getPlainText, getShowGroups, getTimersDetailed, gotoGroup, moveStageConnection, muteChannel, pauseAudio, pauseTimerById, pauseTimerByName, playAudio, playMedia, removeProjectItem, renameProject, selectEffectById, selectProjectById, selectProjectByIndex, selectProjectByName, selectShowById, selectShowByName, selectSlideByIndex, selectSlideByName, setNextSlideTimer, setShowAPI, startPlaylistByName, startProjectItemByName, stopAudio, stopTimerById, stopTimerByName, timerSeekAdd, timerSeekTo, toggleAudioRecording, toggleIcecast, toggleLock, toggleMediaLoop, toggleMediaMute, toggleOutputRecording, toggleSttListening, updateVolumeValues, videoSeekTo } from "./apiHelper"
+import { addToProject, audioSeekTo, changeShowLayout, changeVariable, createProject, deleteProject, disableSlide, editTimer, getClearedState, getMediaLoopState, getPDFThumbnails, getPlainText, getShowGroups, getTimersDetailed, gotoGroup, moveStageConnection, muteChannel, pauseAudio, pauseTimerById, pauseTimerByName, playAudio, playMedia, removeProjectItem, renameProject, selectEffectById, selectProjectById, selectProjectByIndex, selectProjectByName, selectShowById, selectShowByName, selectSlideByIndex, selectSlideByName, setNextSlideTimer, setShowAPI, startPlaylistByName, startProjectItemByName, stopAudio, stopTimerById, stopTimerByName, timerSeekAdd, timerSeekTo, toggleAudioRecording, toggleIcecast, toggleLock, toggleMediaLoop, toggleMediaMute, toggleOutputRecording, updateVolumeValues, videoSeekTo } from "./apiHelper"
 import { oscToAPI } from "./apiOSC"
 import { emitData } from "./emitters"
 import { sendRestCommandSync } from "./rest"
+import { addMediaSlides } from "./apiMediaSlides"
 
 /// STEPS TO CREATE A CUSTOM API ACTION ///
 
@@ -87,7 +88,6 @@ export type API_camera = { name?: string; id: string; groupId?: string }
 export type API_screen = { name?: string; id: string }
 export type API_microphone = { name?: string; id: string }
 export type API_dynamic_value = { value: string; ref?: any }
-export type API_draw_zoom = { size?: number; x?: number; y?: number }
 export type API_edit_timer = { id: string; key: string; value: any }
 export type API_transition = {
     id?: "text" | "media" // default: "text"
@@ -187,7 +187,6 @@ export const API_ACTIONS = {
     clear_audio: () => clearAudio("", { clearPlaylist: true, commonClear: true }), // BC
     clear_next_timer: () => clearTimers(), // BC
     clear_scene: (data: API_id) => clearScene(data?.id),
-    clear_drawing: () => clearDrawing(),
 
     // MEDIA (Backgrounds)
     start_camera: (data: API_camera) => startCamera(data),
@@ -264,9 +263,6 @@ export const API_ACTIONS = {
     // FUNCTIONS
     change_variable: (data: API_variable) => changeVariable(data), // BC
 
-    // DRAW
-    change_draw_zoom: (data: API_draw_zoom) => changeDrawZoom(data),
-
     // CONNECTION
     sync_content_provider: () => contentProviderSync(),
     // sync_cloud_now
@@ -296,9 +292,6 @@ export const API_ACTIONS = {
     spotify_next: () => skipNext(),
     spotify_previous: () => skipPrev(),
 
-    // Smart
-    smart_toggle_stt: (data: API_toggle_specific = {}) => toggleSttListening(data),
-
     // OTHER
     close: () => save(true),
 
@@ -309,6 +302,7 @@ export const API_ACTIONS = {
 
     // ADD
     add_to_project: (data: API_add_to_project) => addToProject(data),
+    add_media_slides: (data: any) => addMediaSlides(data),
 
     // CREATE
     create_show: (data: API_create_show) => convertText({ ...data }),

@@ -3,7 +3,6 @@ import { get } from "svelte/store"
 import type { ToMainSendPayloads } from "../../types/IPC/ToMain"
 import { ToMain } from "../../types/IPC/ToMain"
 
-import { Transcript } from "../ai/stt/transcript"
 import { API_ACTIONS, triggerAction } from "../components/actions/api"
 import { receivedMidi } from "../components/actions/midi"
 import { receivedHid } from "../components/actions/hid"
@@ -26,12 +25,13 @@ import { importAction, importOverlay, importShow, importSpecific, importStage } 
 import { convertPowerpoint } from "../converters/powerpoint/powerpointImporter"
 import { addToProject, importProject, updateRecentlyAddedFiles } from "../converters/project"
 import { convertTexts } from "../converters/txt"
-import { activeEdit, activePage, activePopup, activeShow, activeTimers, aiSttStatus, alertMessage, audioData, currentOutputSettings, dataPath, driveKeys, events, folders, icecastStatus, media, mediaDownloads, outputs, overlays, pdfImports, popupData, presentationData, projects, projectTemplates, providerConnections, recentFiles, redoHistory, rtmpStatus, streamStats, shows, showsCache, spellcheck, stageShows, textCache, theme, themes, timers, undoHistory, variables, windowState } from "../stores"
+import { activeEdit, activePage, activePopup, activeShow, activeTimers, alertMessage, audioData, currentOutputSettings, dataPath, driveKeys, events, folders, icecastStatus, media, mediaDownloads, outputs, overlays, pdfImports, popupData, presentationData, projects, projectTemplates, providerConnections, recentFiles, redoHistory, rtmpStatus, streamStats, shows, showsCache, spellcheck, stageShows, textCache, theme, themes, timers, undoHistory, variables, windowState } from "../stores"
 import { newToast } from "../utils/common"
 import { translateText } from "../utils/language"
 import { initializeClosing, saveComplete } from "../utils/save"
 import { invalidateSearchIndex } from "../utils/searchFast"
 import { updateSettings, updateSyncedSettings, updateThemeValues } from "../utils/updateSettings"
+import { handleUpdateStatus } from "../utils/checkForUpdates"
 import type { MainReturnPayloads } from "./../../types/IPC/Main"
 import { Main } from "./../../types/IPC/Main"
 import { sendMain } from "./main"
@@ -109,6 +109,7 @@ export const mainResponses: MainResponses = {
         activePopup.set("alert")
     },
     [ToMain.TOAST]: (a) => newToast(a),
+    [ToMain.UPDATE_STATUS]: (a) => handleUpdateStatus(a),
     // GPU health degradation notice (electron utils/gpu.ts, ~20s after start): verbose alert with what
     // happened, the implications, and concrete remediation. Composed here so every string is i18n'd.
     [ToMain.GPU_HEALTH]: (a) => {
@@ -358,9 +359,5 @@ export const mainResponses: MainResponses = {
     // Timecode
     [Main.TIMECODE_VALUE]: (data) => updateTimelineTime(data!),
     [Main.TIMECODE_STATUS]: (data) => updateTimelineStatus(data!),
-    [Main.TIMECODE_AUDIO_DATA]: (data) => processTimecodeFrame(data!),
-
-    // AI
-    [ToMain.AI_STATUS]: (data) => aiSttStatus.set(data),
-    [ToMain.AI_TRANSCRIPT]: (data) => Transcript.push(data)
+    [Main.TIMECODE_AUDIO_DATA]: (data) => processTimecodeFrame(data!)
 }

@@ -42,9 +42,11 @@ export function withoutScriptureSettings<T>(value: T): T {
         data.special = { ...data.special }
         delete data.special.logSongUsage
     }
-    if (data.ai && typeof data.ai === "object") {
-        data.ai = { ...data.ai }
-        for (const key of ["scripture", "lyrics"]) delete data.ai[key]
-    }
+    // retired drawing and built-in AI settings are ignored
+    delete data.drawSettings
+    delete data.ai
+    if (data.activePage === "draw") data.activePage = "show"
+    if (data.settingsTab === "ai") data.settingsTab = "general"
+    if (["ai_chat", "ai_model_manager"].includes(data.activePopup)) data.activePopup = ""
     return data
 }

@@ -13,7 +13,7 @@ import { checkFFmpeg, checkWindowCapture, startScene, toggleOutputs } from "../c
 import { migrateOutputsRtmp } from "../components/helpers/rtmpDestinations"
 import { defaultThemes } from "../components/settings/tabs/defaultThemes"
 import { sendMain } from "../IPC/main"
-import { actionTags, actions, activePopup, activeProject, ai, alertUpdates, audioChannelsData, audioEffectPresets, audioEffects, audioFolders, audioPlaylists, audioStreams, autoOutput, autosave, calendarAddShow, calendars, categories, cloudSyncData, contentProviderData, customFonts, customMetadata, customizedIcons, deletedDefaults, disabledServers, drawSettings, drawer, drawerTabsData, driveData, effects, effectsLibrary, emitters, fullColors, globalRegexes, globalTags, groupNumbers, groups, interactions, labelsDisabled, language, loaded, loadedState, activeScenes, maxConnections, mediaFolders, mediaOptions, mediaTags, metronome, obsData, openedFolders, os, outLocked, outputs, playerTags, playerVideos, ports, profiles, projectView, resized, scenes, serverData, showRecentlyUsedProjects, slidesOptions, sorted, special, splitLines, styles, theme, themes, timeFormat, timecode, timeline, timerTags, timers, transitionData, variableTags, variables, version, videoMarkers } from "./../stores"
+import { actionTags, actions, activePopup, activeProject, alertUpdates, audioChannelsData, audioEffectPresets, audioEffects, audioFolders, audioPlaylists, audioStreams, autoOutput, autosave, calendarAddShow, calendars, categories, cloudSyncData, contentProviderData, customFonts, customMetadata, customizedIcons, deletedDefaults, disabledServers, drawer, drawerTabsData, driveData, effects, effectsLibrary, emitters, fullColors, globalRegexes, globalTags, groupNumbers, groups, interactions, labelsDisabled, language, loaded, loadedState, activeScenes, maxConnections, mediaFolders, mediaOptions, mediaTags, metronome, obsData, openedFolders, os, outLocked, outputs, playerTags, playerVideos, ports, profiles, projectView, resized, scenes, serverData, showRecentlyUsedProjects, slidesOptions, sorted, special, splitLines, styles, theme, themes, timeFormat, timecode, timeline, timerTags, timers, transitionData, variableTags, variables, version, videoMarkers } from "./../stores"
 import { normalizeCloudSyncSettings } from "./cloudSyncSettings"
 import { checkForUpdates } from "./checkForUpdates"
 import { isMainWindow, startAutosave } from "./common"
@@ -271,7 +271,6 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
     categories: (v: any) => categories.set(v),
     drawer: (v: any) => drawer.set(v),
     drawerTabsData: (v: any) => drawerTabsData.set(v),
-    drawSettings: (v: any) => drawSettings.set(v),
     groupNumbers: (v: any) => groupNumbers.set(v),
     fullColors: (v: any) => fullColors.set(v),
     groups: (v: any) => groups.set(v),
@@ -315,7 +314,6 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
     customMetadata: (v: any) => customMetadata.set(v),
     special: (v: any) => {
         if (v.capitalize_words === undefined) v.capitalize_words = "Jesus, Lord" // God
-        if (v.autoUpdates) sendMain(Main.AUTO_UPDATE)
         // don't backup when just initialized (or reset)
         if (!v.autoBackupPrevious) v.autoBackupPrevious = Date.now()
         if (v.startupProjectsList) {
@@ -359,6 +357,5 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
     obsData: (v: any) => obsData.set(v),
     effects: (a: any) => effects.set(a),
     deletedDefaults: (a: any) => deletedDefaults.set({ ...get(deletedDefaults), ...a }),
-    audioRouting: (v: any) => initAudioRouting(v),
-    ai: (a: any) => ai.set(a)
+    audioRouting: (v: any) => initAudioRouting(v)
 }

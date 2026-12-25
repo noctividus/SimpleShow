@@ -1,5 +1,4 @@
 <script lang="ts">
-    import SmartSettings from "../../ai/components/settings/SmartSettings.svelte"
     import { dictionary, settingsTab } from "../../stores"
     import { translateText } from "../../utils/language"
     import Icon from "../helpers/Icon.svelte"
@@ -36,8 +35,7 @@
         display_settings: "settings.outputs_hint",
         styles: "settings.styles_hint",
         audio: "settings.audio_hint",
-        profiles: "profile.profiles_hint",
-        ai: "ai.hint<br><br>ai.privacy_details"
+        profiles: "profile.profiles_hint"
     }
 
     let showGlobalOutputOptions = false
@@ -85,8 +83,6 @@
             <Profiles />
         {:else if tabId === "theme"}
             <Theme />
-        {:else if tabId === "ai"}
-            <SmartSettings />
         {:else if tabId === "other"}
             <Other />
         {/if}

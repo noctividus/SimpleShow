@@ -6,11 +6,9 @@ import type { ICommonTagsResult } from "music-metadata"
 import { type Writable, writable } from "svelte/store"
 import type { ContentProviderId } from "../electron/contentProviders/base/types"
 import type { TimecodeMode } from "../electron/timecode/timecode"
-import type { AiFeatureStatus } from "../types/ai/Ai"
 import type { AudioChannelData, AudioStream, MetronomeSettings, Playlist } from "../types/Audio"
 import type { AudioRoutingConfig } from "../types/AudioRouting"
 import type { Event } from "../types/Calendar"
-import type { Draw, DrawLine, DrawSettings, DrawTools } from "../types/Draw"
 import type { Effects } from "../types/Effects"
 import type { History, HistoryNew } from "../types/History"
 import type { ActiveEdit, Clipboard, Interaction, Media, MediaOptions, NumberObject, OS, Popups, Profiles, Selected, SlidesOptions, Variable } from "../types/Main"
@@ -20,8 +18,6 @@ import type { Action, CustomFont, Emitter, ID, Overlays, Scene, ShowGroups, Show
 import type { ServerData } from "../types/Socket"
 import type { ActiveStage, StageLayouts } from "../types/Stage"
 import type { Categories, DrawerTabs, EditMode, PlayerVideos, SettingsTabs, TopViews } from "../types/Tabs"
-import type { AiSuggestion } from "./../types/ai/Ai"
-import type { AiSettings } from "./../types/ai/AiSettings"
 import type { Outputs, RtmpStatus, StreamStats, SyncedOutputs } from "./../types/Output"
 import type { DrawerTabIds } from "./../types/Tabs"
 import type { AudioData } from "./audio/audioPlayer"
@@ -128,12 +124,6 @@ export const channelSidechainMultipliers: Writable<{ [channelId: string]: number
 export const isFadingOut: Writable<any> = writable(false)
 export const recordingChannels: Writable<{ [channelId: string]: boolean }> = writable({})
 
-// DRAW
-export const drawTool: Writable<DrawTools> = writable("focus")
-export const draw: Writable<null | Draw> = writable(null)
-export const paintCacheSlide: Writable<{ [key: string]: DrawLine[] }> = writable({})
-export const paintCache: Writable<DrawLine[]> = writable([])
-
 // OUTPUTS
 export const outputDisplay: Writable<boolean> = writable(false)
 export const outputState: Writable<{ id: string; active: boolean | "invisible" }[]> = writable([])
@@ -213,14 +203,6 @@ export const recentFiles: Writable<{ all: string[]; cleared: string[]; projectMe
 export const statusIndicator: Writable<string> = writable("")
 export type SlideHighlight = { indexes: number[]; color?: string; icon?: string } | null
 export const slideDeleteHighlight: Writable<SlideHighlight> = writable(null)
-
-// AI
-export const aiSttStatus: Writable<{ state: "inactive" | "listening" | "stopped" | "error"; message?: string }> = writable({ state: "inactive" })
-export const aiLlmStatus: Writable<AiFeatureStatus> = writable({ state: "stopped" })
-export const aiSuggestions: Writable<AiSuggestion[]> = writable([])
-export const aiSmartAction: Writable<AiSuggestion | null> = writable(null)
-export const sttTranscript: Writable<{ finalized: string; unprocessed: string }> = writable({ finalized: "", unprocessed: "" })
-export const sttTempDisabled: Writable<boolean> = writable(false)
 
 // ----- SAVED VARIABLES -----
 
@@ -309,9 +291,6 @@ export const calendars: Writable<{ [key: string]: any }> = writable({}) // {}
 export const events: Writable<{ [key: string]: Event }> = writable({}) // {}
 export const calendarAddShow: Writable<string> = writable("") // ""
 
-// DRAW
-export const drawSettings: Writable<DrawSettings> = writable({}) // {}
-
 // STAGE
 export const stageShows: Writable<StageLayouts> = writable({}) // {default}
 
@@ -389,9 +368,6 @@ export const cloudSyncData: Writable<{ enabled?: boolean; id?: string; deviceNam
 export const driveKeys: Writable<any> = writable({})
 export const driveData: Writable<any> = writable({ mainFolderId: null, disabled: false, initializeMethod: null, disableUpload: false })
 
-// AI
-export const ai: Writable<AiSettings> = writable({}) // {}
-
 // ----- STORES LIST -----
 
 // export all stores as object for easy calling
@@ -419,9 +395,6 @@ export const $ = {
     playingAudio,
     playingVideos,
     visualizerData,
-    drawTool,
-    draw,
-    paintCache,
     outputDisplay,
     currentOutputSettings,
     slideTimers,
@@ -456,7 +429,6 @@ export const $ = {
     audioFolders,
     playerVideos,
     events,
-    drawSettings,
     stageShows,
     drawerTabsData,
     drawer,

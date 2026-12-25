@@ -52,6 +52,6 @@ export interface DrawerTabs {
 }
 
 export type DrawerTabIds = "shows" | "media" | "overlays" | "audio" | "calendar" | "timers" | "functions"
-export type SettingsTabs = "general" | "files" | "display_settings" | "audio" | "styles" | "connection" | "profiles" | "theme" | "ai" | "other" // "calendar"
-export type TopViews = "show" | "edit" | "reflow" | "draw" | "stage" | "calendar" | "settings"
+export type SettingsTabs = "general" | "files" | "display_settings" | "audio" | "styles" | "connection" | "profiles" | "theme" | "other" // "calendar"
+export type TopViews = "show" | "edit" | "reflow" | "stage" | "calendar" | "settings"
 export type EditMode = "default" | "text_edit"

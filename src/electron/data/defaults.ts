@@ -67,8 +67,7 @@ export const defaultSettings: { [key in SaveListSettings]: any } = {
     timeline: {},
     timecode: {},
     contentProviderData: {},
-    obsData: {},
-    ai: {}
+    obsData: {}
 }
 
 export const defaultSyncedSettings: { [key in SaveListSyncedSettings]: any } = {
@@ -76,7 +75,6 @@ export const defaultSyncedSettings: { [key in SaveListSyncedSettings]: any } = {
         song: { name: "category.media", icon: "media", default: true },
         presentation: { name: "category.presentation", icon: "presentation", default: true }
     },
-    drawSettings: {},
     styles: {},
     profiles: {},
     timers: {

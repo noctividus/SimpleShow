@@ -3,10 +3,10 @@ import { OUTPUT, REMOTE, STAGE } from "../../types/Channels"
 import { AudioPlayer } from "../audio/audioPlayer"
 import { midiInListen } from "../components/actions/midi"
 import { hidInListen } from "../components/actions/hid"
-import { getAllActiveOutputIds, getAllNormalOutputs, updateSyncedOutputs } from "../components/helpers/output"
+import { updateSyncedOutputs } from "../components/helpers/output"
 import { loadShows } from "../components/helpers/setShow"
 import { getShowCacheId, syncCachedShows, updateCachedShow, updateCachedShows, updateShowsList } from "../components/helpers/show"
-import { actions, actionTags, activeProject, activeShow, activeTimers, audioChannelsData, audioData, audioRouting, cachedShowsData, categories, colorbars, customMessageCredits, customMetadata, displayMessage, draw, drawSettings, drawTool, driveKeys, effects, events, folders, globalRegexes, groups, livePrepare, media, metronome, metronomeTimer, openedFolders, outputs, outputSlideCache, overlayCategories, overlays, playerVideos, playingAudio, playingVideoState, projects, refreshSlideThumbnails, runningActions, shows, showsCache, slideTimelineSpeedMultiplier, special, stageShows, styles, syncedOutputs, theme, themes, timeFormat, timers, timerTags, transitionData, variables, variableTags } from "../stores"
+import { actions, actionTags, activeProject, activeShow, activeTimers, audioChannelsData, audioData, audioRouting, cachedShowsData, categories, colorbars, customMessageCredits, customMetadata, displayMessage, driveKeys, effects, events, folders, globalRegexes, groups, livePrepare, media, metronome, metronomeTimer, openedFolders, outputs, outputSlideCache, overlayCategories, overlays, playerVideos, playingAudio, playingVideoState, projects, refreshSlideThumbnails, runningActions, shows, showsCache, slideTimelineSpeedMultiplier, special, stageShows, styles, syncedOutputs, theme, themes, timeFormat, timers, timerTags, transitionData, variables, variableTags } from "../stores"
 import { hasNewerUpdate } from "./common"
 import { driveConnect } from "./drive"
 import { convertBackgrounds, getFilteredAudioChannels } from "./remoteTalk"
@@ -145,34 +145,6 @@ export function storeSubscriber() {
                 return currentData
             })
         )
-    })
-
-    draw.subscribe((data) => {
-        // if (await hasNewerUpdate("LISTENER_DRAW")) return
-
-        const activeOutputIds = getAllActiveOutputIds()
-        getAllNormalOutputs().forEach(({ id }) => {
-            if (activeOutputIds.includes(id)) send(OUTPUT, ["DRAW"], { id, data })
-            else send(OUTPUT, ["DRAW"], { id, data: null })
-        })
-    })
-    drawTool.subscribe((data) => {
-        // WIP changing tool while output is not active, will not update tool in output if set to active before changing tool again
-        const activeOutputIds = getAllActiveOutputIds()
-        getAllNormalOutputs().forEach(({ id }) => {
-            if (activeOutputIds.includes(id)) send(OUTPUT, ["DRAW_TOOL"], { id, data })
-            else send(OUTPUT, ["DRAW_TOOL"], { id, data: "focus" })
-        })
-    })
-    drawSettings.subscribe((data) => {
-        const activeOutputIds = getAllActiveOutputIds()
-        getAllNormalOutputs().forEach(({ id }) => {
-            if (activeOutputIds.includes(id)) send(OUTPUT, ["DRAW_SETTINGS"], data)
-            else {
-                send(OUTPUT, ["DRAW_TOOL"], { id, data: "focus" })
-                send(OUTPUT, ["DRAW"], { id, data: null })
-            }
-        })
     })
 
     transitionData.subscribe((data) => {
@@ -382,10 +354,6 @@ const initalOutputData = {
     OVERLAYS: "overlays",
     EVENTS: "events",
     GROUPS: "groups",
-
-    DRAW: { data: "draw" },
-    DRAW_TOOL: { data: "drawTool" },
-    DRAW_SETTINGS: "drawSettings",
 
     VISUALIZER_DATA: "visualizerData",
     MEDIA: "media",

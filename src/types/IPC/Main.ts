@@ -9,12 +9,11 @@ import type { ContentFile, ContentLibraryCategory, ContentProviderId } from "../
 import type { _store } from "../../electron/data/store"
 import type { EncoderDetection } from "../../electron/streaming/encoderDetection"
 import type { TimecodeMode } from "../../electron/timecode/timecode"
-import type { AIProviderId, AiSetupOptions, EngineStatus } from "../ai/Ai"
-import type { SttEngineOptions } from "../ai/AiSettings"
 import type { ErrorLog, FileFolder, MainFilePaths, Media, MediaCodecInfo, OS, SpotifyState, Subtitle } from "../Main"
 import type { Output } from "../Output"
 import type { Folders, Projects } from "../Projects"
 import type { Dictionary, Resolution, Themes } from "../Settings"
+import type { UpdateCheckOptions, UpdateCheckResult } from "../Updates"
 import type { Overlays, Show, Shows, TrimmedShows } from "../Show"
 import type { ServerData } from "../Socket"
 import type { StageLayouts } from "../Stage"
@@ -67,6 +66,7 @@ export enum Main {
     ////
     SHOWS = "SHOWS",
     AUTO_UPDATE = "AUTO_UPDATE",
+    UPDATE_DOWNLOAD = "UPDATE_DOWNLOAD",
     URL = "URL",
     LANGUAGE = "LANGUAGE",
     GET_PATHS = "GET_PATHS",
@@ -171,20 +171,11 @@ export enum Main {
     FFMPEG_DOWNLOAD = "FFMPEG_DOWNLOAD",
     // Streaming encoder
     ENCODER_DETECT = "ENCODER_DETECT",
-    SET_RTMP_ENCODER = "SET_RTMP_ENCODER",
-    // AI
-    AI_GET_MODELS = "AI_GET_MODELS",
-    AI_GET_BIN = "AI_GET_BIN",
-    AI_LISTEN_START = "AI_LISTEN_START",
-    AI_LISTEN_STOP = "AI_LISTEN_STOP",
-    AI_AUDIO_DATA = "AI_AUDIO_DATA",
-    AI_GET_STATUS = "AI_GET_STATUS",
-    AI_SETUP = "AI_SETUP",
-    AI_SET_KEY = "AI_SET_KEY",
-    AI_LLM_COMPLETE = "AI_LLM_COMPLETE"
+    SET_RTMP_ENCODER = "SET_RTMP_ENCODER"
 }
 
 export interface MainSendPayloads {
+    [Main.AUTO_UPDATE]: UpdateCheckOptions
     // DEV
     [Main.LOG]: any
     /////
@@ -279,17 +270,10 @@ export interface MainSendPayloads {
     // Streaming encoder
     [Main.ENCODER_DETECT]: { force?: boolean } | undefined
     [Main.SET_RTMP_ENCODER]: { outputId: string; encoder: string }
-    // AI
-    [Main.AI_GET_MODELS]: { providerId: AIProviderId }
-    [Main.AI_LISTEN_START]: { engine: string; engineOptions: SttEngineOptions }
-    [Main.AI_AUDIO_DATA]: { buffer: Uint8Array }
-    [Main.AI_GET_STATUS]: { engineId?: string; modelId?: string; customPath?: string } | undefined
-    [Main.AI_SETUP]: AiSetupOptions
-    [Main.AI_SET_KEY]: { providerId: AIProviderId; key: string }
-    [Main.AI_LLM_COMPLETE]: { providerId: AIProviderId; model: string; options: { systemPrompt?: string; prompt: string; jsonSchema?: any; temperature?: number; maxTokens?: number } }
 }
 
 export interface MainReturnPayloads {
+    [Main.AUTO_UPDATE]: Promise<UpdateCheckResult>
     // DEV
     [Main.IS_DEV]: boolean
     [Main.GET_CACHE_PATH]: string
@@ -380,13 +364,6 @@ export interface MainReturnPayloads {
     [Main.FFMPEG_DOWNLOAD]: Promise<{ success: boolean; error?: string }>
     // Streaming encoder
     [Main.ENCODER_DETECT]: Promise<EncoderDetection>
-    // AI
-    [Main.AI_GET_BIN]: Promise<{ path: string; name: string; size: number }[]>
-    [Main.AI_LISTEN_START]: Promise<{ started: boolean; error?: string }>
-    [Main.AI_GET_STATUS]: Promise<{ [key: string]: EngineStatus }>
-    [Main.AI_SETUP]: Promise<boolean>
-    [Main.AI_SET_KEY]: Promise<boolean>
-    [Main.AI_LLM_COMPLETE]: Promise<{ text: string; error?: string; code?: string; retryAfter?: number }>
 }
 
 ///////////

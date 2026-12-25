@@ -7,11 +7,6 @@ import type { MainResponses } from "../../types/IPC/Main"
 import { Main } from "../../types/IPC/Main"
 import { ToMain } from "../../types/IPC/ToMain"
 import type { ErrorLog, OS } from "../../types/Main"
-import { completeLLM, fetchProviderModels } from "../ai/llm/llmProviders"
-import { setAiKey } from "../ai/setup/aiKeys"
-import { aiHandleLocalSetup, LocalModelManager } from "../ai/setup/LocalModelManager"
-import { aiGetModelStatus } from "../ai/setup/status"
-import { SpeechToText } from "../ai/stt/SpeechToTextManager"
 import { getAudioMetadata } from "../audio/audio"
 import { openNowPlaying, setPlayingState, unsetPlayingAudio } from "../audio/nowPlaying"
 import { CaptureHelper } from "../capture/CaptureHelper"
@@ -43,7 +38,7 @@ import { closeMidiInPorts, getMidiInputs, getMidiOutputs, receiveMidi, sendMidi 
 import { deleteShows, deleteShowsNotIndexed, getAllShows, getEmptyShows, refreshAllShows } from "../utils/shows"
 import { correctSpelling } from "../utils/spellcheck"
 import { executeSpotifyCommand, getSpotifyState } from "../utils/spotify"
-import checkForUpdates from "../utils/updater"
+import checkForUpdates, { downloadAndInstallUpdate } from "../utils/updater"
 import { sendToMain } from "./main"
 
 // no need to await Promise returns here
@@ -88,7 +83,8 @@ export const mainResponses: MainResponses = {
     [Main.SHOW]: (data) => loadShow(data),
     // MAIN
     [Main.SHOWS]: (() => loadShowsAsync()) as any,
-    [Main.AUTO_UPDATE]: () => checkForUpdates(),
+    [Main.AUTO_UPDATE]: (data) => checkForUpdates(data),
+    [Main.UPDATE_DOWNLOAD]: () => downloadAndInstallUpdate(),
     [Main.URL]: (data) => openURL(data),
     [Main.LANGUAGE]: (data) => setGlobalMenu(data.strings),
     [Main.GET_PATHS]: () => getPaths(),
@@ -247,17 +243,7 @@ export const mainResponses: MainResponses = {
             sendToMain(ToMain.MEDIA_DOWNLOAD_PROGRESS, { url: "ffmpeg", name: "FFmpeg", progress: 0, total: 0, status: "error" })
             return { success: false, error: error?.message || "Unknown download error" }
         }
-    },
-    // AI
-    [Main.AI_GET_MODELS]: (data) => fetchProviderModels(data.providerId),
-    [Main.AI_GET_BIN]: () => LocalModelManager.getDownloadedBinFiles(),
-    [Main.AI_LISTEN_START]: (data) => SpeechToText.listen(data.engine, data.engineOptions),
-    [Main.AI_LISTEN_STOP]: () => SpeechToText.stop(),
-    [Main.AI_AUDIO_DATA]: (data) => SpeechToText.pushAudio(data.buffer),
-    [Main.AI_GET_STATUS]: (data) => aiGetModelStatus(data),
-    [Main.AI_SETUP]: (data) => aiHandleLocalSetup(data),
-    [Main.AI_SET_KEY]: (data) => setAiKey(data),
-    [Main.AI_LLM_COMPLETE]: (data) => completeLLM(data)
+    }
 }
 
 /// ///////

@@ -7,7 +7,7 @@ import { runAction } from "../components/actions/actions"
 import { getDynamicValue } from "../components/edit/scripts/itemHelpers"
 import { clone } from "../components/helpers/array"
 import { receiveMainGlobal } from "../IPC/main"
-import { actions, activePopup, activeProject, activeShow, activeTimers, alertMessage, allOutputs, audioChannelsData, audioData, cachedDynamicValues, categories, closeAd, colorbars, customMessageCredits, customMetadata, displayMessage, draw, drawSettings, drawTool, driveData, dynamicValueData, effects, events, focusMode, globalRegexes, groups, livePrepare, media, metronome, metronomeTimer, ndiData, omtData, outputDisplay, outputs, outputSlideCache, outputState, playerVideos, playingAudioPaths, playingVideoState, popupData, projects, shows, showsCache, presenting, slideTimelineSpeedMultiplier, special, stageShows, styles, renderGroups, syncedOutputs, timeFormat, timers, transitionData, variables, visualizerData, websiteAction } from "../stores"
+import { actions, activePopup, activeProject, activeShow, activeTimers, alertMessage, allOutputs, audioChannelsData, audioData, cachedDynamicValues, categories, closeAd, colorbars, customMessageCredits, customMetadata, displayMessage, driveData, dynamicValueData, effects, events, focusMode, globalRegexes, groups, livePrepare, media, metronome, metronomeTimer, ndiData, omtData, outputDisplay, outputs, outputSlideCache, outputState, playerVideos, playingAudioPaths, playingVideoState, popupData, projects, shows, showsCache, presenting, slideTimelineSpeedMultiplier, special, stageShows, styles, renderGroups, syncedOutputs, timeFormat, timers, transitionData, variables, visualizerData, websiteAction } from "../stores"
 import { newToast } from "./common"
 import { syncDrive } from "./drive"
 import { setLanguage } from "./language"
@@ -156,9 +156,6 @@ export const receiveOUTPUTasOUTPUT: any = {
     EVENTS: (a: any) => events.set(a),
     GROUPS: (a: any) => groups.set(a),
 
-    DRAW: (a: any) => draw.set(a.data),
-    DRAW_TOOL: (a: any) => drawTool.set(a.data),
-    DRAW_SETTINGS: (a: any) => drawSettings.set(a),
     VISUALIZER_DATA: (a: any) => visualizerData.set(a),
     MEDIA: (a: any) => media.set(a),
     OUT_SLIDE_CACHE: (a: any) => outputSlideCache.set(a),

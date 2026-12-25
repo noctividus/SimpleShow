@@ -2,6 +2,7 @@ import type { ICommonTagsResult } from "music-metadata"
 import type { ContentProviderId } from "../../electron/contentProviders/base/types"
 import type { RtmpStatus, StreamStats } from "../Output"
 import type { TrimmedShows } from "../Show"
+import type { UpdateStatus } from "../Updates"
 
 export enum ToMain {
     ALERT = "ALERT",
@@ -20,9 +21,6 @@ export enum ToMain {
     STREAM_STATS = "STREAM_STATS",
     ICECAST_STATUS = "ICECAST_STATUS",
     GPU_HEALTH = "GPU_HEALTH",
-    // AI
-    AI_STATUS = "AI_STATUS",
-    AI_TRANSCRIPT = "AI_TRANSCRIPT",
     // Unified provider callbacks
     PROVIDER_CONNECT = "PROVIDER_CONNECT",
     WEBSOCKET = "WEBSOCKET",
@@ -38,7 +36,8 @@ export enum ToMain {
     OPEN_FOLDER2 = "OPEN_FOLDER2",
     OPEN_FILE2 = "OPEN_FILE2",
     RECEIVE_MIDI2 = "RECEIVE_MIDI2",
-    HID_DATA = "HID_DATA"
+    HID_DATA = "HID_DATA",
+    UPDATE_STATUS = "UPDATE_STATUS"
 }
 export interface ToMainSendPayloads {
     [ToMain.ALERT]: string
@@ -72,10 +71,8 @@ export interface ToMainSendPayloads {
     [ToMain.OPEN_FOLDER2]: { channel: string; path: string }
     [ToMain.OPEN_FILE2]: { channel: string; id: string; files: string[]; content: { [key: string]: string } }
     [ToMain.RECEIVE_MIDI2]: { id: string; values: any; type: "noteon" | "noteoff" | "control" }
-    // AI
-    [ToMain.AI_STATUS]: { state: "listening" | "stopped" | "error"; message?: string }
-    [ToMain.AI_TRANSCRIPT]: { text: string; interim?: boolean; startMs?: number; endMs?: number; language?: string; music?: boolean; utteranceEnd?: boolean; confidence?: number; glue?: boolean }
     [ToMain.HID_DATA]: { path?: string; data: number[] }
+    [ToMain.UPDATE_STATUS]: UpdateStatus
 }
 
 export interface ToMainReturnPayloads {

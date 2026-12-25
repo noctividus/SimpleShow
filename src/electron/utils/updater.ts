@@ -1,76 +1,102 @@
-// import { Notification, app } from "electron"
+import { app } from "electron"
 import { autoUpdater } from "electron-updater"
-import { isProd } from ".."
+import { isProd, mainWindow } from ".."
 import { UPDATES_ENABLED } from "../../types/BuildConfig"
+import { MAIN } from "../../types/IPC/Main"
+import { ToMain } from "../../types/IPC/ToMain"
+import type { UpdateCheckOptions, UpdateCheckResult, UpdateStatus } from "../../types/Updates"
+import { describeUpdateError, getUpdateFeed, releaseNotesToText, shouldAllowPrerelease } from "./updaterLogic"
 
+// SimpleShow never downloads or installs an update in the background.
+// Downloads start only after the user confirms, and the install runs right after that download.
 autoUpdater.autoDownload = false
 autoUpdater.autoInstallOnAppQuit = false
 
-// let notification: Notification | null
+let listenersReady = false
+let userConfirmedDownload = false
+let availableVersion = ""
 
-export default async function checkForUpdates() {
-    if (!UPDATES_ENABLED || !isProd) return
+function sendStatus(status: UpdateStatus) {
+    if (!mainWindow || mainWindow.isDestroyed() || !mainWindow.webContents || mainWindow.webContents.isDestroyed?.()) return
+    mainWindow.webContents.send(MAIN, { channel: ToMain.UPDATE_STATUS, data: status })
+}
+
+function configureUpdater(includeBeta: boolean) {
+    autoUpdater.autoDownload = false
+    autoUpdater.autoInstallOnAppQuit = false
+    autoUpdater.allowPrerelease = shouldAllowPrerelease(app.getVersion(), includeBeta)
+    autoUpdater.setFeedURL(getUpdateFeed())
+
+    if (listenersReady) return
+    listenersReady = true
+
+    autoUpdater.on("download-progress", (progress) => {
+        if (!userConfirmedDownload) return
+        sendStatus({ state: "downloading", version: availableVersion, percent: Math.round(progress?.percent || 0) })
+    })
+
+    autoUpdater.on("update-downloaded", (info) => {
+        if (!userConfirmedDownload) return
+        userConfirmedDownload = false
+        sendStatus({ state: "downloaded", version: info?.version || availableVersion })
+        // give the window a moment to show "Installing..." before quitting
+        setTimeout(() => autoUpdater.quitAndInstall(true, true), 1500)
+    })
+
+    autoUpdater.on("error", (err) => {
+        console.error("Auto-update error:", err)
+        if (!userConfirmedDownload) return
+        userConfirmedDownload = false
+        sendStatus({ state: "error", version: availableVersion, message: describeUpdateError(err) })
+    })
+}
+
+// Checks GitHub Releases for a newer SimpleShow version. Never downloads anything.
+export default async function checkForUpdates(options?: UpdateCheckOptions): Promise<UpdateCheckResult> {
+    const currentVersion = app.getVersion()
+
+    if (!UPDATES_ENABLED) return { status: "disabled", currentVersion }
+    if (!isProd) return { status: "dev", currentVersion }
 
     try {
-        autoUpdater.setFeedURL({ provider: "github", owner: "noctividus", repo: "SimpleShow" })
-        await autoUpdater.checkForUpdatesAndNotify()
+        configureUpdater(!!options?.includeBeta)
+        const result = await autoUpdater.checkForUpdates()
+
+        if (result?.isUpdateAvailable && result.updateInfo?.version) {
+            availableVersion = result.updateInfo.version
+            return {
+                status: "available",
+                currentVersion,
+                latestVersion: availableVersion,
+                notes: releaseNotesToText(result.updateInfo.releaseNotes),
+                releaseUrl: `https://github.com/noctividus/SimpleShow/releases`
+            }
+        }
+
+        return { status: "none", currentVersion, latestVersion: result?.updateInfo?.version || currentVersion }
     } catch (err) {
-        console.error("Auto-update error:", err)
+        console.error("Auto-update check failed:", err)
+        return { status: "error", currentVersion, message: describeUpdateError(err) }
     }
+}
 
-    // {
-    //   title: app.getName(),
-    //   body: "Downloading new update...",
-    // }
+// Called only after the user chose "Update now". Downloads, then installs and restarts.
+export async function downloadAndInstallUpdate() {
+    if (!UPDATES_ENABLED || !isProd) return
+    if (userConfirmedDownload) return
 
-    // autoUpdater.logger = console;
+    userConfirmedDownload = true
+    sendStatus({ state: "downloading", version: availableVersion, percent: 0 })
 
-    // autoUpdater.on("update-available", () => {
-    //   notification = new Notification({
-    //     title: app.getName(),
-    //     body: "Updates are available. Click to download.",
-    //     silent: true,
-    //     icon: nativeImage.createFromPath(join(__dirname, "..", "..", "public", "icon.png")),
-    //   })
-    //   notification.show()
-    //   notification.on("click", () => {
-    //     autoUpdater.downloadUpdate().catch((err) => {
-    //       console.error(JSON.stringify(err))
-    //     })
-    //   })
-    // })
-
-    // // autoUpdater.on("update-not-available", () => {
-    // //   notification = new Notification({
-    // //     title: app.getName(),
-    // //     body: "Your software is up to date.",
-    // //     silent: true,
-    // //     icon: nativeImage.createFromPath(join(__dirname, "..", "..", "public", "icon.png"))
-    // //   })
-    // //   notification.show()
-    // // })
-
-    // autoUpdater.on("update-downloaded", () => {
-    //   notification = new Notification({
-    //     title: app.getName(),
-    //     body: "The updates are ready. Click to quit and install.",
-    //     silent: true,
-    //     icon: nativeImage.createFromPath(join(__dirname, "..", "..", "public", "icon.png")),
-    //   })
-    //   notification.show()
-    //   notification.on("click", () => {
-    //     autoUpdater.quitAndInstall()
-    //   })
-    // })
-
-    // autoUpdater.on("error", (err) => {
-    //   notification = new Notification({
-    //     title: app.getName(),
-    //     body: "Error: " + JSON.stringify(err) + "\n" + autoUpdater.getFeedURL(),
-    //     silent: true,
-    //     // icon: nativeImage.createFromPath(join(__dirname, "..", "..", "public", "icon.png")),
-    //   })
-
-    //   notification.show()
-    // })
+    try {
+        autoUpdater.autoDownload = false
+        autoUpdater.autoInstallOnAppQuit = false
+        await autoUpdater.downloadUpdate()
+    } catch (err) {
+        console.error("Auto-update download failed:", err)
+        if (userConfirmedDownload) {
+            userConfirmedDownload = false
+            sendStatus({ state: "error", version: availableVersion, message: describeUpdateError(err) })
+        }
+    }
 }

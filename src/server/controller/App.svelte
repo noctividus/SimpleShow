@@ -6,50 +6,7 @@
 
     console.log(socket)
 
-    let outputId: string = ""
 
-    socket.on("connect", () => {
-        // id = socket.id
-        socket.emit("CONTROLLER", { channel: "GET_OUTPUT_ID" })
-    })
-
-    let aspectRatio = 16 / 9
-    let thumbnailBackground: string = ""
-
-    socket.on("CONTROLLER", (msg) => {
-        if (msg.channel !== "OUTPUT_FRAME") console.log("MESSAGE:", msg)
-        switch (msg.channel) {
-            case "OUTPUT_FRAME":
-                thumbnailBackground = msg.data.frame || ""
-                if (msg.data.width && msg.data.height) aspectRatio = msg.data.width / msg.data.height
-                frameReceived = true
-                break
-            case "GET_OUTPUT_ID":
-                outputId = msg.data
-                break
-        }
-    })
-
-    let thumbnailInterval: any = null
-    let frameReceived = true
-    let lastFrameRequest = 0
-    $: {
-        if (thumbnailInterval) {
-            clearInterval(thumbnailInterval)
-            thumbnailInterval = null
-        }
-        if (draw) {
-            requestThumbnail()
-            thumbnailInterval = setInterval(requestThumbnail, mouseDown ? 150 : 800)
-        }
-    }
-
-    function requestThumbnail() {
-        if (!outputId || (!frameReceived && Date.now() - lastFrameRequest < 2000)) return
-        frameReceived = false
-        lastFrameRequest = Date.now()
-        socket.emit("CONTROLLER", { channel: "OUTPUT_FRAME", data: { outputId, drawing: mouseDown } })
-    }
 
     function sendAction(id: string) {
         socket.emit("CONTROLLER", { channel: "ACTION", data: { id } })
@@ -64,49 +21,6 @@
 
     let justCleared: any = null
 
-    let draw = false
-    let mouseDown = false
-    function mousedown() {
-        mouseDown = true
-    }
-    function mouseup() {
-        if (!mouseDown) return
-        mouseDown = false
-
-        let data: any = { offset: null }
-        if (tool === "Zoom") data.tool = null
-
-        socket.emit("CONTROLLER", {
-            channel: "FOCUS",
-            data
-        })
-    }
-
-    let padElem: HTMLElement | undefined
-    function mousemove(e: any) {
-        if (!mouseDown || !padElem) return
-
-        var elemRect = padElem.getBoundingClientRect()
-        var x = (e.pageX ?? e.targetTouches[0].pageX) - elemRect.left
-        var y = (e.pageY ?? e.targetTouches[0].pageY) - elemRect.top
-
-        let offset = { x: x / elemRect.width, y: y / elemRect.height }
-        offset = {
-            x: Math.max(0, Math.min(offset.x, 1)),
-            y: Math.max(0, Math.min(offset.y, 1))
-        }
-
-        socket.emit("CONTROLLER", {
-            channel: "FOCUS",
-            data: { offset, tool: tool.toLowerCase() }
-        })
-    }
-
-    const tools: string[] = ["Focus", "Pointer", "Zoom", "Particles", "Paint"]
-    let tool = "Focus"
-    function changeTool(e: any) {
-        tool = e.target.value
-    }
 
     // keyboard shortcuts
     function keydown(e: KeyboardEvent) {
@@ -120,35 +34,10 @@
         else if (e.key === "Escape") sendAction("clear")
     }
 
-    let windowHeight: number = 0
 </script>
 
-<svelte:window bind:innerHeight={windowHeight} on:keydown={keydown} on:mouseup={mouseup} on:touchend={mouseup} on:mousemove={mousemove} on:touchmove={mousemove} />
+<svelte:window on:keydown={keydown} />
 
-{#if draw}
-    <div class="draw">
-        <select name="tools" value={tool} on:change={changeTool}>
-            {#each tools as toolKey}
-                <option value={toolKey}>{toolKey}</option>
-            {/each}
-        </select>
-
-        <div bind:this={padElem} class="pad" style="--aspect-ratio: {thumbnailBackground ? aspectRatio : 1}; aspect-ratio: var(--aspect-ratio);" on:mousedown={mousedown} on:touchstart={mousedown}>
-            {#if thumbnailBackground}
-                <div class="thumbnail">
-                    <!-- object-fit: {thumbnailBackground.mediaStyle?.fit || 'contain'}; -->
-                    <img src={thumbnailBackground} alt="" style="width: 100%;height: 100%;object-fit: fill;opacity: 0.5;" />
-                </div>
-            {/if}
-        </div>
-
-        {#if tool === "Paint"}
-            <button on:click={() => sendAction("clear_painting")} title="Clear painting">
-                <Icon id="clear" size={2} white right />
-            </button>
-        {/if}
-    </div>
-{:else}
     <div class="controller">
         <button class="quart" on:click={() => sendAction("previous")}>
             <Icon id="previous" size={4} />
@@ -163,24 +52,6 @@
             <!-- <Icon id={justCleared ? "clear" : "slide"} size={4} white /> -->
         </button>
     </div>
-{/if}
-
-{#if windowHeight < 300}
-    <div class="toggle-single">
-        <button on:click={() => (draw = !draw)} title="Toggle draw mode">
-            <Icon id={draw ? "pad" : "draw"} size={2} white />
-        </button>
-    </div>
-{:else}
-    <div class="toggles">
-        <button on:click={() => (draw = false)} class="noright" style={draw ? "background-color: var(--primary-darker);" : ""}>
-            <Icon id="pad" size={2.5} white={draw === true} />
-        </button>
-        <button on:click={() => (draw = true)} class="noleft" style={draw ? "" : "background-color: var(--primary-darker);"}>
-            <Icon id="draw" size={2.5} white={draw === false} />
-        </button>
-    </div>
-{/if}
 
 <style>
     :global(*) {

@@ -1,12 +1,39 @@
 # SimpleShow
 
-SimpleShow is presentation software for output, media, slides and stage displays, maintained by Rich Mayfield.
+## What this is
+
+SimpleShow is a stripped-down version of [FreeShow](https://github.com/ChurchApps/FreeShow), forked from FreeShow and maintained by Rich Mayfield. The goal is simple: remove everything that isn't just clean display.
+
+That means no lyrics, no Bible or scripture tools, no chord charts or song arrangements, no CCLI tracking, and no church or service connections (such as Planning Center, ChurchApps/B1, OnStage, or AmazingLife). It also strips out slide templates, overlays, live layer toggles, NDI/camera/screen inputs, audio input and routing, metadata panels, and the bottom drawer.
+
+What remains is focused on presenting media cleanly:
+- **Slides and media:** Drag images or local videos straight into a show to create full-slide media items (fitted on a black background and labeled by filename), add YouTube and Vimeo clips as regular slides, and drag slides to reorder them.
+- **Video playback:** Set video in and out points with live preview scrubbing (by dragging handles, scrolling, or typing timestamps) and control playback volume directly under the preview, with audio sent straight to the default output.
+- **Stage and room controls:** Output cleanly to a main screen and a stage display, with the current clock, a single show timer, and a quick message box to display messages on the stage screen or main output kept at the bottom of the right panel.
 
 Based on [FreeShow](https://github.com/ChurchApps/FreeShow) by ChurchApps, licensed under GPL-3.0. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md) for attribution and modifications.
 
+## Why this is
+
+SimpleShow is for people who want to put images and videos on a screen cleanly and give presenters a stage display so the people on stage can see what is up next, check the time, and read cues—without having to fight PowerPoint.
+
+PowerPoint is built for authoring static slide decks, not running a live room. Handling mixed photos and videos, cueing video clips cleanly, keeping a reliable stage view, and making quick adjustments during a live program gets awkward and error-prone fast. On the other end, full church presentation suites like FreeShow already solve live output and stage displays well, but they bury that core under worship workflows, song databases, scripture tools, external service integrations, and multi-layer controls that most talks, club programs, lectures, and events never need.
+
+SimpleShow bridges that gap: the live display and stage-screen strengths of FreeShow, pared back to a very simple tool for volunteers—just drop a bunch of images in and start displaying them on the screen right away, without training or extra setup.
+
+## How
+
+This fork and its changes were accomplished entirely with AI tools. Starting from the upstream FreeShow codebase, AI coding agents were used across a series of focused passes to strip out non-display features, simplify the interface, and add the streamlined media and operator controls. Each pass and the specific changes made are documented in [NOTICE.md](NOTICE.md).
+
+## Documentation
+
+User, stage display, API, and build guides live in [docs/README.md](docs/README.md).
+
+## Source, data, and privacy
+
 Source is at https://github.com/noctividus/SimpleShow. When distributing binaries, provide recipients the corresponding source for that build under GPL-3.0, including modifications and build instructions. Ensure recipients can access the source even if the repository is private.
 
-Update checks, analytics and automatic crash reporting are disabled. SimpleShow keeps using the existing FreeShow application-data folder and Documents/FreeShow content so settings and shows remain available. Back up those shared folders before switching versions; avoid running both applications against the same data at once.
+Analytics and automatic crash reporting remain disabled. Update checks query GitHub Releases for SimpleShow and only download and install an update after the user confirms. SimpleShow keeps using the existing FreeShow application-data folder and Documents/FreeShow content so settings and shows remain available. Back up those shared folders before switching versions; avoid running both applications against the same data at once.
 
 ## Development and building
 

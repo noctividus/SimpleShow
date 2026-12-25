@@ -1,2 +1,2 @@
-// Enable only once SimpleShow publishes releases at github.com/noctividus/SimpleShow.
-export const UPDATES_ENABLED = false
+// SimpleShow checks GitHub Releases at github.com/noctividus/SimpleShow and installs only after the user confirms.
+export const UPDATES_ENABLED = true

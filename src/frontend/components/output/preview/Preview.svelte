@@ -199,10 +199,6 @@
 
     let enablePreview = true
 
-    // hide preview in draw page
-    // $: enablePreview = ["show", "edit", "settings"].includes($activePage)
-    // $: if ($activePage === "draw") enablePreview = false
-
     const light = !isDarkTheme()
     $: isOptimized = $isOptimizedMode
     $: isSplitted = $resized.rightPanel > DEFAULT_WIDTH * 1.8

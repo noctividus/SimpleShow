@@ -32,7 +32,6 @@ export const actionData = {
     clear_audio: { slideId: "clearAudio", common: true, name: "clear.audio", icon: "audio", red: true, incompatible: ["restore_output", "clear_all"] },
     clear_next_timer: { name: "clear.nextTimer", icon: "timer", red: true, incompatible: ["restore_output", "clear_all"] },
     clear_scene: { name: "clear.scene", icon: "scene", red: true },
-    clear_drawing: { name: "clear.drawing", icon: "paint", red: true },
 
     // MEDIA
     // start_camera / start_screen removed together with camera and screen inputs
@@ -93,8 +92,6 @@ export const actionData = {
     // FUNCTIONS
     change_variable: { SECTION: "tabs.functions", common: true, canAddMultiple: true, name: "actions.change_variable", icon: "variable", input: "variable" },
 
-    change_draw_zoom: { SECTION: "menu.draw", name: "actions.change_draw_zoom", icon: "zoom", input: "draw_zoom" },
-
     // EMIT
     // send_midi: { SECTION: "actions.emit_data", canAddMultiple: true, slideId: "sendMidi", name: "actions.send_midi", icon: "music", input: "midi" },
     // send_rest_command: { canAddMultiple: true, name: "actions.send_rest_command", icon: "trigger", input: "rest" },
@@ -119,9 +116,6 @@ export const actionData = {
     spotify_fade_out: { name: "Spotify: media.fade_out", icon: "clear" },
     spotify_next: { name: "Spotify: media.next", icon: "nextFull" },
     spotify_previous: { name: "Spotify: media.previous", icon: "previousFull" },
-
-    // Smart
-    smart_toggle_stt: { SECTION: "settings.ai", name: "actions.toggle_specific", replace: ["STT"], icon: "mic", input: "toggle" },
 
     // OTHER
 

@@ -3,10 +3,13 @@ import http from "http"
 import OSC from "osc-js"
 import "./oscPatch"
 import { Server, type Socket } from "socket.io"
+import { net } from "electron"
 import { uid } from "uid"
 import { ToMain } from "../../types/IPC/ToMain"
 import { requestToMain, sendToMain } from "../IPC/main"
 import { waitUntilValueIsDefined } from "./helpers"
+import { getDataFolderPath } from "./files"
+import { DOWNLOAD_SUBFOLDER, resolveMediaSlideSources } from "./apiMediaDownloads"
 
 const app = express()
 const servers: { [key: string]: http.Server | OSC } = {}
@@ -129,7 +132,8 @@ function startRestListener(PORT: number) {
     if (restHandlersInitialized) return
     restHandlersInitialized = true
 
-    app.use(express.json())
+    // larger limit so actions that carry lists (e.g. add_media_slides paths) are accepted
+    app.use(express.json({ limit: "5mb" }))
     // app.use(cors()) // if a browser should send body data (https://stackoverflow.com/a/63547498/10803046)
     app.all("/", async (req, res) => {
         if (!checkAuth(getAuthToken(req.headers.authorization, req.headers, req.query, req.body))) {
@@ -253,12 +257,24 @@ function convertToType(value: string) {
 
 // DATA
 
+const ACTIONS_WITH_RESULT = ["add_media_slides"]
+
 async function receivedData(data: any = {}, log: (...msg: any[]) => void): Promise<any> {
     if (!data?.action) return log("Received message from client, but missing 'action' key.", true)
     log(`Received action ${String(data.action)}`)
 
     const get = data.action.startsWith("get_")
-    if (get) data.returnId = uid(5)
+    // actions that answer with a result instead of 204 No Content
+    const returnsResult = get || ACTIONS_WITH_RESULT.includes(data.action)
+    if (returnsResult) data.returnId = uid(5)
+
+    if (data.action === "add_media_slides") {
+        try {
+            data = await resolveMediaSlideSources(data, getDataFolderPath("media", DOWNLOAD_SUBFOLDER), (url, init) => net.fetch(url, init))
+        } catch (err: any) {
+            log(`Could not prepare media for add_media_slides: ${String(err?.message || err)}`, true)
+        }
+    }
 
     sendToMain(ToMain.API_TRIGGER2, data)
 

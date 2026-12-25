@@ -16,7 +16,7 @@ describe("legacy scripture settings", () => {
         expect(result.drawerTabsData).toEqual({ shows: { activeSubTab: "all" } })
         expect([result.activeDrawerTab, result.activeTab, result.view]).toEqual(["shows", "shows", "shows"])
         expect(result.styles.main).toEqual({})
-        expect(result.ai).toEqual({})
+        expect(result).not.toHaveProperty("ai")
         expect(old.ai.scripture.confidence).toBe("ask")
         expect(result.cloudSyncData).toEqual(old.cloudSyncData)
         expect(old.drawerTabsData.scripture.activeSubTab).toBe("kjv")
@@ -32,7 +32,7 @@ describe("legacy scripture settings", () => {
 })
 
 describe("legacy chord, lyrics and usage settings", () => {
-    it("drops obsolete settings while retaining generic AI and show payloads", () => {
+    it("drops obsolete settings while retaining show payloads", () => {
         const old = {
             USAGE: { all: [{ name: "Old show" }] }, usageLog: { all: [] },
             slidesOptions: { mode: "lyrics", columns: 4 }, editMode: "chords", activePopup: "choose_chord",
@@ -48,7 +48,7 @@ describe("legacy chord, lyrics and usage settings", () => {
         expect(result.editMode).toBe("default")
         expect(result.activePopup).toBe("")
         expect(result.special).toEqual({ transparentSlides: true })
-        expect(result.ai).toEqual({ enabled: true, stt: old.ai.stt, llm: old.ai.llm })
+        expect(result).not.toHaveProperty("ai")
         expect(result.shows).toEqual(old.shows)
         expect(JSON.stringify(old)).toBe(before)
     })

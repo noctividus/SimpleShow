@@ -1,4 +1,4 @@
-<!-- Used in output window, and currently in draw! -->
+<!-- Used in output window -->
 
 <script lang="ts">
     import { onDestroy } from "svelte"
@@ -8,10 +8,9 @@
     import type { OutData } from "../../../types/Output"
     import type { Styles } from "../../../types/Settings"
     import type { AnimationData, Item, LayoutRef, OutBackground, OutScene, OutSlide, Slide, SlideData, Transition } from "../../../types/Show"
-    import { allOutputs, colorbars, currentWindow, drawSettings, drawTool, effects, media, outputs, showsCache, styles, transitionData } from "../../stores"
+    import { allOutputs, colorbars, currentWindow, effects, media, outputs, showsCache, styles, transitionData } from "../../stores"
     import { wait } from "../../utils/common"
     import { custom } from "../../utils/transitions"
-    import Draw from "../draw/Draw.svelte"
     import { clone } from "../helpers/array"
     import { defaultLayers, getCurrentStyle, getMetadata, getOutputLines, getOutputTransitions, getResolution, getSlideFilter, filterOutputItems } from "../helpers/output"
     import { _show } from "../helpers/shows"
@@ -324,9 +323,6 @@
 
     // $: effectsActive = !!(layers.includes("overlays") && effectIds.length)
 
-    // draw zoom
-    $: zoomActive = currentOutput.active || (mirror && !preview)
-    $: drawZoom = $drawTool === "zoom" && zoomActive ? ($drawSettings.zoom?.size || 200) / 100 : 1
 
     // CLEARING
     $: if (slide !== undefined || currentStyle || layers || sceneHideLayers !== undefined) updateSlide()
@@ -370,7 +366,7 @@
     }
 </script>
 
-<Zoomed id={outputId} background={backgroundColor} checkered={(preview || mirror) && backgroundColor === "transparent"} backgroundDuration={layerSwitching || transitions.media?.type === "none" ? 0 : (transitions.media?.duration ?? 800)} align={alignPosition} center {style} {resolution} styleIdOverride={styleId} {mirror} {drawZoom} {cropping} bind:ratio>
+<Zoomed id={outputId} background={backgroundColor} checkered={(preview || mirror) && backgroundColor === "transparent"} backgroundDuration={layerSwitching || transitions.media?.type === "none" ? 0 : (transitions.media?.duration ?? 800)} align={alignPosition} center {style} {resolution} styleIdOverride={styleId} {mirror} {cropping} bind:ratio>
     <!-- always show style background (behind other backgrounds) -->
     {#if styleBackground && actualSlide?.type !== "pdf"}
         <Background data={styleBackgroundData} {outputId} transition={transitions.media} {currentStyle} {slideFilter} {ratio} animationStyle={animationData.style?.background || ""} mirror />
@@ -435,11 +431,6 @@
     <!-- SimpleShow typed message on the main output -->
     {#if $displayMessage.main && $displayMessage.text}
         <DisplayMessage text={$displayMessage.text} />
-    {/if}
-
-    <!-- draw -->
-    {#if zoomActive}
-        <Draw />
     {/if}
 
     {#if !mirror && !preview}

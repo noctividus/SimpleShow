@@ -1,7 +1,6 @@
 <script lang="ts">
     import { fade } from "svelte/transition"
-    import AiGenerate from "../../ai/components/floating/AiGenerate.svelte"
-    import { activeEdit, activePage, activePopup, activeStage, ai, selected, stageShows } from "../../stores"
+    import { activeEdit, activePage, activePopup, activeStage, selected, stageShows } from "../../stores"
     import { translateText } from "../../utils/language"
     import Icon from "../helpers/Icon.svelte"
     import { getDynamicIds, replaceDynamicValues } from "../helpers/showActions"
@@ -200,10 +199,6 @@
         </MaterialButton>
     </FloatingInputs>
 
-    <!-- Centered Generate Button -->
-    {#if $ai?.enabled && !isStage}
-        <AiGenerate />
-    {/if}
 {/if}
 
 <style>

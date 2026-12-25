@@ -199,7 +199,7 @@ export function history(obj: History, shouldUndo: null | boolean = null) {
         // this makes more sense
         if ((get(activePage) === "show" || get(activePage) === "edit") && (obj.location!.page === "show" || obj.location!.page === "edit")) {
             // dont do anything
-        } else activePage.set(obj.location!.page)
+        } else activePage.set(obj.location!.page === "draw" ? "show" : obj.location!.page)
     }
 
     // }

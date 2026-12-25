@@ -11,7 +11,6 @@ export type SaveList = SaveListSettings | SaveListSyncedSettings | "themes" | "e
 
 export type SaveListSyncedSettings =
     | "categories"
-    | "drawSettings"
     | "styles"
     | "profiles"
     | "timers"
@@ -84,7 +83,6 @@ export type SaveListSettings =
     | "timecode"
     | "contentProviderData"
     | "obsData"
-    | "ai"
 
 export interface SaveData {
     // SETTINGS
