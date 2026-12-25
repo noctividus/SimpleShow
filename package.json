@@ -1,6 +1,6 @@
 {
     "name": "simpleshow",
-    "version": "1.6.8-beta.8",
+    "version": "1.6.8-beta.9",
     "private": true,
     "main": "build/electron/index.js",
     "description": "SimpleShow: presentation software for output, media, slides and stage displays (based on FreeShow)",
