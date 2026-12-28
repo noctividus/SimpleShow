@@ -64,7 +64,7 @@
         })
         sendMain(Main.SERVER_DATA, $serverData)
 
-        if (value) sendMain(Main.WEBSOCKET_START, { port: $ports.companion, password: $serverData?.companion?.password })
+        if (value) sendMain(Main.WEBSOCKET_START, { port: $ports.companion, password: $serverData?.companion?.password, apiKeys: $serverData?.companion?.apiKeys || [] })
         else sendMain(Main.WEBSOCKET_STOP)
     }
 
@@ -130,7 +130,7 @@
     <InputRow>
         <MaterialButton
             style="flex: 1;justify-content: space-between;"
-            {disabled}
+            disabled={server.id === "companion" ? false : disabled}
             on:click={() => {
                 popupData.set({ ip, id: server.id })
                 activePopup.set("connect")
@@ -142,7 +142,8 @@
                 {server.name}
 
                 {#if server.id === "companion"}
-                    <span style="opacity: 0.5;font-size: 0.7em;margin-left: 5px;">WebSocket/REST/OSC/Companion</span>
+                    {@const keyCount = $serverData?.companion?.apiKeys?.length || 0}
+                    <span style="opacity: 0.5;font-size: 0.7em;margin-left: 5px;">WebSocket/REST/OSC · {keyCount === 1 ? "1 API key" : `${keyCount} API keys`}</span>
                 {/if}
                 {#if connections}
                     <span style="opacity: 0.5;font-size: 0.7em;margin-left: 5px;">{connections}</span>

@@ -5,7 +5,7 @@ Persistent register of findings discovered during QA/QC reviews. Findings remain
 ---
 
 ### SS-QA-001 — CRITICAL — `cleanupPartialFiles` prefix match can delete unrelated user videos/subtitles on YouTube download cancel or failure
-- **Status:** OPEN (Release-blocking)
+- **Status:** RESOLVED (2026-12-28 — isolated per-download temp folder in `destDir`; prefix-scanning `cleanupPartialFiles` removed; regression tests in `src/electron/utils/youtubeDownload.test.ts`)
 - **Affected Files & Lines:** `src/electron/utils/youtubeDownload.ts:392-409`
 - **Affected Workflows:** WF-004 (YouTube download / cancel)
 - **Description:** When a YouTube download is canceled or fails, `cleanupPartialFiles(destDir, stem)` iterates every file in `destDir` and deletes any file matching `lower.startsWith(prefix)` whose extension is `.mp4`, `.vtt`, `.srt`, `.part`, `.ytdl`, `.temp`, or contains `/\.f\d+\./`.
@@ -20,7 +20,7 @@ Persistent register of findings discovered during QA/QC reviews. Findings remain
 ---
 
 ### SS-QA-002 — HIGH — REST, WebSocket, and OSC API servers bind to all LAN interfaces (`0.0.0.0`) with authentication disabled by default
-- **Status:** OPEN
+- **Status:** RESOLVED (2026-12-28 — fail-closed labeled API keys required on REST, WebSocket, and OSC with constant-time comparison; API Key management UI added under Settings -> Connection -> API with live sync; regression tests in `src/electron/utils/apiAuth.test.ts`)
 - **Affected Files & Lines:** `src/electron/utils/api.ts:20-21, 41, 60, 68, 124, 202`; `src/electron/utils/apiMediaDownloads.ts:210-216`
 - **Affected Workflows:** WF-009 (Automation API & `add_media_slides`)
 - **Description:** REST (`:5506`), WebSocket (`:5505`, `cors: { origin: "*" }`), and OSC UDP (`:5505`, `host: "0.0.0.0"`) listen on all network interfaces while `apiPassword` defaults to `""` (`checkAuth` returns `true` for all requests).
@@ -34,7 +34,7 @@ Persistent register of findings discovered during QA/QC reviews. Findings remain
 ---
 
 ### SS-QA-003 — HIGH — `copyMediaFilesToFolder` reuses existing files by filename + byte-size equality only and lacks per-file copy error recovery
-- **Status:** OPEN
+- **Status:** ACCEPTED (2026-12-28 — Rich Mayfield reviewed and accepted as non-issue; no code change)
 - **Affected Files & Lines:** `src/electron/utils/volatileMedia.ts:125-156` (lines 137-147, 149-153)
 - **Affected Workflows:** WF-003 (Volatile/external media drop copy prompt)
 - **Description:** `isSameFile` considers two files identical if they share a basename and `existingStat.size === srcStat.size`, without comparing file contents. Additionally, `copyMediaFilesToFolder` does not catch per-file `fs.copyFileSync` / `fs.cpSync` / `fs.statSync` errors.
@@ -48,7 +48,7 @@ Persistent register of findings discovered during QA/QC reviews. Findings remain
 ---
 
 ### SS-QA-004 — HIGH — Windows legacy `.ppt` conversion via PowerPoint COM unconditionally calls `$ppt.Quit()`, closing the user's already-open PowerPoint presentations
-- **Status:** OPEN
+- **Status:** RESOLVED (2026-12-28 — `buildWindowsPowerPointConvertScript` closes only the opened `$doc` and only calls `$ppt.Quit()` if PowerPoint was not already running AND `$ppt.Presentations.Count -eq 0`; regression test in `src/electron/output/ppt/pptConvert.test.ts`)
 - **Affected Files & Lines:** `src/electron/output/ppt/pptConvert.ts:124-126`
 - **Affected Workflows:** WF-005 (PowerPoint `.ppt` import)
 - **Description:** On Windows, `powerPointConvert` instantiates `New-Object -ComObject PowerPoint.Application` and runs `finally { $ppt.Quit() }`. Because PowerPoint is a single-instance COM server, this attaches to any running PowerPoint window and terminates it.

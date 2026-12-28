@@ -1,8 +1,9 @@
+import crypto from "crypto"
 import fs from "fs"
 import path from "path"
 
 export const DOWNLOAD_SUBFOLDER = "API Downloads"
-const MAX_DOWNLOAD_BYTES = 500 * 1024 * 1024
+export const MAX_DOWNLOAD_BYTES = 500 * 1024 * 1024
 const DOWNLOAD_TIMEOUT_MS = 120000
 
 const CONTENT_TYPE_EXTENSIONS: { [type: string]: string } = {
@@ -24,7 +25,14 @@ const CONTENT_TYPE_EXTENSIONS: { [type: string]: string } = {
 }
 
 export type FailedMedia = { path: string; error: string }
-type FetchLike = (url: string, init?: any) => Promise<{ ok: boolean; status: number; headers: { get(name: string): string | null }; arrayBuffer(): Promise<ArrayBuffer> }>
+type FetchResponseLike = {
+    ok: boolean
+    status: number
+    headers: { get(name: string): string | null }
+    body?: { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }>; cancel?(): Promise<any> } } | null
+    arrayBuffer?(): Promise<ArrayBuffer>
+}
+type FetchLike = (url: string, init?: any) => Promise<FetchResponseLike>
 
 function localPathOf(value: string): string {
     const unquoted = value.replace(/^"(.*)"$/, "$1")
@@ -37,6 +45,14 @@ function localPathOf(value: string): string {
         return p
     } catch {
         return unquoted
+    }
+}
+
+function isExistingFile(filePath: string): boolean {
+    try {
+        return fs.statSync(filePath).isFile()
+    } catch {
+        return false
     }
 }
 
@@ -129,19 +145,91 @@ export function fileNameFromUrl(value: string, contentDisposition?: string | nul
     return cleanFileName(name)
 }
 
-function uniquePath(folder: string, fileName: string): string {
+/**
+ * Atomically place tempPath at a unique non-colliding path in folder using hard-link
+ * (which fails with EEXIST if another concurrent download already claimed the name),
+ * then remove tempPath.
+ */
+async function commitTempFileUniquely(tempPath: string, folder: string, fileName: string): Promise<string> {
     const ext = path.extname(fileName)
     const stem = fileName.slice(0, fileName.length - ext.length)
-    let candidate = path.join(folder, fileName)
-    for (let n = 2; fs.existsSync(candidate); n++) candidate = path.join(folder, `${stem} (${n})${ext}`)
-    return candidate
+
+    for (let n = 1; n < 10000; n++) {
+        const candidate = path.join(folder, n === 1 ? fileName : `${stem} (${n})${ext}`)
+        try {
+            await fs.promises.link(tempPath, candidate)
+            await fs.promises.unlink(tempPath).catch(() => {})
+            return candidate
+        } catch (err: any) {
+            if (err?.code === "EEXIST") continue
+            // Fallback for filesystems that do not support hard links
+            if (err?.code === "EPERM" || err?.code === "ENOTSUP" || err?.code === "EXDEV") {
+                try {
+                    const fh = await fs.promises.open(candidate, "wx")
+                    try {
+                        const data = await fs.promises.readFile(tempPath)
+                        await fh.writeFile(data)
+                    } finally {
+                        await fh.close()
+                    }
+                    await fs.promises.unlink(tempPath).catch(() => {})
+                    return candidate
+                } catch (openErr: any) {
+                    if (openErr?.code === "EEXIST") continue
+                    throw openErr
+                }
+            }
+            throw err
+        }
+    }
+
+    const fallback = path.join(folder, `${stem}-${Date.now()}-${crypto.randomBytes(4).toString("hex")}${ext}`)
+    await fs.promises.rename(tempPath, fallback)
+    return fallback
+}
+
+async function streamResponseToFile(response: FetchResponseLike, tempPath: string, maxBytes: number, controller: AbortController): Promise<number> {
+    const fh = await fs.promises.open(tempPath, "w")
+    let totalBytes = 0
+    try {
+        if (response.body && typeof response.body.getReader === "function") {
+            const reader = response.body.getReader()
+            try {
+                while (true) {
+                    const { done, value } = await reader.read()
+                    if (done) break
+                    if (!value || !value.byteLength) continue
+                    totalBytes += value.byteLength
+                    if (totalBytes > maxBytes) {
+                        controller.abort()
+                        await reader.cancel?.().catch(() => {})
+                        throw new Error("File is too large")
+                    }
+                    await fh.write(value)
+                }
+            } finally {
+                // reader is finished or canceled
+            }
+        } else if (typeof response.arrayBuffer === "function") {
+            const bytes = Buffer.from(await response.arrayBuffer())
+            totalBytes = bytes.length
+            if (totalBytes > maxBytes) throw new Error("File is too large")
+            if (totalBytes > 0) await fh.write(bytes)
+        } else {
+            throw new Error("Response body is unreadable")
+        }
+    } finally {
+        await fh.close()
+    }
+    return totalBytes
 }
 
 /** Download one http(s) URL into folder and return the saved local path. */
-export async function downloadMediaUrl(url: string, folder: string, fetchFn: FetchLike = fetch as any): Promise<string> {
+export async function downloadMediaUrl(url: string, folder: string, fetchFn: FetchLike = fetch as any, maxBytes = MAX_DOWNLOAD_BYTES): Promise<string> {
     const target = normalizeDownloadUrl(url)
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT_MS)
+    let tempPath = ""
     try {
         const response = await fetchFn(target, { signal: controller.signal, redirect: "follow" })
         if (!response.ok) throw new Error(`Download failed (HTTP ${response.status})`)
@@ -150,21 +238,23 @@ export async function downloadMediaUrl(url: string, folder: string, fetchFn: Fet
         if (contentType === "text/html") throw new Error("Download returned a web page instead of a media file (the link may require sign-in)")
 
         const length = Number(response.headers.get("content-length")) || 0
-        if (length > MAX_DOWNLOAD_BYTES) throw new Error("File is too large")
-
-        const bytes = Buffer.from(await response.arrayBuffer())
-        if (!bytes.length) throw new Error("Downloaded file is empty")
-        if (bytes.length > MAX_DOWNLOAD_BYTES) throw new Error("File is too large")
+        if (length > maxBytes) throw new Error("File is too large")
 
         let fileName = fileNameFromUrl(url, response.headers.get("content-disposition"))
         if (!extensionOf(fileName) && CONTENT_TYPE_EXTENSIONS[contentType]) fileName = `${fileName}.${CONTENT_TYPE_EXTENSIONS[contentType]}`
 
         await fs.promises.mkdir(folder, { recursive: true })
-        const dest = uniquePath(folder, cleanFileName(fileName))
-        await fs.promises.writeFile(dest, bytes)
+        tempPath = path.join(folder, `.simpleshow-api-${crypto.randomBytes(8).toString("hex")}.tmp`)
+
+        const totalBytes = await streamResponseToFile(response, tempPath, maxBytes, controller)
+        if (!totalBytes) throw new Error("Downloaded file is empty")
+
+        const dest = await commitTempFileUniquely(tempPath, folder, cleanFileName(fileName))
+        tempPath = ""
         return dest
     } finally {
         clearTimeout(timer)
+        if (tempPath) await fs.promises.unlink(tempPath).catch(() => {})
     }
 }
 
@@ -208,7 +298,7 @@ export async function resolveMediaSlideSources(data: any, folder: string, fetchF
 
         if (!isHttpUrl(value)) {
             const local = localPathOf(value)
-            if (!fs.existsSync(local) || !fs.statSync(local).isFile()) {
+            if (!isExistingFile(local)) {
                 failed.push({ path: value, error: "File not found" })
                 continue
             }

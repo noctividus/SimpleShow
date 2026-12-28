@@ -3,7 +3,7 @@ import os from "os"
 import path from "path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { _resetImportJobs, beginMainImportJob, cancelMainImportJob } from "../../data/importJobs"
-import { convertLegacyPptToPptx, detectPowerpointKind, isLegacyPptFile, legacyPptFailureMessage, preparePowerpointFile } from "./pptConvert"
+import { buildWindowsPowerPointConvertScript, convertLegacyPptToPptx, detectPowerpointKind, isLegacyPptFile, legacyPptFailureMessage, preparePowerpointFile } from "./pptConvert"
 
 const OLE2 = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])
 const ZIP = Buffer.from([0x50, 0x4b, 0x03, 0x04])
@@ -191,5 +191,18 @@ describe("preparePowerpointFile", () => {
 describe("error messages", () => {
     it("escapes HTML in file names", () => {
         expect(legacyPptFailureMessage("C:/x/A&B <draft>.ppt")).toContain("A&amp;B &lt;draft&gt;.ppt")
+    })
+})
+
+describe("Windows PowerPoint COM script lifecycle (SS-QA-004)", () => {
+    it("closes only the opened presentation and never quits PowerPoint if it was already running or has other decks open", () => {
+        const pptxScript = buildWindowsPowerPointConvertScript("pptx")
+        const pdfScript = buildWindowsPowerPointConvertScript("pdf")
+
+        expect(pptxScript).toContain("Get-Process -Name POWERPNT")
+        expect(pptxScript).toContain("$doc.Close()")
+        expect(pptxScript).toContain("if (-not $wasRunning -and $ppt.Presentations.Count -eq 0)")
+        expect(pptxScript).toContain("24")
+        expect(pdfScript).toContain("32")
     })
 })

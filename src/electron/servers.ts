@@ -1,3 +1,4 @@
+import { setApiKeys } from "./utils/api"
 import { ipcMain, type IpcMainEvent } from "electron"
 import type { Response } from "express"
 import express from "express"
@@ -150,6 +151,7 @@ export function updateServerData(data: { [key: string]: ServerData }) {
     serverList.forEach((id: ServerName) => {
         servers[id]!.data = data[id.toLowerCase()] || {}
     })
+    setApiKeys(data?.companion?.apiKeys)
 }
 
 export function getServerData(id: ServerName) {

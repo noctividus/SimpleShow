@@ -231,7 +231,7 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
 
         if (v?.companion?.enabled) {
             setTimeout(() => {
-                sendMain(Main.WEBSOCKET_START, { port: get(ports).companion, password: v.companion.password })
+                sendMain(Main.WEBSOCKET_START, { port: get(ports).companion, password: v.companion.password, apiKeys: v.companion.apiKeys || [] })
             }, 3000)
         }
     },

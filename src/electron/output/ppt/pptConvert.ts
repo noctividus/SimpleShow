@@ -116,13 +116,43 @@ export async function libreOfficeConvert(inputPath: string, outputFolder: string
 
 const POWERPOINT_FORMATS = { pdf: 32, pptx: 24 } as const // ppSaveAsPDF = 32, ppSaveAsOpenXMLPresentation = 24
 
+/**
+ * Build the Windows PowerShell COM script to convert a presentation.
+ * Closes only the presentation we opened and only calls $ppt.Quit() when PowerPoint
+ * was not already running AND no other presentations remain open.
+ */
+export function buildWindowsPowerPointConvertScript(format: "pdf" | "pptx"): string {
+    const fmt = POWERPOINT_FORMATS[format]
+    return [
+        "$in = $env:PPT_IN;",
+        "$out = $env:PPT_OUT;",
+        "$wasRunning = @(Get-Process -Name POWERPNT -ErrorAction SilentlyContinue).Count -gt 0;",
+        "$ppt = New-Object -ComObject PowerPoint.Application;",
+        "$doc = $null;",
+        "try {",
+        "    $ppt.DisplayAlerts = 1;",
+        "    $doc = $ppt.Presentations.Open([IO.Path]::GetFullPath($in), -1, 0, 0);",
+        `    $doc.SaveAs([IO.Path]::GetFullPath($out), ${fmt});`,
+        "} finally {",
+        "    if ($doc -ne $null) {",
+        "        try { $doc.Close() } catch {}",
+        "        [Runtime.InteropServices.Marshal]::ReleaseComObject($doc) | Out-Null;",
+        "    }",
+        "    if (-not $wasRunning -and $ppt.Presentations.Count -eq 0) {",
+        "        try { $ppt.Quit() } catch {}",
+        "    }",
+        "    [Runtime.InteropServices.Marshal]::ReleaseComObject($ppt) | Out-Null;",
+        "}"
+    ].join(" ")
+}
+
 /** Convert with Microsoft PowerPoint (Windows COM or macOS AppleScript). Returns true when the command ran. */
 export async function powerPointConvert(inputPath: string, outputPath: string, format: "pdf" | "pptx", jobId?: string | null): Promise<boolean> {
     const platform = process.platform
     if (platform !== "win32" && platform !== "darwin") return false
     try {
         if (platform === "win32") {
-            const script = "$in = $env:PPT_IN; $out = $env:PPT_OUT; $ppt = New-Object -ComObject PowerPoint.Application; try { $ppt.DisplayAlerts = 1; $doc = $ppt.Presentations.Open([IO.Path]::GetFullPath($in), -1, 0, 0); $doc.SaveAs([IO.Path]::GetFullPath($out), " + POWERPOINT_FORMATS[format] + "); $doc.Close() } finally { $ppt.Quit(); [Runtime.InteropServices.Marshal]::ReleaseComObject($ppt) | Out-Null }"
+            const script = buildWindowsPowerPointConvertScript(format)
             return await runTracked("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script], { timeout: 120000, env: { ...process.env, PPT_IN: inputPath, PPT_OUT: outputPath } }, jobId)
         }
         const saveAs = format === "pdf" ? "save as PDF" : "save as Open XML presentation"

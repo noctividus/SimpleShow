@@ -15,7 +15,7 @@ import type { Folders, Projects } from "../Projects"
 import type { Dictionary, Resolution, Themes } from "../Settings"
 import type { UpdateCheckOptions, UpdateCheckResult } from "../Updates"
 import type { Overlays, Show, Shows, TrimmedShows } from "../Show"
-import type { ServerData } from "../Socket"
+import type { ApiKeyEntry, ServerData } from "../Socket"
 import type { StageLayouts } from "../Stage"
 import type { Event } from "./../Calendar"
 import type { History } from "./../History"
@@ -225,7 +225,7 @@ export interface MainSendPayloads {
     [Main.PRESENTATION_CONTROL]: { action: string }
     [Main.START]: { ports: { [key: string]: number }; max: number; disabled: { [key: string]: boolean }; data: { [key: string]: ServerData } }
     [Main.SERVER_DATA]: { [key: string]: any }
-    [Main.WEBSOCKET_START]: { port?: number; password?: string }
+    [Main.WEBSOCKET_START]: { port?: number; password?: string; apiKeys?: ApiKeyEntry[] }
     [Main.API_TRIGGER]: { action: string; returnId: string; data: any }
     [Main.EMIT_OSC]: { signal: any; data: any }
     [Main.GET_MIDI_OUTPUTS]: string[]

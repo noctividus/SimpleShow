@@ -6,9 +6,9 @@ SimpleShow includes the external API inherited from FreeShow. Scripts, bots, Str
 
 The API is **off by default**.
 
-1. Open **Settings** and go to the **Connections** tab.
-2. Turn on **API**.
-3. Optionally set a **password**. If a password is set, every request must include it.
+1. Open **Settings** and go to the **Connection** tab.
+2. Click **API** and create one or more labeled **API keys** (for example: `n8n`, `Stream Deck`, `Automation`).
+3. Turn on the **API** toggle. Every request must include a valid API key.
 
 ## Transports and ports
 
@@ -30,14 +30,18 @@ If the API port is changed in Settings, REST uses that port plus 1.
 
 ## Authentication
 
-If a password is set, send it in any of these ways:
+An **API key is required** for all REST, WebSocket, and OSC requests. If no API keys have been created yet, all requests are rejected with `401 Unauthorized`.
 
-- HTTP header `Authorization: Bearer <password>`
-- HTTP header `x-api-key: <password>`
-- A `password`, `token`, `key`, or `auth` field in the JSON body or query string
-- For WebSocket, the Socket.IO `auth` option
+Create and revoke labeled API keys anytime in **Settings → Connection → API** (changes take effect immediately without restarting SimpleShow).
 
-Requests without the right password get `401 Unauthorized`.
+Send your API key in any of these ways:
+
+- **REST (recommended):** HTTP header `Authorization: Bearer <api-key>` or `X-API-Key: <api-key>`
+- **REST (alternative):** query parameter `?api_key=<api-key>` or JSON body field `"apiKey": "<api-key>"`
+- **WebSocket (Socket.IO):** handshake `auth: { apiKey: "<api-key>" }`, `Authorization: Bearer <api-key>`, `X-API-Key: <api-key>`, or query `?api_key=<api-key>`
+- **OSC (UDP):** include `"apiKey": "<api-key>"` in the JSON argument
+
+Requests with a missing, invalid, or revoked API key receive `401 Unauthorized`.
 
 ## Common actions
 
@@ -64,7 +68,7 @@ Index parameters in the API start at **1**.
 Example with curl (PowerShell: use `curl.exe`):
 
 ```bash
-curl -X POST http://localhost:5506/ -H "Content-Type: application/json" -d '{"action":"next_slide"}'
+curl -X POST http://localhost:5506/ -H "Authorization: Bearer ss_your_api_key" -H "Content-Type: application/json" -d '{"action":"next_slide"}'
 ```
 
 ## add_media_slides

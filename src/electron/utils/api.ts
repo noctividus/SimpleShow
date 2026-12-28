@@ -6,10 +6,12 @@ import { Server, type Socket } from "socket.io"
 import { net } from "electron"
 import { uid } from "uid"
 import { ToMain } from "../../types/IPC/ToMain"
+import type { ApiKeyEntry } from "../../types/Socket"
 import { requestToMain, sendToMain } from "../IPC/main"
 import { waitUntilValueIsDefined } from "./helpers"
 import { getDataFolderPath } from "./files"
 import { DOWNLOAD_SUBFOLDER, resolveMediaSlideSources } from "./apiMediaDownloads"
+import { verifyApiAccess } from "./apiAuth"
 
 const app = express()
 const servers: { [key: string]: http.Server | OSC } = {}
@@ -17,33 +19,15 @@ const DEFAULT_PORTS = { WebSocket: 5505, REST: 5506 }
 
 // AUTH
 
-let apiPassword = ""
-const setApiPassword = (password?: string) => (apiPassword = (password || "").trim())
-
-function getAuthToken(...sources: any[]): string | undefined {
-    for (const src of sources) {
-        if (!src) continue
-        if (typeof src === "string") {
-            if (src.toLowerCase().startsWith("bearer ")) return src.slice(7).trim()
-            if (src === apiPassword) return src
-        } else if (Array.isArray(src)) {
-            const found = src.find((v) => typeof v === "string" && (v === apiPassword || v.toLowerCase().startsWith("bearer ")))
-            if (found) return found.toLowerCase().startsWith("bearer ") ? found.slice(7).trim() : found
-        } else if (typeof src === "object") {
-            const token = src.auth || src.password || src.token || src.key || src.apiKey || src.authKey || src.authorization || src["x-api-key"]
-            if (token) return String(token).trim()
-        }
-    }
-
-    return undefined
+let apiKeys: ApiKeyEntry[] = []
+export function setApiKeys(keys?: ApiKeyEntry[]) {
+    apiKeys = Array.isArray(keys) ? keys.filter((k) => k && typeof k.key === "string" && k.key.trim().length > 0) : []
 }
 
-const checkAuth = (token?: string) => !apiPassword || token === apiPassword
-
-// WebSocket on 5506, REST on +1 (5506), but works with 5505 as well!
-export function startWebSocketAndRest(options?: { port?: number; password?: string }) {
+// WebSocket on 5505, REST on +1 (5506)
+export function startWebSocketAndRest(options?: { port?: number; password?: string; apiKeys?: ApiKeyEntry[] }) {
     stopApiListener()
-    setApiPassword(options?.password)
+    setApiKeys(options?.apiKeys)
 
     startRestListener(options?.port ? options.port + 1 : DEFAULT_PORTS.REST)
     startWebSocket(options?.port || DEFAULT_PORTS.WebSocket)
@@ -66,6 +50,14 @@ function startWebSocket(PORT: number) {
     })
 
     ioServer = new Server(server, { cors: { origin: "*" } })
+    ioServer.use((socket, next) => {
+        const auth = verifyApiAccess([socket.handshake.auth, socket.handshake.headers?.authorization, socket.handshake.headers, socket.handshake.query], apiKeys)
+        if (!auth.ok) {
+            next(new Error(auth.error))
+            return
+        }
+        next()
+    })
     ioServer.on("connection", connected)
 }
 
@@ -82,9 +74,10 @@ function connected(socket: Socket) {
             return
         }
 
-        if (!checkAuth(getAuthToken(socket.handshake.auth, socket.handshake.headers?.authorization, socket.handshake.headers, socket.handshake.query, parsedData))) {
+        const auth = verifyApiAccess([socket.handshake.auth, socket.handshake.headers?.authorization, socket.handshake.headers, socket.handshake.query, parsedData], apiKeys)
+        if (!auth.ok) {
             log("Unauthorized request (401)", true)
-            safeEmit("data", { status: 401, error: "Unauthorized" })
+            safeEmit("data", { status: 401, error: auth.error })
             return
         }
 
@@ -136,8 +129,9 @@ function startRestListener(PORT: number) {
     app.use(express.json({ limit: "5mb" }))
     // app.use(cors()) // if a browser should send body data (https://stackoverflow.com/a/63547498/10803046)
     app.all("/", async (req, res) => {
-        if (!checkAuth(getAuthToken(req.headers.authorization, req.headers, req.query, req.body))) {
-            res.status(401).json({ status: 401, error: "Unauthorized" })
+        const auth = verifyApiAccess([req.headers.authorization, req.headers, req.query, req.body], apiKeys)
+        if (!auth.ok) {
+            res.status(401).json({ status: 401, error: auth.error })
             return
         }
 
@@ -179,8 +173,9 @@ function startOSC(PORT: number) {
             console.error("OSC: Could not parse JSON!\n", err)
         }
 
-        if (!checkAuth(getAuthToken(args, msg.args))) {
-            osc.send(new OSC.Message(msg.address, JSON.stringify({ status: 401, error: "Unauthorized" })))
+        const auth = verifyApiAccess([args, msg.args], apiKeys)
+        if (!auth.ok) {
+            osc.send(new OSC.Message(msg.address, JSON.stringify({ status: 401, error: auth.error })))
             return
         }
 

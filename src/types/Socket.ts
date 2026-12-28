@@ -19,9 +19,17 @@ export interface ClientMessage {
 type DeviceID = string
 type ClientChannels = "API" | "CONNECTION" | "DISCONNECT" | "ERROR" | "DATA" | "PASSWORD" | "ACCESS" | "SWITCH" | "SHOWS" | "LAYOUT" | "SHOWS_CACHE" | "SHOW" | "SHOW_DATA" | "PROJECTS" | "OUT" | "OUT_DATA" | "BACKGROUND"
 
+export interface ApiKeyEntry {
+    id: string
+    label: string
+    key: string
+    createdAt: number
+}
+
 export interface ServerData {
     enabled?: boolean
     password?: string
+    apiKeys?: ApiKeyEntry[]
 
     outputId?: string
     sendAudio?: boolean

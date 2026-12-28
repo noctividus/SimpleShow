@@ -1,5 +1,9 @@
+import { EventEmitter } from "events"
+import fs from "fs"
+import os from "os"
+import path from "path"
 import { describe, expect, it } from "vitest"
-import { buildYtDlpArgs, discoverSiblingSubtitles, resolveYtDlpBinary, sanitizeVideoFilename } from "./youtubeDownload"
+import { buildYtDlpArgs, cancelYouTubeDownload, cleanupDownloadTempDir, discoverSiblingSubtitles, downloadYouTubeVideo, finalizeDownloadedVideo, resolveYtDlpBinary, sanitizeVideoFilename } from "./youtubeDownload"
 
 describe("sanitizeVideoFilename", () => {
     it("removes illegal filename characters and collapses whitespace", () => {
@@ -169,5 +173,111 @@ describe("parseYtDlpProgressLine", () => {
         expect(args).toContain("--newline")
         expect(args).toContain("--progress-template")
         expect(args.some((arg) => arg.startsWith("download:SSPROG|"))).toBe(true)
+    })
+})
+
+describe("isolated temp-folder YouTube download cleanup (SS-QA-001)", () => {
+    it("never deletes existing files in destDir when a download named Intro is canceled or fails", async () => {
+        const destDir = fs.mkdtempSync(path.join(os.tmpdir(), "ss-yt-dest-"))
+        try {
+            const existingExact = path.join(destDir, "Intro.mp4")
+            const existingSibling = path.join(destDir, "Intro 2026.mp4")
+            const existingSub = path.join(destDir, "Intro 2026.en.vtt")
+            fs.writeFileSync(existingExact, "original-intro")
+            fs.writeFileSync(existingSibling, "original-intro-2026")
+            fs.writeFileSync(existingSub, "WEBVTT\n\n00:00.000 --> 00:01.000\nKeep me")
+
+            // 1) Simulate canceled download
+            let capturedOutTemplate = ""
+            const cancelSpawn: any = (_cmd: string, args: string[]) => {
+                const oIdx = args.indexOf("-o")
+                capturedOutTemplate = oIdx >= 0 ? args[oIdx + 1] : ""
+                const tempDir = path.dirname(capturedOutTemplate)
+                fs.writeFileSync(path.join(tempDir, "Intro.mp4.part"), "partial-bytes")
+
+                const child: any = new EventEmitter()
+                child.stdout = new EventEmitter()
+                child.stderr = new EventEmitter()
+                child.kill = () => {
+                    setTimeout(() => child.emit("close", 1), 5)
+                }
+                setTimeout(() => cancelYouTubeDownload("dl-cancel-1"), 5)
+                return child
+            }
+
+            const cancelRes = await downloadYouTubeVideo("https://youtu.be/4K559N0ElX4", destDir, {
+                title: "Intro",
+                videoId: "4K559N0ElX4",
+                downloadId: "dl-cancel-1",
+                ytDlpPath: "fake-yt-dlp",
+                spawnFn: cancelSpawn
+            })
+
+            expect(cancelRes.ok).toBe(false)
+            if (!cancelRes.ok) expect(cancelRes.canceled).toBe(true)
+            expect(fs.existsSync(existingExact)).toBe(true)
+            expect(fs.readFileSync(existingExact, "utf8")).toBe("original-intro")
+            expect(fs.existsSync(existingSibling)).toBe(true)
+            expect(fs.readFileSync(existingSibling, "utf8")).toBe("original-intro-2026")
+            expect(fs.existsSync(existingSub)).toBe(true)
+            expect(fs.existsSync(path.dirname(capturedOutTemplate))).toBe(false)
+
+            // 2) Simulate failed download
+            let failTempDir = ""
+            const failSpawn: any = (_cmd: string, args: string[]) => {
+                const oIdx = args.indexOf("-o")
+                failTempDir = path.dirname(args[oIdx + 1])
+                fs.writeFileSync(path.join(failTempDir, "Intro.f137.mp4"), "partial-stream")
+                const child: any = new EventEmitter()
+                child.stdout = new EventEmitter()
+                child.stderr = new EventEmitter()
+                setTimeout(() => {
+                    child.stderr.emit("data", Buffer.from("ERROR: network failure\n"))
+                    child.emit("close", 1)
+                }, 5)
+                return child
+            }
+
+            const failRes = await downloadYouTubeVideo("https://youtu.be/4K559N0ElX4", destDir, {
+                title: "Intro",
+                videoId: "4K559N0ElX4",
+                ytDlpPath: "fake-yt-dlp",
+                spawnFn: failSpawn
+            })
+
+            expect(failRes.ok).toBe(false)
+            expect(fs.existsSync(existingExact)).toBe(true)
+            expect(fs.existsSync(existingSibling)).toBe(true)
+            expect(fs.existsSync(existingSub)).toBe(true)
+            expect(fs.existsSync(failTempDir)).toBe(false)
+        } finally {
+            fs.rmSync(destDir, { recursive: true, force: true })
+        }
+    })
+
+    it("moves final .mp4 and .vtt subtitles into destDir with unique stem and deletes tempDir on success", () => {
+        const destDir = fs.mkdtempSync(path.join(os.tmpdir(), "ss-yt-ok-"))
+        try {
+            // Existing Intro.mp4 forces unique stem "Intro (2)"
+            fs.writeFileSync(path.join(destDir, "Intro.mp4"), "existing-video")
+            const tempDir = fs.mkdtempSync(path.join(destDir, ".simpleshow-dl-"))
+            const tempMp4 = path.join(tempDir, "Intro.mp4")
+            const tempVtt = path.join(tempDir, "Intro.en.vtt")
+            fs.writeFileSync(tempMp4, "new-video-bytes")
+            fs.writeFileSync(tempVtt, "WEBVTT\n\n00:00.000 --> 00:02.000\nHello")
+
+            const finalized = finalizeDownloadedVideo(tempDir, destDir, "Intro", tempMp4)
+            expect(finalized).not.toBeNull()
+            expect(finalized!.finalPath).toBe(path.join(destDir, "Intro (2).mp4"))
+            expect(fs.readFileSync(finalized!.finalPath, "utf8")).toBe("new-video-bytes")
+            expect(fs.existsSync(path.join(destDir, "Intro (2).en.vtt"))).toBe(true)
+            expect(fs.readFileSync(path.join(destDir, "Intro.mp4"), "utf8")).toBe("existing-video")
+            expect(fs.existsSync(tempDir)).toBe(false)
+
+            // Safe no-op on already-removed tempDir
+            expect(() => cleanupDownloadTempDir(tempDir)).not.toThrow()
+        } finally {
+            fs.rmSync(destDir, { recursive: true, force: true })
+        }
     })
 })

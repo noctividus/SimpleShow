@@ -103,3 +103,80 @@ describe("add_media_slides online videos", () => {
         expect(result.items).toEqual([{ url: "https://youtu.be/4K559N0ElX4", title: "Clip" }])
     })
 })
+
+describe("streaming, size limits, atomic naming, and statSync safety (SS-QA-005)", () => {
+    const streamFetch = (chunks: Uint8Array[], headers: Record<string, string> = {}) => {
+        const map = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]))
+        return async (_url: string, init?: any) => {
+            let idx = 0
+            return {
+                ok: true,
+                status: 200,
+                headers: { get: (n: string) => map[n.toLowerCase()] ?? null },
+                body: {
+                    getReader() {
+                        return {
+                            async read() {
+                                if (init?.signal?.aborted) throw new Error("Aborted")
+                                if (idx >= chunks.length) return { done: true as const, value: undefined }
+                                return { done: false as const, value: chunks[idx++] }
+                            },
+                            async cancel() {}
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    it("streams chunks to disk without leaving temporary files behind", async () => {
+        const dir = tempDir()
+        const saved = await downloadMediaUrl(
+            "https://example.com/clip.mp4",
+            dir,
+            streamFetch([new Uint8Array([1, 2, 3]), new Uint8Array([4, 5])], { "content-type": "video/mp4" })
+        )
+        expect(path.basename(saved)).toBe("clip.mp4")
+        expect(Array.from(fs.readFileSync(saved))).toEqual([1, 2, 3, 4, 5])
+        expect(fs.readdirSync(dir)).toEqual(["clip.mp4"])
+    })
+
+    it("rejects oversized streaming responses mid-stream and removes the temp file", async () => {
+        const dir = tempDir()
+        await expect(
+            downloadMediaUrl(
+                "https://example.com/huge.mp4",
+                dir,
+                streamFetch([new Uint8Array(60), new Uint8Array(60)], { "content-type": "video/mp4" }),
+                100
+            )
+        ).rejects.toThrow("File is too large")
+        expect(fs.readdirSync(dir)).toEqual([])
+    })
+
+    it("handles concurrent downloads with the same filename atomically without overwriting", async () => {
+        const dir = tempDir()
+        const [p1, p2] = await Promise.all([
+            downloadMediaUrl("https://example.com/same.png", dir, streamFetch([new Uint8Array([11, 12])], { "content-type": "image/png" })),
+            downloadMediaUrl("https://example.com/same.png", dir, streamFetch([new Uint8Array([21, 22])], { "content-type": "image/png" }))
+        ])
+        expect(p1).not.toBe(p2)
+        const contents = [Array.from(fs.readFileSync(p1)), Array.from(fs.readFileSync(p2))].sort((a, b) => a[0] - b[0])
+        expect(contents).toEqual([
+            [11, 12],
+            [21, 22]
+        ])
+    })
+
+    it("reports missing or directory local paths cleanly without throwing from statSync", async () => {
+        const dir = tempDir()
+        const result = await resolveMediaSlideSources(
+            { action: "add_media_slides", paths: [path.join(dir, "does-not-exist.png"), dir] },
+            path.join(dir, "dl")
+        )
+        expect(result.paths).toEqual([])
+        expect(result.failed).toHaveLength(2)
+        expect(result.failed[0].error).toBe("File not found")
+        expect(result.failed[1].error).toBe("File not found")
+    })
+})

@@ -368,8 +368,7 @@ export function parseYtDlpProgressLine(line: string): YtDlpProgress | null {
 
 type ActiveDownload = {
     child: ChildProcess
-    destDir: string
-    stem: string
+    tempDir: string
     canceled: boolean
 }
 
@@ -389,23 +388,96 @@ function killProcessTree(child: ChildProcess) {
     try { child.kill("SIGTERM") } catch {}
 }
 
-function cleanupPartialFiles(destDir: string, stem: string) {
+/**
+ * Remove only the per-download temporary directory so canceling or failing a download
+ * can never touch existing user files in destDir.
+ */
+export function cleanupDownloadTempDir(tempDir: string) {
+    if (!tempDir) return
+    try {
+        fs.rmSync(tempDir, { recursive: true, force: true })
+    } catch {}
+}
+
+function moveFileSafely(srcPath: string, destPath: string) {
+    try {
+        fs.renameSync(srcPath, destPath)
+    } catch (err: any) {
+        if (err?.code === "EXDEV") {
+            fs.copyFileSync(srcPath, destPath)
+            fs.unlinkSync(srcPath)
+            return
+        }
+        throw err
+    }
+}
+
+/**
+ * Move the completed video and any sibling .vtt subtitles from tempDir into destDir
+ * using a non-colliding filename stem, then delete tempDir.
+ */
+export function finalizeDownloadedVideo(
+    tempDir: string,
+    destDir: string,
+    desiredStem: string,
+    reportedPath?: string
+): { finalPath: string; movedSubtitles: string[] } | null {
     let entries: string[] = []
     try {
-        entries = fs.readdirSync(destDir)
+        entries = fs.readdirSync(tempDir)
     } catch {
-        return
+        cleanupDownloadTempDir(tempDir)
+        return null
     }
-    const prefix = stem.toLowerCase()
+
+    const tempResolved = path.resolve(tempDir)
+    let sourceVideo = ""
+    if (reportedPath && fs.existsSync(reportedPath) && path.resolve(path.dirname(reportedPath)) === tempResolved) {
+        sourceVideo = reportedPath
+    }
+    if (!sourceVideo) {
+        const expectedMp4 = path.join(tempDir, desiredStem + ".mp4")
+        if (fs.existsSync(expectedMp4)) sourceVideo = expectedMp4
+    }
+    if (!sourceVideo) {
+        const anyVideo = entries.find((name) => /.(mp4|mkv|webm|mov)$/i.test(name))
+        if (anyVideo) sourceVideo = path.join(tempDir, anyVideo)
+    }
+
+    if (!sourceVideo || !fs.existsSync(sourceVideo)) {
+        cleanupDownloadTempDir(tempDir)
+        return null
+    }
+
+    const videoExt = path.extname(sourceVideo) || ".mp4"
+    const sourceBase = path.basename(sourceVideo, videoExt)
+    const finalStem = resolveUniqueOutputStem(destDir, desiredStem)
+    const finalPath = path.join(destDir, finalStem + videoExt)
+    moveFileSafely(sourceVideo, finalPath)
+
+    const movedSubtitles: string[] = []
+    const sourceBaseLower = sourceBase.toLowerCase()
     for (const name of entries) {
-        const lower = name.toLowerCase()
-        if (!lower.startsWith(prefix)) continue
-        const partial = lower.endsWith(".part") || lower.endsWith(".ytdl") || lower.endsWith(".temp") || /\.f\d+\./.test(lower) || lower.endsWith(".mp4") || lower.endsWith(".vtt") || lower.endsWith(".srt")
-        if (!partial) continue
+        if (!name.toLowerCase().endsWith(".vtt")) continue
+        const subStem = name.slice(0, -4)
+        const subStemLower = subStem.toLowerCase()
+        let destSubName = ""
+        if (subStemLower === sourceBaseLower) {
+            destSubName = finalStem + ".vtt"
+        } else if (subStemLower.startsWith(sourceBaseLower + ".")) {
+            const suffix = subStem.slice(sourceBase.length)
+            destSubName = finalStem + suffix + ".vtt"
+        }
+        if (!destSubName) continue
+        const destSubPath = path.join(destDir, destSubName)
         try {
-            fs.unlinkSync(path.join(destDir, name))
+            moveFileSafely(path.join(tempDir, name), destSubPath)
+            movedSubtitles.push(destSubPath)
         } catch {}
     }
+
+    cleanupDownloadTempDir(tempDir)
+    return { finalPath, movedSubtitles }
 }
 
 /** Cancel a running YouTube download. Returns true if a matching download was running. */
@@ -426,14 +498,23 @@ function splitLines(chunk: string, carry: { text: string }, onLine: (line: strin
 
 /**
  * Download a YouTube video (and English VTT subtitles if available) into destDir using yt-dlp.
+ * Downloads run inside an isolated temp subfolder of destDir so cancel/failure never touches user files.
  * Progress lines are reported through onProgress. downloadId lets the renderer cancel the process.
  */
 export async function downloadYouTubeVideo(
     url: string,
     destDir: string,
-    options: { videoId?: string; title?: string; userDataPath?: string; downloadId?: string; onProgress?: (progress: YtDlpProgress) => void } = {}
+    options: {
+        videoId?: string
+        title?: string
+        userDataPath?: string
+        downloadId?: string
+        onProgress?: (progress: YtDlpProgress) => void
+        ytDlpPath?: string
+        spawnFn?: typeof spawn
+    } = {}
 ): Promise<YouTubeDownloadResult> {
-    const ytDlp = resolveYtDlpBinary({ userDataPath: options.userDataPath })
+    const ytDlp = options.ytDlpPath ?? resolveYtDlpBinary({ userDataPath: options.userDataPath })
     if (!ytDlp) {
         return {
             ok: false,
@@ -447,23 +528,32 @@ export async function downloadYouTubeVideo(
         return { ok: false, error: "Could not access destination folder: " + (err?.message || String(err)) }
     }
 
-    const stem = resolveUniqueOutputStem(destDir, sanitizeVideoFilename(options.title || "", options.videoId || "video"))
-    const outputTemplate = path.join(destDir, stem + ".%(ext)s")
+    let tempDir = ""
+    try {
+        tempDir = fs.mkdtempSync(path.join(destDir, ".simpleshow-dl-"))
+    } catch (err: any) {
+        return { ok: false, error: "Could not create temporary download folder: " + (err?.message || String(err)) }
+    }
+
+    const desiredStem = sanitizeVideoFilename(options.title || "", options.videoId || "video")
+    const outputTemplate = path.join(tempDir, desiredStem + ".%(ext)s")
     const ffmpegLocation = resolveFfmpegLocation({ userDataPath: options.userDataPath })
     const args = buildYtDlpArgs(url, outputTemplate, { ffmpegLocation })
     const downloadId = options.downloadId || ""
+    const runSpawn = options.spawnFn ?? spawn
 
     options.onProgress?.({ stage: "starting", percent: null, speed: "", eta: "", status: "Starting download...", indeterminate: true })
 
     return new Promise((resolve) => {
         let child: ChildProcess
         try {
-            child = spawn(ytDlp, args, { windowsHide: true })
+            child = runSpawn(ytDlp, args, { windowsHide: true })
         } catch (err: any) {
+            cleanupDownloadTempDir(tempDir)
             return resolve({ ok: false, error: "Could not start yt-dlp: " + (err?.message || String(err)) })
         }
 
-        const active: ActiveDownload = { child, destDir, stem, canceled: false }
+        const active: ActiveDownload = { child, tempDir, canceled: false }
         if (downloadId) activeDownloads.set(downloadId, active)
 
         let stdout = ""
@@ -493,13 +583,13 @@ export async function downloadYouTubeVideo(
             if (errCarry.text) handleLine(errCarry.text)
 
             if (active.canceled) {
-                cleanupPartialFiles(destDir, stem)
+                cleanupDownloadTempDir(tempDir)
                 return resolve({ ok: false, canceled: true, error: "Download canceled" })
             }
 
             if (spawnError || (code !== 0 && code !== null)) {
                 const detail = (stderr || spawnError?.message || "Unknown yt-dlp error").trim().split(/\r?\n/).slice(-3).join(" ")
-                cleanupPartialFiles(destDir, stem)
+                cleanupDownloadTempDir(tempDir)
                 return resolve({ ok: false, error: "YouTube download failed: " + detail })
             }
 
@@ -507,19 +597,23 @@ export async function downloadYouTubeVideo(
                 .split(/\r?\n/)
                 .map((l) => l.trim())
                 .filter((l) => l && !l.startsWith("SSPROG|"))
-            let finalPath = lines[lines.length - 1] || ""
-            if (!finalPath || !fs.existsSync(finalPath)) {
-                const expectedMp4 = path.join(destDir, stem + ".mp4")
-                if (fs.existsSync(expectedMp4)) finalPath = expectedMp4
+            const reportedPath = lines[lines.length - 1] || ""
+
+            let finalized: { finalPath: string; movedSubtitles: string[] } | null = null
+            try {
+                finalized = finalizeDownloadedVideo(tempDir, destDir, desiredStem, reportedPath)
+            } catch (err: any) {
+                cleanupDownloadTempDir(tempDir)
+                return resolve({ ok: false, error: "Could not move downloaded video into destination folder: " + (err?.message || String(err)) })
             }
 
-            if (!finalPath || !fs.existsSync(finalPath)) {
+            if (!finalized || !fs.existsSync(finalized.finalPath)) {
                 return resolve({ ok: false, error: "Download finished, but the saved video file could not be found." })
             }
 
             options.onProgress?.({ stage: "processing", percent: 100, speed: "", eta: "", status: "Download complete", indeterminate: false })
-            const subtitles = discoverSiblingSubtitles(finalPath).map((t) => t.lang)
-            return resolve({ ok: true, filePath: finalPath, subtitles })
+            const subtitles = discoverSiblingSubtitles(finalized.finalPath).map((t) => t.lang)
+            return resolve({ ok: true, filePath: finalized.finalPath, subtitles })
         }
 
         let settled = false

@@ -488,7 +488,7 @@ function enableConnection(id: string) {
     if (id === "companion") {
         serverData.update((c) => ({ ...c, companion: { ...(c.companion || {}), enabled: true } }))
         sendMain(Main.SERVER_DATA, get(serverData))
-        sendMain(Main.WEBSOCKET_START, { port: get(ports).companion, password: get(serverData)?.companion?.password })
+        sendMain(Main.WEBSOCKET_START, { port: get(ports).companion, password: get(serverData)?.companion?.password, apiKeys: get(serverData)?.companion?.apiKeys || [] })
         return
     }
 
