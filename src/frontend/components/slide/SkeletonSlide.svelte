@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Slide } from "../../../types/Show"
     import { slidesOptions } from "../../stores"
+    import { slideGridItemWidth } from "../helpers/marqueeSelect"
 
     export let slide: Slide
     export let index: number
@@ -13,7 +14,7 @@
     $: name = slide?.group
 </script>
 
-<div class="main" class:active style="width: {viewMode === 'grid' || viewMode === 'simple' || viewMode === 'groups' || viewMode === 'grouped' ? 100 / columns : 100}%;" role="none" on:click>
+<div class="main" class:active style="width: {viewMode === 'grid' || viewMode === 'simple' || viewMode === 'groups' || viewMode === 'grouped' ? slideGridItemWidth(columns) : '100%'};" role="none" on:click>
 
     <div class="slide">
         <!-- <div class="loader">

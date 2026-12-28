@@ -13,6 +13,7 @@
     export let outputId = ""
     export let preview = false
     export let mirror = false
+    export let allowMirrorAudio = false
     // slide editor scrubbing: seek exactly to videoTime, even for small moves
     export let scrub = false
     // idle slide cards in the show sequence: static cover art instead of a live YouTube/Vimeo player
@@ -84,10 +85,10 @@
     <OnlineVideoPoster {id} />
 {:else if video?.type === "youtube"}
     {#key video.id}
-        <YouTube id={video.id} playbackPath={id} {subtitlesOn} {muteSynced} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} {scrub} {volume} on:loaded on:ended />
+        <YouTube id={video.id} playbackPath={id} {subtitlesOn} {muteSynced} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} {allowMirrorAudio} {scrub} {volume} on:loaded on:ended />
     {/key}
 {:else if video?.type === "vimeo"}
     {#key video.id}
-        <Vimeo id={video.id} {subtitlesOn} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} {scrub} {volume} on:loaded />
+        <Vimeo id={video.id} {subtitlesOn} {muteSynced} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} {allowMirrorAudio} {scrub} {volume} on:loaded />
     {/key}
 {/if}

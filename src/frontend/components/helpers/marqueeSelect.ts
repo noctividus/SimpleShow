@@ -68,3 +68,11 @@ export function movedEnough(start: Point, current: Point, threshold = MARQUEE_TH
 export function intersectingIndexes(marquee: Rect, items: { index: number; rect: Rect }[]): number[] {
     return items.filter((item) => rectsIntersect(marquee, item.rect)).map((item) => item.index)
 }
+
+// CSS width for a slide card in a flex-wrap grid that uses --slide-gap between items.
+// Falls back to 0px when rendered outside the main slides grid.
+export function slideGridItemWidth(columns: number): string {
+    const cols = Math.max(1, Math.floor(Number(columns) || 1))
+    if (cols === 1) return "100%"
+    return "calc((100% - " + (cols - 1) + " * var(--slide-gap, 0px)) / " + cols + ")"
+}

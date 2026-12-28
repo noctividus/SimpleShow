@@ -1,6 +1,6 @@
 
 import { describe, expect, it, vi, afterEach } from "vitest"
-import { getScrubThumbValue, isOnlineVideoLive, shouldMuteOnlineOutput } from "./onlinePlayback"
+import { getScrubThumbValue, isOnlineVideoLive, normalizeYouTubeVideoId, shouldMuteOnlineOutput } from "./onlinePlayback"
 import { getYouTubeData } from "../drawer/player/playerHelper"
 import fs from "fs"
 import path from "path"
@@ -29,6 +29,29 @@ describe("online playback regressions", () => {
         expect(shouldMuteOnlineOutput({ currentWindow: "output", muted: true, muteSynced: true, playbackStarted: true })).toBe(true)
         expect(shouldMuteOnlineOutput({ preview: true, currentWindow: null, muted: false, muteSynced: true, playbackStarted: true })).toBe(true)
         expect(shouldMuteOnlineOutput({ mirror: true, currentWindow: null, muted: false, muteSynced: true, playbackStarted: true })).toBe(true)
+    })
+
+    it("plays a single main-window audio stream when no external output window is open, and mutes the mirror once output opens", () => {
+        expect(shouldMuteOnlineOutput({ mirror: true, allowMirrorAudio: true, outputDisplay: false, currentWindow: null, muted: true, muteSynced: false, playbackStarted: false })).toBe(true)
+        expect(shouldMuteOnlineOutput({ mirror: true, allowMirrorAudio: true, outputDisplay: false, currentWindow: null, muted: true, muteSynced: false, playbackStarted: true })).toBe(false)
+        expect(shouldMuteOnlineOutput({ mirror: true, allowMirrorAudio: true, outputDisplay: false, currentWindow: null, muted: false, muteSynced: true, playbackStarted: true })).toBe(false)
+        expect(shouldMuteOnlineOutput({ mirror: true, allowMirrorAudio: true, outputDisplay: false, currentWindow: null, muted: true, muteSynced: true, playbackStarted: true })).toBe(true)
+        expect(shouldMuteOnlineOutput({ mirror: true, allowMirrorAudio: true, outputDisplay: true, currentWindow: null, muted: false, muteSynced: true, playbackStarted: true })).toBe(true)
+        expect(shouldMuteOnlineOutput({ mirror: false, allowMirrorAudio: false, outputDisplay: true, currentWindow: "output", muted: false, muteSynced: true, playbackStarted: true })).toBe(false)
+        expect(shouldMuteOnlineOutput({ mirror: true, allowMirrorAudio: false, outputDisplay: false, currentWindow: null, muted: false, muteSynced: true, playbackStarted: true })).toBe(true)
+    })
+
+    it("normalizes YouTube video IDs safely without throwing on empty or non-string values", () => {
+        expect(normalizeYouTubeVideoId(null)).toBe("")
+        expect(normalizeYouTubeVideoId(undefined)).toBe("")
+        expect(normalizeYouTubeVideoId("")).toBe("")
+        expect(normalizeYouTubeVideoId("a06-yz1TVxE")).toBe("a06-yz1TVxE")
+        expect(normalizeYouTubeVideoId("https://youtu.be/a06-yz1TVxE?list=PL123")).toBe("a06-yz1TVxE")
+    })
+
+    it("enables Chromium autoplay without user gesture for embedded YouTube/Vimeo audio", () => {
+        const switches = fs.readFileSync(path.resolve(__dirname, "../../../electron/utils/commandLineSwitches.ts"), "utf8")
+        expect(switches).toContain('appendSwitch("autoplay-policy", "no-user-gesture-required")')
     })
 })
 

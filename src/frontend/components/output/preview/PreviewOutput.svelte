@@ -72,7 +72,7 @@
     })
 
     // mounted by hand so removal does not wait on out-transitions inside an if-block
-    function mirrorOutput(node: HTMLElement, props: { outputId: string; style: string; preview: boolean }) {
+    function mirrorOutput(node: HTMLElement, props: { outputId: string; style: string; preview: boolean; allowMirrorAudio: boolean }) {
         const mirror = new Output({ target: node, props: { ...props, mirror: true } })
         return {
             update: (next: typeof props) => mirror.$set(next),
@@ -90,7 +90,7 @@
             <canvas class="capturePreview" class:hidden={!hadFrame} bind:this={previewCanvas} />
         {/if}
         {#if !captured || !hadFrame}
-            <div class="mirror" use:mirrorOutput={{ outputId, style: getStyleResolution(resolution, fullscreen ? width : resolution.width, fullscreen ? height : resolution.height, "fit"), preview: !disableTransitions }} />
+            <div class="mirror" use:mirrorOutput={{ outputId, style: getStyleResolution(resolution, fullscreen ? width : resolution.width, fullscreen ? height : resolution.height, "fit"), preview: !disableTransitions, allowMirrorAudio: !captured }} />
         {/if}
     {/if}
 

@@ -11,6 +11,8 @@ function appendEnableFeatures(features: string) {
 export function applyCommandLineSwitches() {
     // Prevent Chromium from suspending muted background media in offscreen capture windows
     app.commandLine.appendSwitch("disable-background-media-suspend")
+    // Allow unmuted autoplay in embedded YouTube/Vimeo iframes without a click inside the iframe
+    app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required")
 
     if (process.platform === "linux") applyLinuxSwitches()
 }

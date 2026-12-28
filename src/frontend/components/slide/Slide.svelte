@@ -13,6 +13,7 @@
     import { clone } from "../helpers/array"
     import { getContrast, hexToRgb, splitRgb } from "../helpers/color"
     import Icon from "../helpers/Icon.svelte"
+    import { slideGridItemWidth } from "../helpers/marqueeSelect"
     import { getMedia, getMediaCached, getMediaStyle, mediaSize } from "../helpers/media"
     import { getActiveOutputs, getFirstActiveOutput, getResolution, getSlideFilter } from "../helpers/output"
     import { getGroupName, isSlideLocked } from "../helpers/show"
@@ -258,7 +259,7 @@
     $: highlightColor = $slideDeleteHighlight?.color || "#ff5454"
 </script>
 
-<div class="main" class:active class:focused style="{output?.color ? 'outline: 2px solid ' + getOutputColor(output.color) + ';' : ''}width: {viewMode === 'grid' || viewMode === 'simple' || viewMode === 'groups' || viewMode === 'grouped' || noQuickEdit ? 100 / columns : 100}%;">
+<div class="main" class:active class:focused style="{output?.color ? 'outline: 2px solid ' + getOutputColor(output.color) + ';' : ''}width: {viewMode === 'grid' || viewMode === 'simple' || viewMode === 'groups' || viewMode === 'grouped' || noQuickEdit ? slideGridItemWidth(columns) : '100%'};">
     <!-- group box -->
     {#if $fullColors}
         <div class="group_box" style="background-color: {color};" />

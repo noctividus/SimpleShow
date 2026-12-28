@@ -1,8 +1,9 @@
 <script lang="ts">
     import Player from "@vimeo/player"
     import { createEventDispatcher, onDestroy } from "svelte"
-    import { currentWindow, focusMode, theme, themes } from "../../../stores"
+    import { currentWindow, focusMode, outputDisplay, theme, themes } from "../../../stores"
     import { applyVimeoCaptions } from "../../helpers/subtitleToggle"
+    import { shouldMuteOnlineOutput } from "../../helpers/onlinePlayback"
     import { breadcrumb, runtimeLog } from "../../../utils/runtimeLog"
 
     export let videoData = { paused: false, muted: true, loop: false, duration: 0 }
@@ -12,15 +13,34 @@
     // export let outputId
     export let preview = false
     export let mirror = false
+    export let allowMirrorAudio = false
     export let scrub = false
     export let volume = 1
     /** text tracks on/off (off by default) */
     export let subtitlesOn = false
+    /** true once playingVideoState has delivered the mute flag for this output */
+    export let muteSynced = false
 
     // export let startAt = 0
 
-    let shouldBeMuted = preview || mirror || $currentWindow !== "output" ? true : !!videoData.muted
-    $: if (videoData) shouldBeMuted = preview || mirror || $currentWindow !== "output" ? true : !!videoData.muted
+    let playbackStarted = false
+    let lastVimeoId = ""
+    $: if (id !== lastVimeoId) {
+        lastVimeoId = id || ""
+        playbackStarted = false
+        currentMuteState = null
+    }
+
+    $: shouldBeMuted = shouldMuteOnlineOutput({
+        preview,
+        mirror,
+        allowMirrorAudio,
+        outputDisplay: $outputDisplay,
+        currentWindow: $currentWindow,
+        muted: !!videoData?.muted,
+        muteSynced,
+        playbackStarted
+    })
 
     const options = {
         autoplay: true,
@@ -63,6 +83,7 @@
         dispatch("loaded", true)
 
         player.on("play", () => {
+            playbackStarted = true
             if (paused && !preview && !mirror) breadcrumb("Vimeo playback started: " + id + ($currentWindow === "output" ? " (output)" : ""))
             paused = false
             isPlayPending = false
@@ -110,6 +131,7 @@
         if (currentMuteState !== shouldBeMuted) {
             currentMuteState = shouldBeMuted
             player.setMuted(shouldBeMuted).catch((err) => console.warn("Vimeo setMuted error:", err))
+            if (!shouldBeMuted) applyVolume(volume, true)
         }
     }
 
@@ -183,11 +205,11 @@
 
     // volume of this video (set from the playback volume slider), 0-1
     let appliedVolume = -1
-    $: if (player && loaded && volume !== undefined) applyVolume(volume)
-    function applyVolume(vol: number) {
+    $: if (player && loaded && volume !== undefined) applyVolume(volume, false)
+    function applyVolume(vol: number, force = false) {
         if (!player) return
         const target = Math.min(1, Math.max(0, vol ?? 1))
-        if (target === appliedVolume) return
+        if (!force && target === appliedVolume) return
         appliedVolume = target
         player.setVolume(target).catch((err) => console.warn("Vimeo setVolume error:", err))
     }

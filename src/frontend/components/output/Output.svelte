@@ -32,6 +32,7 @@
     export let style = ""
     export let ratio = 0
     export let mirror = false
+    export let allowMirrorAudio = false
     export let preview = false
     export let styleIdOverride = ""
     export let outOverride: OutData | null = null
@@ -379,7 +380,7 @@
 
     <!-- background -->
     {#if (backgroundData?.isStandalone ? layers.includes("background") || !layers.includes("!standalone") : layers.includes("background")) && !sceneHideLayers && backgroundData}
-        <Background data={backgroundData} {outputId} transition={transitions.media} {currentStyle} {slideFilter} {ratio} animationStyle={animationData.style?.background || ""} {mirror} />
+        <Background data={backgroundData} {outputId} transition={transitions.media} {currentStyle} {slideFilter} {ratio} animationStyle={animationData.style?.background || ""} {mirror} {allowMirrorAudio} />
     {/if}
 
     <!-- colorbars for testing -->

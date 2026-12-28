@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { intersectingIndexes, isSlideItemTarget, movedEnough, normalizeRect, rectsIntersect, rectToBox, toContainerPoint, toContainerRect } from "./marqueeSelect"
+import fs from "fs"
+import path from "path"
+import { intersectingIndexes, isSlideItemTarget, movedEnough, normalizeRect, rectsIntersect, rectToBox, slideGridItemWidth, toContainerPoint, toContainerRect } from "./marqueeSelect"
 
 describe("normalizeRect", () => {
     it("keeps a top-left to bottom-right drag as is", () => {
@@ -204,5 +206,20 @@ describe("corner-to-corner bounding box selection", () => {
         // corner 1 in the gap between slides 0 and 1 (overlapping the top row), corner 2 in the gap between slides 4 and 5 (below)
         const box = normalizeRect(115, 85, 225, 186)
         expect(intersectingIndexes(box, slides)).toEqual([1, 4])
+    })
+})
+
+describe("slideGridItemWidth & slides grid drag-select gap", () => {
+    it("computes exact flex-wrap column widths accounting for --slide-gap", () => {
+        expect(slideGridItemWidth(1)).toBe("100%")
+        expect(slideGridItemWidth(0)).toBe("100%")
+        expect(slideGridItemWidth(4)).toBe("calc((100% - 3 * var(--slide-gap, 0px)) / 4)")
+        expect(slideGridItemWidth(5)).toBe("calc((100% - 4 * var(--slide-gap, 0px)) / 5)")
+    })
+
+    it("defines a real gap between slide cards in Slides.svelte so marquee drag can start between slides", () => {
+        const slidesSvelte = fs.readFileSync(path.resolve(__dirname, "../show/Slides.svelte"), "utf8")
+        expect(slidesSvelte).toContain("--slide-gap:")
+        expect(slidesSvelte).toContain("gap: var(--slide-gap)")
     })
 })

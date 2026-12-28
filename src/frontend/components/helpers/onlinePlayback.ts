@@ -27,6 +27,10 @@ export function getScrubThumbValue(duration: unknown, liveTime: unknown, draggin
 export type OutputMuteInput = {
     preview?: boolean
     mirror?: boolean
+    /** True only for the live output preview in the main window (PreviewOutput), never style/scene/stage thumbnails */
+    allowMirrorAudio?: boolean
+    /** True when an external live output window is currently open ($outputDisplay) */
+    outputDisplay?: boolean
     currentWindow?: string | null
     muted?: boolean
     muteSynced?: boolean
@@ -34,14 +38,30 @@ export type OutputMuteInput = {
 }
 
 /**
- * YouTube/Vimeo audio is only allowed in the real output window.
- * The player starts muted (videoData.muted defaults to true) until playback state syncs.
- * If that sync never arrives, the output would stay silent even though the video plays.
- * After playback has started, an unsynced output is treated as unmuted.
- * Once sync arrives, the synced muted flag wins, including an explicit user mute.
+ * Safely extract a YouTube 11-character video ID from a raw ID or URL without throwing on empty/non-string input.
+ */
+export function normalizeYouTubeVideoId(id: unknown): string {
+    if (typeof id !== "string") return ""
+    const trimmed = id.trim()
+    if (!trimmed) return ""
+    const withoutList = trimmed.includes("?list") ? trimmed.slice(0, trimmed.indexOf("?list")) : trimmed
+    return withoutList.slice(-11)
+}
+
+/**
+ * Single-audio-stream rule for YouTube/Vimeo playback (matches local <video> behavior):
+ * - When a live output window is open (currentWindow === "output", !mirror, !preview), that output window plays audio.
+ * - When no live output window is open (!outputDisplay), the main window's live PreviewOutput mirror (allowMirrorAudio) plays audio.
+ * - All other mirrors (style picker, scene preview, stage) and VideoShow previews stay muted so there is never double audio.
+ * - Once playback starts (or mute sync arrives), an unmuted audible host emits audio; an explicit user mute always wins after sync.
  */
 export function shouldMuteOnlineOutput(input: OutputMuteInput): boolean {
-    if (input.preview || input.mirror || input.currentWindow !== "output") return true
+    if (input.preview) return true
+
+    const isLiveOutput = input.currentWindow === "output" && !input.mirror
+    const isMainPreviewAudioHost = !input.currentWindow && !!input.mirror && !!input.allowMirrorAudio && !input.outputDisplay
+    if (!isLiveOutput && !isMainPreviewAudioHost) return true
+
     if (input.muteSynced) return !!input.muted
     return !input.playbackStarted
 }

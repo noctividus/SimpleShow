@@ -1,12 +1,12 @@
 <script lang="ts">
     import { createEventDispatcher, onDestroy } from "svelte"
-    import { currentWindow, focusMode } from "../../../stores"
+    import { currentWindow, focusMode, outputDisplay } from "../../../stores"
     import { applyYouTubeCaptions } from "../../helpers/subtitleToggle"
     import { youtubePlayerOptions } from "./youtubePlayerOptions"
     import YouTubePlayer from "./YouTubePlayer.svelte"
     import { breadcrumb, runtimeLog } from "../../../utils/runtimeLog"
     import { VideoPlayer } from "../../media/video/videoPlayer"
-    import { shouldMuteOnlineOutput } from "../../helpers/onlinePlayback"
+    import { normalizeYouTubeVideoId, shouldMuteOnlineOutput } from "../../helpers/onlinePlayback"
 
     export let videoData = { paused: false, muted: true, loop: false, duration: 0 }
     export let videoTime = 0
@@ -17,6 +17,7 @@
     // export let outputId
     export let preview = false
     export let mirror = false
+    export let allowMirrorAudio = false
     export let scrub = false
     export let volume = 1
     /** captions on/off (off by default) */
@@ -27,8 +28,15 @@
     // export let startAt = 0
 
     // <= 0.5.4
-    $: id = id.includes("?list") ? id.slice(0, id.indexOf("?list")) : id
-    $: id = id.slice(-11)
+    $: videoId = normalizeYouTubeVideoId(id)
+
+    let lastVideoId = ""
+    $: if (videoId !== lastVideoId) {
+        lastVideoId = videoId
+        playbackStarted = false
+        wasPlaying = false
+        appliedVolume = -1
+    }
 
     // https://developers.google.com/youtube/player_parameters
     // YouTube's own controls are never shown (not at start, not on hover):
@@ -78,36 +86,65 @@
     })
 
     let seeking = false
+    let seekTimer: ReturnType<typeof setTimeout> | null = null
     $: if (videoTime !== undefined) seekPlayer(videoTime)
     function seekPlayer(time: number) {
-        if (!player || !loaded || seeking || Math.abs(player.getCurrentTime() - time) < (scrub ? 0.05 : 2)) return
-
-        seeking = true
-        player.seekTo(time, true)
-
-        setTimeout(() => {
+        if (!player || !loaded || seeking) return
+        try {
+            if (Math.abs(player.getCurrentTime() - time) < (scrub ? 0.05 : 2)) return
+            seeking = true
+            player.seekTo(time, true)
+            if (seekTimer) clearTimeout(seekTimer)
+            seekTimer = setTimeout(() => {
+                seeking = false
+                seekTimer = null
+            }, 500)
+        } catch {
             seeking = false
-        }, 500)
+        }
     }
+    onDestroy(() => {
+        if (seekTimer) clearTimeout(seekTimer)
+    })
 
     // pause/play state
     $: paused = videoData.paused
     $: if (player && loaded && paused !== undefined) {
-        if (paused) player.pauseVideo()
-        else player.playVideo()
+        try {
+            if (paused) player.pauseVideo()
+            else player.playVideo()
+        } catch {}
     }
 
-    // mute state
-    $: shouldBeMuted = shouldMuteOnlineOutput({ preview, mirror, currentWindow: $currentWindow, muted: !!videoData.muted, muteSynced, playbackStarted })
-    $: if (player && loaded && shouldBeMuted !== undefined) {
-        if (shouldBeMuted) {
-            if (!player.isMuted()) player.mute()
-        } else if ($currentWindow === "output" || preview) {
-            player.unMute()
-        }
+    // mute state (single audio stream matching local video playback)
+    $: shouldBeMuted = shouldMuteOnlineOutput({
+        preview,
+        mirror,
+        allowMirrorAudio,
+        outputDisplay: $outputDisplay,
+        currentWindow: $currentWindow,
+        muted: !!videoData.muted,
+        muteSynced,
+        playbackStarted
+    })
+    function syncMuteAndVolume() {
+        if (!player || !loaded) return
+        try {
+            if (shouldBeMuted) {
+                if (typeof player.isMuted !== "function" || !player.isMuted()) player.mute()
+            } else {
+                player.unMute()
+                applyVolume(volume, true)
+            }
+        } catch {}
     }
+    $: if (player && loaded && shouldBeMuted !== undefined) syncMuteAndVolume()
 
-    $: if (!id && player) player.stopVideo()
+    $: if (!videoId && player) {
+        try {
+            player.stopVideo()
+        } catch {}
+    }
 
     // WIP update frontend state if changing output values directly?
 
@@ -130,8 +167,11 @@
     let playbackStarted = false
     function logStateChange(e: any) {
         const playing = e?.detail?.data === 1
-        if (playing) playbackStarted = true
-        if (playing && !wasPlaying && !preview && !mirror) breadcrumb("YouTube playback started: " + id + ($currentWindow === "output" ? " (output)" : ""))
+        if (playing) {
+            playbackStarted = true
+            syncMuteAndVolume()
+        }
+        if (playing && !wasPlaying && !preview && !mirror) breadcrumb("YouTube playback started: " + videoId + ($currentWindow === "output" ? " (output)" : ""))
         if (playing && player) applyYouTubeCaptions(player, subtitlesOn)
         wasPlaying = playing
     }
@@ -167,11 +207,11 @@
 
     // volume of this video (set from the playback volume slider), 0-1 (YouTube uses 0-100)
     let appliedVolume = -1
-    $: if (player && loaded && volume !== undefined) applyVolume(volume, shouldBeMuted)
-    function applyVolume(vol: number, _muted: boolean) {
+    $: if (player && loaded && volume !== undefined) applyVolume(volume, false)
+    function applyVolume(vol: number, force = false) {
         if (!player || typeof player.setVolume !== "function") return
         const target = Math.round(Math.min(1, Math.max(0, vol ?? 1)) * 100)
-        if (target === appliedVolume) return
+        if (!force && target === appliedVolume) return
         appliedVolume = target
         try {
             player.setVolume(target)
@@ -187,11 +227,11 @@
     // }
 </script>
 
-<div class="main" class:hide={!id}>
-    {#if id}
+<div class="main" class:hide={!videoId}>
+    {#if videoId}
         <!-- {#if $currentWindow === "output"} -->
         <!-- on:stateChange={change} -->
-        <YouTubePlayer class="yt" videoId={id} {options} on:ready={onReady} on:end={ended} on:stateChange={logStateChange} on:error={logPlayerError} />
+        <YouTubePlayer class="yt" {videoId} {options} on:ready={onReady} on:end={ended} on:stateChange={logStateChange} on:error={logPlayerError} />
         <!-- {:else}
             <div style="width: 100%;height: 100%;display: flex;align-items: center;justify-content: center;">
                 <Icon id="youtube" size={6} white />

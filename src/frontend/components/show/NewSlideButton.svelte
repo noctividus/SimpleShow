@@ -9,6 +9,7 @@
     import { getYouTubeData } from "../drawer/player/playerHelper"
     import { imageExtensions, videoExtensions } from "../../values/extensions"
     import { addBlankSlide, addMediaFileSlides, addOnlineVideoSlide } from "../helpers/newSlideButton"
+    import { slideGridItemWidth } from "../helpers/marqueeSelect"
     import { ONLINE_VIDEO_INVALID_MESSAGE, parseOnlineVideoInput } from "../helpers/onlineVideoInput"
     import Icon from "../helpers/Icon.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
@@ -23,7 +24,7 @@
     let openUp = false
     let alignRight = false
 
-    $: width = 100 / Math.max(1, columns || 1)
+    $: cardWidth = slideGridItemWidth(columns)
 
     async function toggleMenu() {
         menuOpen = !menuOpen
@@ -255,7 +256,7 @@
 
 <svelte:window on:mousedown={handleWindowMouseDown} on:keydown={handleWindowKeyDown} />
 
-<div class="newSlideCard" class:menuOpen bind:this={root} style="width: {width}%;">
+<div class="newSlideCard" class:menuOpen bind:this={root} style="width: {cardWidth};">
     <button type="button" class="newSlideButton" aria-haspopup="menu" aria-expanded={menuOpen} title="New Slide" on:click={toggleMenu}>
         <span class="preview">
             <span class="plus"><Icon id="add" size={2.2} white /></span>

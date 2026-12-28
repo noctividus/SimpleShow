@@ -414,10 +414,12 @@
 
 <style>
     .grid {
+        --slide-gap: 12px;
         display: flex;
         position: relative;
         flex-wrap: wrap;
-        padding: 5px;
+        gap: var(--slide-gap);
+        padding: 12px;
     }
 
 </style>

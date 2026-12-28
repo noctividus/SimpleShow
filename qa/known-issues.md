@@ -88,7 +88,7 @@ Persistent register of findings discovered during QA/QC reviews. Findings remain
 ---
 
 ### SS-QA-007 — MEDIUM — `YouTube.svelte` missing null guard on `id`, unguarded IFrame API calls, and stale `playbackStarted` across video changes
-- **Status:** OPEN
+- **Status:** RESOLVED (2026-12-28 — normalized `id` via `normalizeYouTubeVideoId`, wrapped IFrame API calls in `try/catch`, cleared `seekTimer` on destroy, and reset `playbackStarted`/`wasPlaying`/`appliedVolume` on video change)
 - **Affected Files & Lines:** `src/frontend/components/drawer/player/YouTube.svelte:30-31, 83-90, 102-108, 130-137`
 - **Affected Workflows:** WF-006 (YouTube playback)
 - **Description:** Reactive statements call `id.includes("?list")` and `id.slice(-11)` without guarding falsy `id` (despite lines 110 and 190 expecting falsy `id`). `seekPlayer` and mute reactive blocks call `player.*` without `try/catch` and leave a 500ms timeout uncleaned on destroy. `playbackStarted` is never reset when `id` changes on a reused component instance.
