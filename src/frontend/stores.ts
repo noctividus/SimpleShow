@@ -63,6 +63,7 @@ export const activeStyle: Writable<string> = writable("")
 export const selectedProfile: Writable<string | null> = writable(null)
 export const activeProfile: Writable<string | null> = writable(null)
 export const settingsTab: Writable<SettingsTabs> = writable("general")
+export const settingsOpen: Writable<boolean> = writable(false)
 export const projectView: Writable<boolean> = writable(false)
 export const showRecentlyUsedProjects: Writable<boolean> = writable(true)
 export const globalGroupViewEnabled: Writable<boolean> = writable(false)
@@ -390,6 +391,7 @@ export const $ = {
     activeRename,
     activeDrawerTab,
     settingsTab,
+    settingsOpen,
     projectView,
     eventEdit,
     playingAudio,

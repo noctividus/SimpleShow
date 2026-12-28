@@ -7,6 +7,7 @@ import { checkName } from "../components/helpers/show"
 import { defaultItem, getLine } from "../components/show/formatTextEditor"
 import { activePopup, activeProject, activeShow, alertMessage, drawerTabsData, splitLines } from "../stores"
 import { translateText } from "../utils/language"
+import { beginImportProgress, finishImportProgress, isImportCanceled, updateImportProgress } from "../utils/importProgress"
 import { setTempShows } from "./importHelpers"
 
 export function getQuickExample() {
@@ -16,23 +17,31 @@ export function getQuickExample() {
 }
 
 // convert .txt files to shows
-export function convertTexts(files: { content: string; name?: string; extension?: string }[]) {
-    if (files.length > 1) {
-        alertMessage.set("popup.importing")
-        activePopup.set("alert")
-    }
+export function convertTexts(files: { content: string; name?: string; extension?: string }[], jobId?: string) {
+    jobId = beginImportProgress({ jobId, detail: files.length === 1 ? files[0]?.name || "" : files.length + " files", current: 0, total: files.length, indeterminate: files.length <= 1 })
+    const job = jobId
 
     let activeCategory = get(drawerTabsData).shows?.activeSubTab
     if (activeCategory === "all" || activeCategory === "unlabeled") activeCategory = null
     const tempShows: { id: string; show: Show }[] = []
 
     setTimeout(() => {
-        files?.forEach(({ content, name }) => {
+      try {
+        let index = 0
+        for (const { content, name } of files || []) {
+            if (isImportCanceled(job)) return
+            updateImportProgress(job, { detail: name || "", current: index++, total: files.length, indeterminate: files.length <= 1 })
             const showData = convertText({ name, category: activeCategory, text: content, returnData: true })
             tempShows.push(showData)
-        })
+        }
 
+        if (isImportCanceled(job)) return
         setTempShows(tempShows)
+      } catch (err) {
+        console.error("Text import failed:", err)
+      } finally {
+        finishImportProgress(job)
+      }
     }, 50)
 }
 

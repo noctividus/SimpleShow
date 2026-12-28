@@ -16,6 +16,14 @@ export type AddMediaSlidesRequest = {
     insertIndex?: number | string
     index?: number
     failed?: FailedMedia[]
+    items?: unknown
+    fromTime?: unknown
+    toTime?: unknown
+    title?: string
+    folder?: string
+    folderName?: string
+    createFolder?: boolean | string
+    save?: boolean | string
 }
 
 export type FailedMedia = { path: string; error: string }

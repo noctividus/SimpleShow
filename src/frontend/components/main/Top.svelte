@@ -1,175 +1,269 @@
 <script lang="ts">
-    import { slide } from "svelte/transition"
-    import { activeEdit, activePage, activeProfile, activeShow, dictionary, os, outputDisplay, outputs, profiles, saved, settingsTab, shows } from "../../stores"
-    import { translateText } from "../../utils/language"
-    import { settingsTabs } from "../../values/tabs"
+    import { fade } from "svelte/transition"
+    import { Main } from "../../../types/IPC/Main"
+    import { sendMain } from "../../IPC/main"
+    import { activeEdit, activeShow, focusMode, os, saved, shows, topContextActive, windowState } from "../../stores"
+    import { initializeClosing } from "../../utils/save"
+    import ContextChild from "../context/ContextChild.svelte"
+    import ContextItem from "../context/ContextItem.svelte"
+    import { contextMenuItems, contextMenuLayouts } from "../context/contextMenus"
     import Icon from "../helpers/Icon.svelte"
-    import { toggleOutputs } from "../helpers/output"
     import T from "../helpers/T.svelte"
     import Button from "../inputs/Button.svelte"
     import TopButton from "../inputs/TopButton.svelte"
+    import SettingsMenu from "./SettingsMenu.svelte"
 
     export let isWindows = false
 
+    ///// PAGE TABS /////
+
     $: show = $shows[$activeShow?.id || ""]
-    $: showProfile = profile?.access.shows || {}
-    $: isLocked = show?.locked || showProfile.global === "read" || showProfile[show?.category || ""] === "read"
+    $: isLocked = !!show?.locked
 
     // && !$editHistory.length
     $: editDisabled = $activeEdit.id && ($activeEdit.type || "show") !== "show" ? false : $activeShow && ($activeShow?.type || "show") === "show" ? isLocked : $activeShow?.type === "pdf" || !$activeShow?.id
-    $: physicalOutputWindows = Object.values($outputs).filter((a) => a.enabled && !a.invisible)
 
-    let confirm = false
-    let disableClick = false
-    let cancelConfirmTimeout: NodeJS.Timeout | null = null
-    function toggleOutput(e: any) {
-        if (cancelConfirmTimeout) clearTimeout(cancelConfirmTimeout)
+    ///// MENU BAR (Windows custom title bar) /////
 
-        const forceKey = e.ctrlKey || e.metaKey
+    const menusBeforeSettings: string[] = ["file", "edit", "view"]
+    const menusAfterSettings: string[] = ["help"]
+    const menus: string[] = [...menusBeforeSettings, ...menusAfterSettings]
 
-        if (!$outputDisplay || confirm) {
-            if (confirm) {
-                // prevent displaying just after close
-                disableClick = true
-                setTimeout(() => (disableClick = false), 800)
-            }
+    let activeID: null | string = null
+    let activeMenu: string[] = []
+    let x = 0
+    let y = 40
+    let barElem: HTMLElement | null = null
 
-            confirm = false
-            toggleOutputs(null, { force: forceKey })
-            return
-        }
+    $: maximized = !!$windowState.maximized
+    $: isMac = $os.platform === "darwin"
 
-        if (forceKey) return
+    function menu(e: any) {
+        // ignore the Settings dropdown, which lives inside the menu row
+        const button = e.target?.closest?.("button")
+        const id: string = button?.id || ""
+        if (!menus.includes(id)) return
 
-        confirm = true
-        cancelConfirmTimeout = setTimeout(() => {
-            confirm = false
-        }, 1800)
+        topContextActive.set(activeID !== id)
+        activeID = activeID === id ? null : id
+
+        if (activeID === null) return
+        // .menu is position: fixed, so use viewport coordinates
+        x = button.getBoundingClientRect().left
+        if (barElem) y = barElem.getBoundingClientRect().bottom
+        activeMenu = contextMenuLayouts[id] || []
     }
 
-    function openOutputSettings() {
-        settingsTab.set("display_settings")
-        activePage.set("settings")
+    const click = (e: MouseEvent) => {
+        const target = e.target as HTMLElement | null
+        if (target?.closest(".menu") || target?.closest(".menus")) return
+
+        topContextActive.set(false)
     }
 
-    // disabled tabs
+    $: if ($topContextActive === false) activeID = null
 
-    let settingsDisabled = false
-    $: profile = $profiles[$activeProfile || ""]
-    $: settingsDisabled = Object.keys(profile?.access.settings || {}).length >= settingsTabs.length
-
-    $: noPhysicalOutputWindows = (!$outputDisplay && !physicalOutputWindows.length) || disableClick
-
+    const move = (e: any) => {
+        const button = e.target?.closest?.("button")
+        if (!$topContextActive || activeID === button?.id) return
+        ;(document.activeElement as any)?.blur()
+        menu(e)
+    }
 </script>
 
-<div class="top" class:drag={!isWindows}>
-    <!-- {#if !isWindows}
-    <div class="dragZone" />
-    {/if} -->
-    <span style="width: var(--navigation-width);">
-        {#if !$saved && $os.platform !== "win32"}
+<svelte:window on:click={click} on:contextmenu={click} />
+
+<div class="top" class:mac={isMac && !isWindows} bind:this={barElem} bind:clientHeight={y}>
+    {#if isWindows && $topContextActive}
+        <div class="contextMenu menu" style="inset-inline-start: {x}px; top: {y}px;" transition:fade={{ duration: 50 }}>
+            {#key activeMenu}
+                {#each activeMenu as id}
+                    {#if id === "SEPARATOR"}
+                        <hr />
+                    {:else if contextMenuItems[id]?.items}
+                        <ContextChild {id} topBar />
+                    {:else}
+                        <ContextItem {id} topBar />
+                    {/if}
+                {/each}
+            {/key}
+        </div>
+    {/if}
+
+    <div class="left">
+        {#if !$saved && !isWindows}
             <div class="unsaved" />
         {/if}
         <!-- logo -->
-        <h1 style="align-self: center;width: 100%;padding: 0px 10px;text-align: center;font-size: 1.8em;">SimpleShow</h1>
-        <!-- <div class="logo">
-            <img style="height: 35px;" src="./import-logos/freeshow.webp" alt="SimpleShow-logo" draggable={false} />
-            <h1 style="color: var(--text);font-size: 1.7em;">SimpleShow</h1>
-        </div> -->
-    </span>
-    <span>
-        <TopButton id="show" />
-        <TopButton id="edit" disabled={editDisabled} />
-        <TopButton id="stage" />
-    </span>
-    <span style="width: var(--navigation-width);justify-content: flex-end;">
-        {#if !settingsDisabled}
-            <TopButton id="settings" hideLabel />
+        <h1 class="appTitle">SimpleShow</h1>
+
+        {#if isWindows}
+            <div class="nocontext menus" on:mousemove={move} on:click={menu} on:contextmenu={menu}>
+                {#each menusBeforeSettings as menu}
+                    <Button id={menu} active={activeID === menu} red={menu === "file" && !$saved}>
+                        <T id="titlebar.{menu}" />
+                    </Button>
+                {/each}
+
+                <SettingsMenu menubar />
+
+                {#each menusAfterSettings as menu}
+                    <Button id={menu} active={activeID === menu}>
+                        <T id="titlebar.{menu}" />
+                    </Button>
+                {/each}
+            </div>
+        {:else}
+            <div class="menus">
+                <SettingsMenu menubar />
+            </div>
         {/if}
 
-        <!-- <MaterialButton id="output_window_button" class="context #output display {$outputDisplay ? 'on' : 'off'}" title="menu.{$outputDisplay ? (confirm ? 'again_confirm' : '_title_display_stop') : '_title_display'} [Ctrl+O]" style={$outputDisplay || disableClick ? "" : "border-bottom: 2px solid var(--secondary);"} on:click={toggleOutput} disabled={(!$outputDisplay && !physicalOutputWindows.length) || disableClick} red={$outputDisplay}>
-            {#if $outputDisplay}
-                {#if confirm}
-                    <Icon id="close" size={1.6} white />
-                {:else}
-                    <Icon id="cancelDisplay" size={1.6} white />
-                {/if}
-            {:else}
-                <Icon id="outputs" size={1.6} white />
-            {/if}
+        <!-- empty area: the only draggable part of the left side -->
+        <div class="drag-spacer" />
+    </div>
 
-            {#if $outputDisplay && confirm}
-                <div class="click_again" transition:slide>
-                    <T id="menu.again_confirm" />
-                </div>
-            {/if}
-        </MaterialButton> -->
-        <Button id="output_window_button" title={translateText(`menu.${$outputDisplay ? (confirm ? "again_confirm" : "_title_display_stop") : "_title_display"} [Ctrl+O]`, $dictionary)} style={$outputDisplay || disableClick ? "" : "border-bottom: 2px solid var(--secondary);"} on:click={toggleOutput} class="context #output display {$outputDisplay ? 'on' : 'off'}" red={$outputDisplay} disabled={noPhysicalOutputWindows}>
-            {#if $outputDisplay}
-                {#if confirm}
-                    <Icon id="close" size={1.6} white />
-                {:else}
-                    <Icon id="cancelDisplay" size={1.6} white />
-                {/if}
-            {:else}
-                <Icon id="outputs" size={1.6} white />
-            {/if}
-
-            {#if $outputDisplay && confirm}
-                <div class="click_again" transition:slide>
-                    <T id="menu.again_confirm" />
-                </div>
-            {/if}
-        </Button>
-        {#if !$outputDisplay && !physicalOutputWindows.length}
-            <div data-title={translateText("No 'physical' outputs available!")} style="position: absolute;top: 0;inset-inline-end: 0;height: 100%;width: 60px;" role="none" on:click={openOutputSettings} />
+    <div class="centerTabs">
+        {#if !$focusMode}
+            <TopButton id="show" />
+            <TopButton id="edit" disabled={editDisabled} />
+            <TopButton id="stage" />
         {/if}
-    </span>
+    </div>
+
+    <div class="right">
+        <!-- empty area: the only draggable part of the right side -->
+        <div class="drag-spacer" />
+
+        {#if isWindows}
+            <div class="window">
+                <Button on:click={() => sendMain(Main.MINIMIZE)} center>
+                    <Icon id="remove" size={1.2} white />
+                </Button>
+                <Button on:click={() => sendMain(Main.MAXIMIZE)} style="transform: rotate(180deg);" center>
+                    <Icon id={maximized ? "maximized" : "unmaximized"} size={maximized ? 0.8 : 0.9} white />
+                </Button>
+                <Button id="close" on:click={() => initializeClosing()} center>
+                    <Icon id="close" size={1.2} white />
+                </Button>
+            </div>
+        {/if}
+    </div>
 </div>
 
 <style>
     .top {
         position: relative;
-        display: flex;
-        justify-content: space-between;
-        z-index: 30;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: stretch;
+        /* high enough that the menu dropdowns render above all main-view content */
+        z-index: 6000;
         min-height: 40px;
         height: 40px;
 
+        background-color: var(--primary-darkest);
         box-shadow: 0 0 4px rgb(0 0 0 / 0.4);
-
-        /* disabled because it's causing unexpected behaviour in Windows 11 */
-        /* -webkit-app-region: drag; */
     }
-    .top span {
-        display: flex;
+    /* leave room for the macOS traffic lights */
+    .top.mac {
+        padding-inline-start: 70px;
     }
 
-    .top.drag {
+    /* Only empty spacers (and the plain title text) are window-drag regions.
+       Never put drag on .top itself: on Windows that turns the whole bar into a
+       native caption area and swallows clicks on menus, tabs and window buttons. */
+    .drag-spacer {
+        flex: 1;
+        align-self: stretch;
+        min-width: 0;
+        height: 100%;
         -webkit-app-region: drag;
     }
 
-    .top.drag :global(button) {
-        -webkit-app-region: no-drag;
+    .left,
+    .centerTabs,
+    .right {
+        display: flex;
+        align-items: stretch;
+        min-width: 0;
     }
-
-    /* .dragZone {
-        position: absolute;
-
-        display: flex;
-        justify-content: space-between;
-        background-color: var(--primary-darker);
-        width: 100%;
-        height: 3px;
-
-        z-index: 2;
-        -webkit-app-region: drag;
-    } */
-
-    div :global(button.display) {
-        display: flex;
+    .centerTabs {
         justify-content: center;
-        min-width: 60px;
+    }
+    .right {
+        justify-content: flex-end;
+    }
+
+    .appTitle {
+        align-self: center;
+        margin: 0;
+        padding: 0 12px;
+        font-size: 1.25em;
+        white-space: nowrap;
+        user-select: none;
+        -webkit-app-region: drag;
+    }
+
+    .menus {
+        display: flex;
+        align-items: stretch;
+        font-size: 0.9em;
+    }
+    .menus :global(button) {
+        opacity: 0.7;
+        cursor: default !important;
+        font-weight: normal !important;
+        border-radius: 0px !important;
+        height: 100%;
+    }
+
+    /* window controls */
+    .window {
+        display: flex;
+    }
+    .window :global(button) {
+        width: 48px;
+        height: 100%;
+        opacity: 0.7;
+        cursor: default !important;
+        border-radius: 0px !important;
+    }
+    .window :global(#close):hover {
+        background-color: rgb(255 0 0 / 0.35);
+    }
+    .window :global(#close):active,
+    .window :global(#close):focus {
+        background-color: rgb(255 0 0 / 0.3);
+    }
+    .window :global(#close):hover :global(svg) {
+        fill: white;
+    }
+
+    /* menu dropdown */
+    .menu {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        min-width: 250px;
+        background-color: var(--primary-darker);
+        box-shadow: 1px 1px 3px 2px rgb(0 0 0 / 0.2);
+        border-radius: 4px;
+        padding: 8px 0;
+        z-index: 6000;
+    }
+    .menu :global(div) {
+        display: flex;
+    }
+    .menu :global(button) {
+        border-radius: 0px !important;
+    }
+
+    hr {
+        margin: 8px 0;
+        height: 1px;
+        border: none;
+        background-color: var(--primary);
     }
 
     .unsaved {
@@ -180,36 +274,9 @@
         background-color: var(--red);
     }
 
-    /* .logo {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0px 10px;
-        width: 100%;
-        gap: 10px;
-    } */
-
     @media screen and (max-width: 580px) {
-        .top span:first-child {
+        .appTitle {
             display: none;
         }
     }
-
-    .click_again {
-        position: absolute;
-        bottom: 0;
-        inset-inline-end: 0;
-        transform: translateY(100%);
-
-        font-size: 1.1em;
-        padding: 4px 10px;
-        font-weight: normal;
-        background-color: var(--primary-darker);
-        color: var(--text);
-
-        border: 2px solid var(--secondary);
-        border-top: none;
-        border-inline-end: none;
-    }
-
 </style>

@@ -9,15 +9,15 @@ export const defaultThemes: { [key: string]: Themes } = {
             size: "1em"
         },
         colors: {
-            primary: "#242832",
-            "primary-lighter": "#2f3542",
-            "primary-darker": "#191923",
-            "primary-darkest": "#12121c",
-            text: "#f0f0ff",
+            primary: "#16191E",
+            "primary-lighter": "#20242B",
+            "primary-darker": "#0E1013",
+            "primary-darkest": "#0E1013",
+            text: "#F4F2EE",
             textInvert: "#131313",
             "secondary-text": "#f0f0ff",
-            secondary: "#F0008C",
-            "secondary-opacity": "rgba(240, 0, 140, 0.5)",
+            secondary: "#E07A38",
+            "secondary-opacity": "rgba(224, 122, 56, 0.5)",
             hover: "rgb(255 255 255 / 0.05)",
             focus: "rgb(255 255 255 / 0.1)"
         }
@@ -226,4 +226,21 @@ export const defaultThemes: { [key: string]: Themes } = {
             focus: "rgb(255 255 255 / 0.3)"
         }
     }
+}
+
+// SimpleShow: the Copper Cue palette replaced FreeShow's stock "default" theme colors.
+// Saved themes keep their own copy of "default", so an untouched FreeShow default
+// (magenta accent on blue-slate, or the older pre-0.9.2 / pre-1.4.9 defaults) is
+// swapped for the new default on load. A "default" theme the user recolored is kept.
+const LEGACY_DEFAULT_PRIMARY = ["#242832", "#292c36"]
+const LEGACY_DEFAULT_SECONDARY = ["#f0008c", "#e6349c"]
+
+export function upgradeLegacyDefaultTheme<T extends { [key: string]: Themes }>(saved: T): T {
+    const colors = saved?.default?.colors
+    if (!colors) return saved
+    const primary = (colors.primary || "").toLowerCase()
+    const secondary = (colors.secondary || "").toLowerCase()
+    const untouched = LEGACY_DEFAULT_SECONDARY.includes(secondary) && (LEGACY_DEFAULT_PRIMARY.includes(primary) || secondary === "#e6349c")
+    if (!untouched) return saved
+    return { ...saved, default: JSON.parse(JSON.stringify(defaultThemes.default)) }
 }

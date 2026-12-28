@@ -5,7 +5,7 @@ import { withoutScriptureSettings } from "../../types/legacySettings"
 // https://www.npmjs.com/package/electron-store
 
 import Store from "electron-store"
-import { mkdirSync, statSync } from "fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync } from "fs"
 import path from "path"
 import type { Event } from "../../types/Calendar"
 import type { History } from "../../types/History"
@@ -17,7 +17,7 @@ import type { Overlays, TrimmedShows } from "../../types/Show"
 import type { StageLayouts } from "../../types/Stage"
 import type { ContentProviderId } from "../contentProviders/base/types"
 import { sendMain, sendToMain } from "../IPC/main"
-import { dataFolderNames, deleteFile, doesPathExist, getDataFolderPath, getDataFolderRoot, getDefaultDataFolderRoot, getMediaFolderPath, isWritable, moveFileAsync, readFile, readFolder, specialCaseFixer } from "../utils/files"
+import { dataFolderNames, deleteFile, getDataFolderPath, getDataFolderRoot, getDefaultDataFolderRoot, getMediaFolderPath, isWritable, moveFileAsync, readFile, readFolder, specialCaseFixer } from "../utils/files"
 import { clone, wait } from "../utils/helpers"
 import "./contentProviders"
 import { defaultConfig, defaultSettings, defaultSyncedSettings } from "./defaults"
@@ -64,15 +64,39 @@ export async function setupStores() {
     specialCaseFixer()
 }
 
+// Startup path checks use fs directly: this module is evaluated while utils/files.ts is still
+// loading (files -> store cycle entered through IPC -> nowPlaying -> files), so files' exports
+// such as doesPathExist are still undefined here.
+function startupPathExists(filePath: string): boolean {
+    if (!filePath) return false
+    try {
+        return existsSync(filePath)
+    } catch {
+        return false
+    }
+}
+
+function startupDeleteFile(filePath: string): boolean {
+    try {
+        unlinkSync(filePath)
+        return true
+    } catch {
+        return false
+    }
+}
+
 // Check that files are parsed properly!
 function checkStores(dataPath: string) {
     // remove any leftover .tmp files that could cause permission issues
     try {
-        if (doesPathExist(dataPath)) {
-            const files = readFolder(dataPath)
+        if (startupPathExists(dataPath)) {
+            let files: string[] = []
+            try {
+                files = readdirSync(dataPath)
+            } catch {}
             files.forEach((file) => {
                 if (file.includes(".json.tmp-")) {
-                    if (deleteFile(path.join(dataPath, file))) console.info(`Deleted stale temp file: ${file}`)
+                    if (startupDeleteFile(path.join(dataPath, file))) console.info(`Deleted stale temp file: ${file}`)
                 }
             })
         }
@@ -83,26 +107,29 @@ function checkStores(dataPath: string) {
     Object.values(storeFilesData).forEach(({ fileName }) => {
         if (["overlays", "templates"].includes(fileName)) return
         const filePath = path.join(dataPath, fileName + ".json")
-        if (!doesPathExist(filePath)) return
+        if (!startupPathExists(filePath)) return
 
         // delete if too large
         if (fileName === "history") {
             const MAX_BYTES = 30 * 1024 * 1024 // 30 MB
             const stats = statSync(filePath)
             if (stats.size > MAX_BYTES) {
-                if (deleteFile(filePath)) console.info(`DELETED ${fileName + ".json"} file as it exceeded 30 MB!`)
+                if (startupDeleteFile(filePath)) console.info(`DELETED ${fileName + ".json"} file as it exceeded 30 MB!`)
                 return
             }
         }
 
-        const jsonData = readFile(filePath)
+        let jsonData = ""
+        try {
+            jsonData = readFileSync(filePath, "utf8")
+        } catch {}
 
         try {
             JSON.parse(jsonData)
         } catch (err) {
             console.error("Could not read the " + fileName + ".json settings file, probably wrong JSON format!", err)
             // auto delete files that can't be parsed!
-            deleteFile(filePath)
+            startupDeleteFile(filePath)
         }
     })
 }
@@ -172,7 +199,7 @@ function getWritableConfigPath(previousLocation?: string | null): string | null 
 function ensureWritableFolder(folderPath: string): boolean {
     if (!folderPath) return false
     try {
-        if (!doesPathExist(folderPath)) {
+        if (!startupPathExists(folderPath)) {
             mkdirSync(folderPath, { recursive: true })
         }
         return isWritable(folderPath)
@@ -261,7 +288,7 @@ function moveStore(key: keyof typeof storeFilesData, previousLocation: string, s
     if (!setup) {
         // don't override if existing
         const filePathNew = path.join(getDataFolderPath("userData"), storeFilesData[key].fileName + ".json")
-        if (doesPathExist(filePathNew)) {
+        if (startupPathExists(filePathNew)) {
             // send new data to main
             sendMain((Main as any)[key], getStore(key))
             return
@@ -270,7 +297,7 @@ function moveStore(key: keyof typeof storeFilesData, previousLocation: string, s
 
     const filePathOld = path.join(previousLocation, storeFilesData[key].fileName + ".json")
 
-    if (!doesPathExist(filePathOld)) return
+    if (!startupPathExists(filePathOld)) return
 
     const fileData = readFile(filePathOld)
     if (!fileData) return
@@ -307,13 +334,13 @@ export async function migrateConfig() {
 
     const useDataPath = !!settings.special?.customUserDataLocation
     const userDataPath = path.join(dataPath, dataFolderNames.userData, "settings_synced.json")
-    const noConfig = !useDataPath || !doesPathExist(userDataPath)
+    const noConfig = !useDataPath || !startupPathExists(userDataPath)
 
     return noConfig ? appDataPath : null
 }
 
 async function moveShowsToDataFolder(oldShowsPath: string) {
-    if (!doesPathExist(oldShowsPath)) return
+    if (!startupPathExists(oldShowsPath)) return
 
     console.log("Moving shows to data location")
 

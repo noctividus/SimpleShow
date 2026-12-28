@@ -14,15 +14,25 @@ import { PreviewStream } from "../capture/PreviewStream"
 import { OutputRecording } from "../streaming/OutputRecording"
 import { MediaLayers } from "./helpers/MediaLayers"
 import type { Output as OutputData } from "./Output"
+import { logInfo } from "../utils/appLogger"
 import { RenderGroups } from "./helpers/RenderGroups"
 
 export class OutputHelper {
     static receiveOutput(_e: Electron.IpcMainEvent, msg: Message) {
         const outputResponses = {
-            CREATE: (data: Output) => OutputHelper.Lifecycle.createOutput(data),
-            REMOVE: (data: { id: string }) => OutputHelper.Lifecycle.removeOutput(data.id),
+            CREATE: (data: Output) => {
+                logInfo("main", "Output window open: " + (data?.id || "") + (data?.name ? " (" + data.name + ")" : ""))
+                return OutputHelper.Lifecycle.createOutput(data)
+            },
+            REMOVE: (data: { id: string }) => {
+                logInfo("main", "Output window close: " + (data?.id || ""))
+                return OutputHelper.Lifecycle.removeOutput(data.id)
+            },
             // DISPLAY: (data: { output: Output; enabled?: "toggle" | boolean; autoPosition?: boolean; auto?: boolean; one?: boolean }) => OutputHelper.Visibility.displayOutput(data),
-            TOGGLE_OUTPUTS: (data: { outputs: (Output & { id: string })[]; state: boolean; autoStartup?: boolean; autoPosition?: boolean }) => OutputHelper.Visibility.toggleOutputs(data),
+            TOGGLE_OUTPUTS: (data: { outputs: (Output & { id: string })[]; state: boolean; autoStartup?: boolean; autoPosition?: boolean }) => {
+                logInfo("main", (data?.state ? "Activate output" : "Deactivate output") + ": " + (data?.outputs || []).map((o) => o?.id).join(", ") + (data?.autoStartup ? " (auto startup)" : ""))
+                return OutputHelper.Visibility.toggleOutputs(data)
+            },
             ALIGN_WITH_SCREEN: () => OutputHelper.Bounds.alignWithScreens(),
 
             MOVE: (data: { enabled: boolean }) => {

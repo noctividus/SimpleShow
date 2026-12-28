@@ -2,10 +2,12 @@
     import { createEventDispatcher, onDestroy, onMount } from "svelte"
     import type { MediaStyle } from "../../../types/Main"
     import { currentWindow, media, playingVideoState, renderGroups } from "../../stores"
+    import { subtitleLanguageToShow, subtitlesEnabled, subtitlesOnForWindow } from "../helpers/subtitleToggle"
     import { findGroupRendererId, getMirrorVideo, MirrorCloneDrawer, MirrorRegistration, mirrorRegistryTick, mirrorVideoKey } from "./video/mirrorVideoRegistry"
     import { enableSubtitle, encodeFilePath, isVideoSupported } from "../helpers/media"
     import { SoftLoopSync } from "./video/softLoop"
     import { clampPlaybackRate, clearVideoSyncState, syncVideoToAudio, videoSync } from "./video/videoSync"
+    import { breadcrumb, runtimeLog, shortName } from "../../utils/runtimeLog"
 
     export let outputId: string
     export let path: string
@@ -148,6 +150,16 @@
         cleanupVideo(softLoopVideo)
     })
 
+    // breadcrumbs for the runtime log (low volume: only start and error)
+    function videoStarted() {
+        if (mirror || pauseCenter) return
+        breadcrumb("Video playback started: " + shortName(path))
+    }
+    function videoFailed() {
+        const err = video?.error
+        runtimeLog("ERROR", "Video playback error: " + shortName(path), err ? "code " + err.code + (err.message ? ": " + err.message : "") : undefined)
+    }
+
     function playing() {
         if (!hasLoaded || mirror) return
         hasLoaded = false
@@ -180,15 +192,18 @@
         _videoSupportedTimeout = setTimeout(() => isVideoSupported(path), 200)
     }
 
-    $: subtitle = $media[path]?.subtitle
+    // subtitles are off by default; the right-bar "Subtitles" button turns them on
+    $: subtitlesOn = subtitlesOnForWindow($currentWindow, $subtitlesEnabled, $playingVideoState, syncPath || path, outputId) || ((syncPath || path) !== path && subtitlesOnForWindow($currentWindow, $subtitlesEnabled, $playingVideoState, path, outputId))
+    $: subtitle = subtitleLanguageToShow(subtitlesOn, $media[path])
     $: tracks = $media[path]?.tracks || []
     $: if (video && subtitle !== undefined) updateSubtitles()
+    $: if (video && tracks) updateSubtitles()
     // don't change rapidly
     let subtitleChange: NodeJS.Timeout | null = null
     function updateSubtitles() {
         if (subtitleChange) clearTimeout(subtitleChange)
         subtitleChange = setTimeout(() => {
-            if (subtitle !== undefined && video) enableSubtitle(video, subtitle)
+            if (video) enableSubtitle(video, subtitle || "")
             subtitleChange = null
         }, 20)
     }
@@ -233,9 +248,9 @@
         {#if mediaStyle.fit === "blur" && !perfectFit}
             <video class="media" style={mediaStyleBlurString} src={encodeFilePath(path)} bind:this={blurVideo} muted loop={videoData.loop} />
         {/if}
-        <video class="media" style={mediaStyleString} bind:this={video} on:loadedmetadata={loaded} on:playing={playing} on:error bind:currentTime={videoTime} muted src={encodeFilePath(path)} loop={videoData.loop}>
+        <video class="media" style={mediaStyleString} bind:this={video} on:loadedmetadata={loaded} on:playing={playing} on:play={videoStarted} on:error={videoFailed} bind:currentTime={videoTime} muted src={encodeFilePath(path)} loop={videoData.loop}>
             {#each tracks as track}
-                <track label={track.name} srclang={track.lang} kind="subtitles" src="data:text/vtt;charset=utf-8,{encodeURIComponent(track.vtt)}" />
+                <track label={track.name} srclang={track.lang} kind="subtitles" default={false} src="data:text/vtt;charset=utf-8,{encodeURIComponent(track.vtt)}" />
             {/each}
         </video>
         {#if softLoopValue > 0 && videoData.loop}

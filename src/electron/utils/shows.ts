@@ -34,6 +34,8 @@ export function trimShow(showCache: Show) {
     if (showCache.origin) show.origin = showCache.origin
     if (showCache.private) show.private = true
     if (showCache.locked) show.locked = true
+    if (showCache.folder) show.folder = showCache.folder
+    if (typeof showCache.order === "number") show.order = showCache.order
 
     return show
 }
@@ -124,7 +126,10 @@ export function refreshAllShows() {
         if (!show || !show[1]) return
 
         const trimmedShow = trimShow({ ...show[1], name: name.replace(".show", "") })
-        if (trimmedShow) newShows[show[0]] = trimmedShow
+        if (trimmedShow) {
+            // folder / manual order live in the shows index; keep them if the .show file doesn't have them
+            newShows[show[0]] = trimmedShow
+        }
     }
 
     if (!Object.keys(newShows).length) return

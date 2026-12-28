@@ -8,7 +8,7 @@
     export let columns = 1
     export let active: boolean = false
 
-    $: viewMode = $slidesOptions.mode || "grid"
+    $: viewMode = ($slidesOptions.mode === "list" ? "grid" : $slidesOptions.mode) || "grid"
 
     $: name = slide?.group
 </script>

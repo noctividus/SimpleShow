@@ -22,6 +22,8 @@ export interface Show {
     private?: boolean // hide from drawer
     locked?: boolean // disable edits
     category: null | ID
+    folder?: string
+    order?: number // manual position in the left sidebar (within its folder or root)
     quickAccess?: any
     reference?: {
         type: "calendar" | "scripture" | "lessons" | "canva" | "interaction"
@@ -70,6 +72,8 @@ export interface TrimmedShow {
     name: string
     origin?: string
     category: null | ID
+    folder?: string
+    order?: number // manual position in the left sidebar (within its folder or root)
     timestamps: {
         created: number
         modified: null | number

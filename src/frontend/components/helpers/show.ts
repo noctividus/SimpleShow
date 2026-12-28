@@ -10,6 +10,7 @@ import { isOutputBound, resolveOutputId } from "./output"
 import { loadShows } from "./setShow"
 import { swichProjectItem } from "./showActions"
 import { _show } from "./shows"
+import { preserveShowPlacement } from "../show/showFolders"
 
 // check if name exists and add number
 export function checkName(name = "", showId = "") {
@@ -274,6 +275,8 @@ export function syncCachedShows(cacheData: Shows = get(showsCache)) {
             ...(show.private ? { private: true } : {}),
             ...(show.locked ? { locked: true } : {})
         }
+        // keep the sidebar folder + manual order (the cached .show content may not have them)
+        preserveShowPlacement(trimmed, show, current[id])
 
         if (JSON.stringify(current[id]) !== JSON.stringify(trimmed)) updates[id] = trimmed
     })

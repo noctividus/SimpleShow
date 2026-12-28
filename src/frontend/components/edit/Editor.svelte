@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte"
     import type { TabsObj } from "../../../types/Tabs"
-    import { activeEdit, activePopup, activeShow, drawer, drawerOpenedInEdit, editMode, focusMode, refreshEditSlide, showsCache, slideNotesActive, special } from "../../stores"
+    import { activeEdit, activePopup, activeShow, drawer, drawerOpenedInEdit, editMode, focusMode, refreshEditSlide, showsCache, slideNotesActive } from "../../stores"
     import { getAccess } from "../../utils/profile"
     import Icon from "../helpers/Icon.svelte"
     import { getLayoutRef } from "../helpers/show"
@@ -96,7 +96,7 @@
                 {:else}
                     <SlideEditor />
 
-                    {#if $editMode === "default" && !$slideNotesActive && !$special.slideTimelineActive && !$focusMode}
+                    {#if $editMode === "default" && !$slideNotesActive && !$focusMode}
                         <ItemAddMenu {isLocked} />
                     {/if}
                 {/if}

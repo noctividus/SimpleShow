@@ -2,13 +2,15 @@
     import { onDestroy } from "svelte"
     import type { Unsubscriber } from "svelte/store"
     import type { Item } from "../../../../types/Show"
-    import { audioChannelsData, currentWindow, editorVideoScrub, media, outputs, styles } from "../../../stores"
+    import { audioChannelsData, currentWindow, editorVideoScrub, media, outputs, playingVideoState, styles } from "../../../stores"
     import Image from "../../drawer/media/Image.svelte"
     import Player from "../../system/Player.svelte"
     import { getCropState } from "../../helpers/cropping"
-    import { encodeFilePath, getExtension, getMedia, getMediaType, getThumbnailPath, mediaSize } from "../../helpers/media"
+    import { enableSubtitle, encodeFilePath, getExtension, getMedia, getMediaType, getThumbnailPath, mediaSize } from "../../helpers/media"
+    import { subtitleLanguageToShow, subtitlesEnabled, subtitlesOnForWindow } from "../../helpers/subtitleToggle"
     import { defaultLayers } from "../../helpers/output"
     import { _show } from "../../helpers/shows"
+    import { getOnlineVideoThumbnail, shouldPlayOnlineVideoItem } from "../../helpers/onlineVideoPoster"
     import { SoftLoopSync } from "../../media/video/softLoop"
     import { clearVideoSyncState, syncVideoToAudio, videoSync } from "../../media/video/videoSync"
 
@@ -74,7 +76,7 @@
     let mediaPath = ""
 
     $: bgPath = item?.src
-    $: playerThumbnail = item.player?.type === "vimeo" ? "" : item.player ? "https://img.youtube.com/vi/" + item.player.id + "/hqdefault.jpg" : ""
+    $: playerThumbnail = item.player ? getOnlineVideoThumbnail(item.player) : ""
     $: if (bgPath) loadMedia()
     else mediaPath = ""
     async function loadMedia() {
@@ -96,6 +98,8 @@
         thumbnailPath = media.thumbnail
 
         // only load thumbnails in main preview
+        // slide cards: a local video with an in point shows the frame at the in point instead of the generated thumbnail
+        if (miniPreview && !$currentWindow && fromTime > 0 && getMediaType(getExtension(bgPath)) === "video") return
         if (shouldAutoUpdate || $currentWindow || (preview && !miniPreview)) return
 
         mediaPath = thumbnailPath
@@ -172,9 +176,6 @@
         })
     }
 
-    let scrubPlayerTime = 0
-    const scrubVideoData = { muted: true, paused: true, loop: false, duration: 0 }
-    $: scrubPlayerTime = scrubTime ?? 0
 
     $: playbackRate = item.speed ?? (Number($media[mediaPath]?.speed) || 1)
     let _lastAppliedRate = 1
@@ -186,6 +187,29 @@
     }
 
     $: shouldLoop = item.loop !== false
+
+    // slide card thumbnail of a local video with an in point: hold the frame at the in point
+    $: showInPointFrame = miniPreview && !$currentWindow && !outputId && fromTime > 0
+    $: if (videoElem && showInPointFrame) seekScrub(videoElem, fromTime)
+
+    // subtitles are off by default; the right-bar "Subtitles" button turns them on
+    $: subtitleTracks = $media[mediaPath]?.tracks || (bgPath ? $media[bgPath]?.tracks : undefined) || []
+    $: itemSubtitlesOn = subtitlesOnForWindow($currentWindow, $subtitlesEnabled, $playingVideoState, bgPath, outputId) || (!!mediaPath && mediaPath !== bgPath && subtitlesOnForWindow($currentWindow, $subtitlesEnabled, $playingVideoState, mediaPath, outputId))
+    $: itemSubtitle = subtitleLanguageToShow(itemSubtitlesOn, { subtitle: $media[mediaPath]?.subtitle ?? (bgPath ? $media[bgPath]?.subtitle : undefined), tracks: subtitleTracks })
+    $: if (videoElem && (itemSubtitle !== undefined || subtitleTracks)) applyItemSubtitles(videoElem, itemSubtitle)
+    function applyItemSubtitles(video: HTMLVideoElement, language: string) {
+        // tracks load asynchronously, so apply now and again shortly after
+        enableSubtitle(video, language || "")
+        setTimeout(() => videoElem && enableSubtitle(videoElem, itemSubtitle || ""), 50)
+    }
+
+    // YouTube/Vimeo slide items: live player in the slide editor, output windows and the top-right
+    // preview; static cover art on idle slide cards in the show sequence
+    $: playOnlineVideo = shouldPlayOnlineVideoItem({ outputId, currentWindow: $currentWindow, edit, preview, miniPreview })
+    // slide editor: the live player stays paused and shows the in point until a trim handle is scrubbed
+    const editPlayerData = { muted: true, paused: true, loop: false, duration: 0 }
+    let editPlayerTime = 0
+    $: editPlayerTime = scrubTime ?? fromTime ?? 0
 
     // Slide editor: show the frame at the in/out point being adjusted (VideoTrim)
     $: scrubTime = edit && !$currentWindow && !!item?.src && $editorVideoScrub?.src === item.src ? $editorVideoScrub.time : null
@@ -218,17 +242,17 @@
     {/if}
 
     <div class="mediaContainer" style={mediaContainerStyle}>
-        {#if scrubTime !== null}
-            {#if item.player}
-                <div class="scrubPreview" style={mediaStyleCombinedString}>
-                    <Player id={item.src || ""} scrub bind:videoTime={scrubPlayerTime} videoData={scrubVideoData} />
-                </div>
-            {:else if getMediaType(getExtension(item.src || mediaPath)) === "video"}
+        {#if scrubTime !== null && !item.player}
+            {#if getMediaType(getExtension(item.src || mediaPath)) === "video"}
                 <video class="scrubPreview" bind:this={scrubVideo} src={encodeFilePath(item.src || mediaPath)} style="{mediaStyleString}{mediaStyleCombinedString}" muted preload="auto" on:loadedmetadata={() => seekScrub(scrubVideo, scrubTime)} />
             {/if}
         {/if}
         {#if item.player}
-            {#if $currentWindow || preview}
+            {#if playOnlineVideo && edit && !$currentWindow}
+                <div class="playerItem" style="{mediaStyleCombinedString}pointer-events: none;">
+                    <Player id={item.src || ""} scrub bind:videoTime={editPlayerTime} videoData={editPlayerData} />
+                </div>
+            {:else if playOnlineVideo}
                 <div class="playerItem" style="{mediaStyleCombinedString}">
                     <Player id={item.src || ""} {outputId} preview={!outputId} />
                 </div>
@@ -241,8 +265,13 @@
             {/if}
             {@const itemVol = item.volume ?? $media[mediaPath]?.volume ?? 1}
             {@const mainVol = ($audioChannelsData.main?.volume ?? 1) * itemVol}
-            <video bind:this={videoElem} src={encodeFilePath(mediaPath)} style="{mediaStyleString}{mediaStyleCombinedString}" muted volume={mainVol} autoplay loop={shouldLoop}>
-                <track kind="captions" />
+            <video bind:this={videoElem} src={encodeFilePath(mediaPath)} style="{mediaStyleString}{mediaStyleCombinedString}" muted volume={mainVol} autoplay={!showInPointFrame} loop={shouldLoop} preload="auto" on:loadedmetadata={() => {
+                    if (videoElem && showInPointFrame) seekScrub(videoElem, fromTime)
+                    if (videoElem) enableSubtitle(videoElem, itemSubtitle || "")
+                }}>
+                {#each subtitleTracks as track}
+                    <track label={track.name} srclang={track.lang} kind="subtitles" default={false} src="data:text/vtt;charset=utf-8,{encodeURIComponent(track.vtt)}" />
+                {/each}
             </video>
 
             {#if softLoopValue > 0 && shouldLoop}

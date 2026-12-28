@@ -10,11 +10,6 @@ import { getLayoutRef } from "../components/helpers/show"
 import { _show } from "../components/helpers/shows"
 import { activeEdit, activeShow, refreshEditSlide, showsCache, slidesOptions } from "../stores"
 
-// Grid and list views preserve the saved slide order.
-const slidesViews = { grid: "list", list: "grid", simple: "grid" }
-export function changeSlidesView() {
-    slidesOptions.set({ ...get(slidesOptions), mode: slidesViews[get(slidesOptions).mode] || "grid" })
-}
 
 
 /// //

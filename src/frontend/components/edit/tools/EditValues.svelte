@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { createEventDispatcher, onDestroy } from "svelte"
+    import { createEventDispatcher } from "svelte"
     import type { CustomFont } from "../../../../types/Show"
-    import { actions, activeEdit, activePage, activeStage, outputs, special, timers } from "../../../stores"
+    import { actions, activeEdit, activeStage, outputs, timers } from "../../../stores"
     import { throttle } from "../../../utils/common"
     import { translateText } from "../../../utils/language"
     import { mediaExtensions } from "../../../values/extensions"
@@ -17,7 +17,6 @@
     import MaterialPopupButton from "../../inputs/MaterialPopupButton.svelte"
     import MaterialTextarea from "../../inputs/MaterialTextarea.svelte"
     import { getIsoLanguages } from "../../main/popups/localization/translation"
-    import { SlideTimeline } from "../../timeline/SlideTimeline"
     import { parseShadowValue } from "../scripts/edit"
     import { filterItemStyle, mergeWithStyle } from "../scripts/itemClipboard"
     import { getShapeOutsideStyle, parseShapeOutsideValue } from "../scripts/shapeOutside"
@@ -126,30 +125,13 @@
     }
 
     const dispatch = createEventDispatcher()
-    let lastChanged = { value: "", key: "" }
-    function changed(e: any, input: any, sectionId = "", onlyTimeline = false) {
+    function changed(e: any, input: any, sectionId = "") {
         let value = e.detail
 
         if (input.multiplier) {
             if (!value || isNaN(Number(value))) value = input.value || 0
             value = value / input.multiplier
         }
-
-        // update on change (if another keyframe of same key exists)
-        if ($special.slideTimelineActive && $activePage === "edit" && ($activeEdit.type || "show") === "show" && (onlyTimeline || SlideTimeline.hasActionWithKey(input.key || "", type))) {
-            let timelineValue = value
-
-            if (!onlyTimeline && lastChanged.key === input.key && lastChanged.value === value) return
-            lastChanged = { key: input.key, value }
-
-            if (input.key === "width" || input.key === "left") timelineValue = 1920 * (timelineValue / 100)
-            if (input.key === "height" || input.key === "top") timelineValue = 1080 * (timelineValue / 100)
-
-            const indexes = $activeEdit?.items?.length ? $activeEdit.items : [0]
-            SlideTimeline.addKeyframe({ name: input.values?.label, key: input.key, value: timelineValue, type, indexes }, onlyTimeline)
-            if (onlyTimeline) return
-        }
-
         if (input.extension) value += input.extension
 
         if (input.valueIndex !== undefined) {
@@ -390,16 +372,6 @@
         dispatchedInput.values = { ...dispatchedInput.values, value: sides.map((v) => `${Math.round(v / mult)}${input.extension || ""}`).join(" ") }
         throttle(`${input.id}${key}`, dispatchedInput, (val) => dispatch("change", val), 20)
     }
-
-    // TIMELINE Updater
-    let timelineUpdater = 0
-    let updaterInterval: any = null
-    $: if (sections?.timeline && !updaterInterval) {
-        updaterInterval = setInterval(() => timelineUpdater++, 100)
-    }
-    onDestroy(() => {
-        if (updaterInterval) clearInterval(updaterInterval)
-    })
 </script>
 
 <div class="tools">
@@ -440,7 +412,6 @@
                             {#if !input.hidden}
                                 {@const value = getValue(input, { styles, item, customValues })}
                                 {@const values = getValues(input)}
-                                {@const hasTimelineAction = $special.slideTimelineActive && $activePage === "edit" && ($activeEdit.type || "show") === "show" && SlideTimeline.hasActionAtTime(input.key || "", type, $activeEdit?.items?.length ? $activeEdit.items : [0], timelineUpdater)}
 
                                 {#if input.type === "fontDropdown"}
                                     <MaterialFontDropdown label={values.label} {value} style={values.style} fontStyleValue={input.styleValue} {customLocalFonts} on:change={(e) => changed(e, input)} on:fontStyle={(e) => changed(e, { ...input, key: "font" })} enableFontStyles />
@@ -476,14 +447,14 @@
                                             {/each}
                                         </div>
                                     {:else}
-                                        <Input input={{ type: input.type, ...values, value }} {hasTimelineAction} on:change={(e) => changed(e, input, id)} on:keyframe={(e) => changed(e, input, id, true)} />
+                                        <Input input={{ type: input.type, ...values, value }} on:change={(e) => changed(e, input, id)} />
                                     {/if}
 
                                     <MaterialButton style="padding: 10px;flex: 0;" title={unlinked ? "actions.link" : "actions.unlink"} on:click={() => toggleFourSidesLink(input, id, unlinked)}>
                                         <Icon id={unlinked ? "unlink" : "bind"} size={0.9} white={unlinked} />
                                     </MaterialButton>
                                 {:else}
-                                    <Input input={{ type: input.type, ...values, value }} {hasTimelineAction} on:change={(e) => changed(e, input, id)} on:keyframe={(e) => changed(e, input, id, true)} />
+                                    <Input input={{ type: input.type, ...values, value }} on:change={(e) => changed(e, input, id)} />
                                 {/if}
                             {/if}
                         {/each}

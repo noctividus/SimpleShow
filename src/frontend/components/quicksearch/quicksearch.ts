@@ -5,6 +5,7 @@ import { actions, activeEdit, activePage, activePopup, activeProject, activeShow
 import { triggerFunction } from "../../utils/common"
 import { translateText } from "../../utils/language"
 import { getAccess } from "../../utils/profile"
+import { openSettings } from "../../utils/settingsModal"
 import { formatSearch, showSearch } from "../../utils/search"
 import { runAction } from "../actions/actions"
 import { sortByClosestMatch } from "../actions/apiHelper"
@@ -120,8 +121,6 @@ export async function quicksearch(searchValue: string, categoryFilter: null | Se
         // styles
         addValues(trimValues(sort(keysToID(get(styles)))), "settings_styles", "styles")
 
-        // profiles
-        addValues(trimValues(sort(keysToID(get(profiles)))), "settings_profiles", "profiles")
     }
 
     // --- STAGE LAYOUTS ---
@@ -292,18 +291,11 @@ const triggerActions = {
     },
     settings_output: (id: string) => {
         currentOutputSettings.set(id)
-        settingsTab.set("display_settings")
-        activePage.set("settings")
+        openSettings("display_settings")
     },
     settings_styles: (id: string) => {
         activeStyle.set(id)
-        settingsTab.set("styles")
-        activePage.set("settings")
-    },
-    settings_profiles: (id: string) => {
-        selectedProfile.set(id)
-        settingsTab.set("profiles")
-        activePage.set("settings")
+        openSettings("styles")
     },
     stage_layout: (id: string) => {
         activeStage.set({ id, items: [] })
@@ -342,7 +334,10 @@ const triggerActions = {
             return
         }
 
-        if (id === "settings") settingsTab.set("general")
+        if (id === "settings") {
+            openSettings("general")
+            return
+        }
 
         activePage.set(id as any)
 
@@ -368,8 +363,7 @@ const triggerActions = {
 
         if (data?.drawerTab) openDrawer(data.drawerTab)
         if (data?.settingsTab) {
-            settingsTab.set(data.settingsTab)
-            activePage.set("settings")
+            openSettings(data.settingsTab)
         }
 
         if (id === "overlay" || id === "effect" || id === "scene") {
@@ -386,10 +380,6 @@ const triggerActions = {
             triggerFunction("create_style")
             return
         }
-        if (id === "profile") {
-            triggerFunction("create_profile")
-            return
-        }
 
         if (id === "category") {
             history({ id: "UPDATE", location: { page: "drawer", id: "category_shows" } })
@@ -404,14 +394,12 @@ const triggerActions = {
         activePopup.set(id as any)
     },
     settings: (id: string) => {
-        settingsTab.set(id as any)
-        activePage.set("settings")
+        openSettings(id)
     },
     settings_connection: (id: string) => {
         enableConnection(id)
 
-        settingsTab.set("connection")
-        activePage.set("settings")
+        openSettings("connection")
 
         activePopup.set(null)
         // let popup close first
@@ -489,9 +477,9 @@ function translateAliases(options: any) {
 }
 
 const connectionsList = [
-    { id: "remote", name: "RemoteShow", aliases: ["-Remote"] },
-    { id: "stage", name: "StageShow", aliases: ["-Remote"] },
-    { id: "controller", name: "ControlShow", aliases: ["-Remote"] },
+    { id: "remote", name: "SimpleShow Remote", aliases: ["-Remote"] },
+    { id: "stage", name: "SimpleShow Stage", aliases: ["-Remote"] },
+    { id: "controller", name: "SimpleShow Controller", aliases: ["-Remote"] },
     { id: "output_stream", name: "OutputShow", aliases: ["-Remote"] },
     { id: "companion", name: "API", aliases: ["Companion", "WebSocket", "REST", "OSC"] }
 ]
@@ -592,7 +580,6 @@ const popups = [
     { id: "audio_stream", name: "new.audio_stream", icon: "add", data: { drawerTab: "audio_inputs" } },
     { id: "output", name: "settings.new_output", icon: "add", data: { settingsTab: "display_settings" } },
     { id: "style", name: "new.style", icon: "add", data: { settingsTab: "styles" } },
-    { id: "profile", name: "new.profile", icon: "add", data: { settingsTab: "profiles" } },
     { id: "edit_event", name: "new.event", icon: "add", data: { drawerTab: "calendar" } },
     { id: "edit_event", name: "new.event_action", icon: "add", data: { drawerTab: "action" } },
     // custom (no popup)
@@ -601,7 +588,7 @@ const popups = [
     { id: "overlay", name: "new.overlay", icon: "add", data: { drawerTab: "overlays" } },
     { id: "effect", name: "new.effect", icon: "add", data: { drawerTab: "effects" } },
     // logs
-    { id: "error_log", name: "actions.open_error_log", icon: "document", data: { settingsTab: "other" }, aliases: ["-Freeze"] }
+    { id: "error_log", name: "actions.open_error_log", icon: "document", data: { settingsTab: "general" }, aliases: ["-Freeze"] }
 ]
 
 function getPopups() {
@@ -629,9 +616,7 @@ const settings = [
         icon: "files",
         aliases: ["settings.autosave", "settings.auto_backup", "settings.data_location", "settings.cloud", "-Cloud sync", "-Sync", "settings.backup_all", "settings.restore"]
     },
-    { id: "profiles", name: "settings.profiles", icon: "profiles" },
     { id: "theme", name: "settings.theme", icon: "theme" }
-    // { id: "other", name: "settings.other", icon: "other" }
 ]
 
 function getSettings() {

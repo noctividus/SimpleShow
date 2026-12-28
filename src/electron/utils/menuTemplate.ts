@@ -4,6 +4,8 @@ import { ToMain } from "../../types/IPC/ToMain"
 import type { Dictionary } from "../../types/Settings"
 import { sendToMain } from "../IPC/main"
 import { openURL } from "../IPC/responsesMain"
+import { openInSystem } from "./files"
+import { ensureLogsDirectory } from "./crashLogging"
 
 const mc = (id: string) => sendToMain(ToMain.MENU, id)
 
@@ -68,7 +70,9 @@ export function template(strings: Dictionary): any {
             { label: strings.popup?.shortcuts || "Shortcuts", click: () => mc("shortcuts") },
             { label: strings.main?.docs || "Docs", click: () => openURL("https://github.com/noctividus/SimpleShow/tree/main/docs") },
             { label: strings.guide?.start || "Quick start guide", click: () => mc("quick_start_guide") },
-            { label: strings.main?.about || "About", click: () => mc("about") }
+            { label: strings.main?.about || "About", click: () => mc("about") },
+            { type: "separator" },
+            { label: strings.actions?.open_logs_folder || "Open Logs Folder", click: () => openInSystem(ensureLogsDirectory(), true) }
         ]
     }
 

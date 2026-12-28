@@ -15,6 +15,7 @@ import { changeSlideGroups, mergeSlides, mergeTextboxes, splitItemInTwo, VIRTUAL
 import { actions, activeActionTagFilter, activeAudioEffects, activeDrawerTab, activeEdit, activeFocus, activeMediaTagFilter, activePage, activePlayerTagFilter, activePopup, activeRecording, activeRename, activeShow, activeStage, activeStyle, activeTagFilter, activeTimers, activeVariableTagFilter, audioChannelsData, audioFolders, categories, colorbars, currentOutputSettings, drawer, drawerTabsData, editingProjectTemplate, editMode, effects, effectsLibrary, eventEdit, events, focusMode, forceClock, guideActive, interactions, livePrepare, media, mediaFolders, mediaOptions, openedInteractionId, outLocked, outputs, overlayCategories, overlays, playerVideos, popupData, previousShow, profiles, projects, projectTemplates, projectView, quickSearchActive, refreshEditSlide, scenes, selected, settingsTab, showRecentlyUsedProjects, shows, showsCache, slidesOptions, sorted, special, stageShows, styles, themes, toggleOutputEnabled, variables } from "../../stores"
 import { escapeRegExp, hideDisplay, isOutputWindow, newToast, triggerFunction, wait } from "../../utils/common"
 import { translateText } from "../../utils/language"
+import { openSettings } from "../../utils/settingsModal"
 import { confirmCustom } from "../../utils/popup"
 import { send } from "../../utils/request"
 import { initializeClosing, save } from "../../utils/save"
@@ -30,6 +31,7 @@ import { copyItemToSlides, deleteLinkedItemFromSlides, rearrangeItems, rearrange
 import { getItemText, getSelectionRange } from "../edit/scripts/textStyle"
 import { clone, removeDuplicates, sortObjectNumbers } from "../helpers/array"
 import { copy, cut, deleteAction, duplicate, paste, selectAll } from "../helpers/clipboard"
+import { deleteAllSlidesFromShows } from "../helpers/deleteAllSlidesAction"
 import { history, redo, undo } from "../helpers/history"
 import { getExtension, getFileName, getMediaLayerType, getMediaStyle, getMediaType, removeExtension, splitPath } from "../helpers/media"
 import { defaultOutput, getCurrentStyle, getFirstActiveOutput, isOutputBound, resolveOutputId, setOutput, toggleOutput, toggleOutputs, updateActiveSceneOutputs } from "../helpers/output"
@@ -68,9 +70,7 @@ const clickActions = {
     import_more: () => activePopup.set("import"),
     export_more: () => activePopup.set("export"),
     settings: () => {
-        if (get(activePage) === "stage") settingsTab.set("connection")
-        else if (get(activePage) === "settings") settingsTab.set("general")
-        activePage.set("settings")
+        openSettings(get(activePage) === "stage" ? "connection" : "general")
     },
     quit: () => initializeClosing(),
     // view
@@ -171,6 +171,7 @@ const clickActions = {
     about: () => activePopup.set("about"),
     quick_search: () => quickSearchActive.set(true),
     quick_start_guide: () => guideActive.set(true),
+    open_logs_folder: () => sendMain(Main.OPEN_LOGS_FOLDER),
 
     // main
     custom_text: () => activePopup.set("custom_text"),
@@ -261,6 +262,9 @@ const clickActions = {
     },
     delete_slide: (obj: ObjData) => clickActions.delete(obj),
     delete_group: (obj: ObjData) => clickActions.delete(obj),
+    delete_all_slides: (obj: ObjData) => {
+        deleteAllSlidesFromShows(obj.sel, obj.contextElem)
+    },
     delete: (obj: ObjData) => {
         // delete shows from project
         if (obj.sel?.id === "show") {
@@ -287,11 +291,6 @@ const clickActions = {
         }
 
         if (updateEffectItem(obj, (items, index) => items.splice(index, 1))) return
-
-        if (obj.contextElem?.classList.value.includes("#timeline_node")) {
-            triggerFunction("delete_selected_nodes")
-            return
-        }
 
         if (obj.contextElem?.classList.value.includes("#project_template")) {
             deleteAction({ id: "project_template", data: [{ id: obj.contextElem.id }] })
@@ -967,18 +966,6 @@ const clickActions = {
             return a
         })
     },
-    section: (obj: ObjData) => {
-        if (get(projects)[get(activeProject)!]?.sectionsLocked) {
-            newToast("output.state_locked")
-            return
-        }
-
-        const isTemplate = !!get(editingProjectTemplate)
-        const projectId = isTemplate ? get(editingProjectTemplate) : get(activeProject)
-        const currentProject = isTemplate ? get(projectTemplates)[projectId || ""] : get(projects)[projectId || ""]
-        const index: number = obj.sel?.data[0] ? obj.sel.data[0].index + 1 : currentProject?.shows?.length || 0
-        history({ id: "UPDATE", newData: { key: "shows", index }, oldData: { id: projectId }, location: { page: "show", id: "section" } })
-    },
     mark_played: (obj: ObjData) => {
         const indexes = (obj.sel?.data || []).map((item) => Number(item.index))
         markItemsAsPlayed(indexes)
@@ -1011,9 +998,6 @@ const clickActions = {
     },
     view_grouped: () => {
         slidesOptions.set({ ...get(slidesOptions), mode: "grouped" })
-    },
-    view_list: () => {
-        slidesOptions.set({ ...get(slidesOptions), mode: "list" })
     },
 
     // show
@@ -1198,8 +1182,7 @@ const clickActions = {
             activePopup.set("edit_event")
         } else if (obj.contextElem?.classList.value.includes("output_button")) {
             currentOutputSettings.set(obj.contextElem.id)
-            settingsTab.set("display_settings")
-            activePage.set("settings")
+            openSettings("display_settings")
         } else if (obj.contextElem?.classList.value.includes("#edit_custom_action")) {
             activePopup.set("custom_action")
         }
@@ -1250,8 +1233,7 @@ const clickActions = {
         if (!output.style) return
 
         activeStyle.set(output.style)
-        settingsTab.set("styles")
-        activePage.set("settings")
+        openSettings("styles")
     },
     manage_groups: () => {
         // settingsTab.set("general")

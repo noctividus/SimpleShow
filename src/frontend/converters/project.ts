@@ -167,17 +167,6 @@ export function addProjectItem(data: ProjectShowRef) {
     activeShow.set({ ...data, index: project.data.length - 1 })
 }
 
-export function addSection() {
-    const activeShowIndex = get(activeShow)?.index !== undefined ? (get(activeShow)?.index ?? -1) + 1 : null
-    const isTemplate = !!get(editingProjectTemplate)
-    const projectId = isTemplate ? get(editingProjectTemplate) : get(activeProject)
-    if (!projectId) return
-
-    const index: number = activeShowIndex ?? (isTemplate ? get(projectTemplates)[projectId]?.shows?.length : get(projects)[projectId]?.shows?.length) ?? 0
-
-    history({ id: "UPDATE", newData: { key: "shows", index }, oldData: { id: projectId }, location: { page: "show", id: "section" + (isTemplate ? "_template" : "") } })
-}
-
 export function getProjectsInFolder(id: string) {
     let projectIds: string[] = []
     let folderIds: string[] = []

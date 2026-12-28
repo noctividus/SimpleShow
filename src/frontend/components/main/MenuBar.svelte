@@ -2,7 +2,7 @@
     import { fade } from "svelte/transition"
     import { Main } from "../../../types/IPC/Main"
     import { sendMain } from "../../IPC/main"
-    import { activeProfile, profiles, saved, topContextActive, windowState } from "../../stores"
+    import { saved, topContextActive, windowState } from "../../stores"
     import { initializeClosing } from "../../utils/save"
     import ContextChild from "../context/ContextChild.svelte"
     import ContextItem from "../context/ContextItem.svelte"
@@ -74,9 +74,6 @@
 
     <div class="center">
         <!-- info -->
-        {#if $activeProfile && Object.keys($profiles).filter((a) => a !== "admin").length > 1}
-            <T id="profile.profile" />: {$profiles[$activeProfile]?.name || "—"}
-        {/if}
     </div>
 
     <div class="window">

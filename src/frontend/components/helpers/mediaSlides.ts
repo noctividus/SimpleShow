@@ -15,16 +15,44 @@ export function mediaFileLabel(path: string): string {
  */
 export type PlayerSlideData = { type: "youtube" | "vimeo"; id: string; name?: string }
 
-export function createMediaSlide(path: string, name = "", video = false, player?: PlayerSlideData): Slide {
+export function createMediaSlide(path: string, name = "", video = false, player?: PlayerSlideData, label?: string): Slide {
     const playback = video || player ? { loop: false } : {}
     return {
         // online videos are keyed by an internal id, so label them with their title
-        group: player ? player.name || name || "" : mediaFileLabel(path) || mediaFileLabel(name),
+        group: label ?? (player ? player.name || name || "" : mediaFileLabel(path) || mediaFileLabel(name)),
         color: null,
         settings: {},
         notes: "",
         items: [{ type: "media", src: path, fit: "contain", style: MEDIA_SLIDE_STYLE, ...playback, ...(player ? { player } : {}) }]
     }
+}
+
+export function createAudioSlide(path: string, name = "", label?: string): Slide {
+    return {
+        group: label ?? (mediaFileLabel(name) || mediaFileLabel(path)),
+        color: null,
+        settings: {},
+        notes: "",
+        items: []
+    }
+}
+
+export function createAudioSlideEntry(path: string, name = "", makeId: () => string, label?: string) {
+    const audioId = makeId()
+    const audioName = label ?? (mediaFileLabel(name) || mediaFileLabel(path))
+    return {
+        slide: createAudioSlide(path, name, audioName),
+        layout: { audio: [audioId] } as Omit<SlideData, "id">,
+        media: { [audioId]: { name: audioName, path, type: "audio" as const } }
+    }
+}
+
+export function createPdfPageEntries(images: string[], pdfName: string): { slide: Slide }[] {
+    const baseName = mediaFileLabel(pdfName) || pdfName || "PDF"
+    return images.map((imagePath, i) => {
+        const pageLabel = `${baseName} - Page ${i + 1}`
+        return { slide: createMediaSlide(imagePath, pageLabel, false, undefined, pageLabel) }
+    })
 }
 
 export function mediaSlideLabel(items: Item[] = []): string {

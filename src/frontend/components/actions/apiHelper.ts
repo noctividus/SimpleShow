@@ -936,9 +936,22 @@ function levenshteinDistance(a, b) {
     return matrix[b.length][a.length]
 }
 
+import { isImportCanceled, onImportCancel } from "../../utils/importProgress"
+
 // PDF
 
-export async function getPDFThumbnails({ path, data }: API_media) {
+// Render tasks of PDF imports, so Cancel can stop the current page render.
+const activePdfRenders = new Map<string, { cancel: () => void }>()
+onImportCancel((jobId) => cancelPdfRender(jobId))
+function cancelPdfRender(jobId: string) {
+    const task = activePdfRenders.get(jobId)
+    if (!task) return
+    try {
+        task.cancel()
+    } catch {}
+}
+
+export async function getPDFThumbnails({ path, data, jobId }: API_media & { jobId?: string }) {
     if (!path) return []
     const name =
         path
@@ -966,6 +979,7 @@ export async function getPDFThumbnails({ path, data }: API_media) {
     const pages: string[] = []
     try {
         for (let i = 0; i < pageCount; i++) {
+            if (isImportCanceled(jobId)) return { path, pages: [], canceled: true }
             const page = await pdfDoc.getPage(i + 1)
             const viewportAtScale1 = page.getViewport({ scale: 1 })
 
@@ -989,7 +1003,14 @@ export async function getPDFThumbnails({ path, data }: API_media) {
             canvas.height = viewport.height
             canvas.width = viewport.width
 
-            await page.render({ canvas, canvasContext: context, viewport }).promise
+            const renderTask = page.render({ canvas, canvasContext: context, viewport })
+            activePdfRenders.set(jobId || path, renderTask)
+            try {
+                await renderTask.promise
+            } finally {
+                activePdfRenders.delete(jobId || path)
+            }
+            if (isImportCanceled(jobId)) return { path, pages: [], canceled: true }
             const base64 = canvas.toDataURL("image/jpeg")
             pages.push(base64)
 
@@ -1003,6 +1024,7 @@ export async function getPDFThumbnails({ path, data }: API_media) {
 
         return { path, pages }
     } catch (error: any) {
+        if (isImportCanceled(jobId)) return { path, pages: [], canceled: true }
         pdfImports.update((imports) => {
             const updated = new Map(imports)
             updated.set(path, {

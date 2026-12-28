@@ -21,7 +21,7 @@ export interface Relationship {
     id: string // rIdX
     type: string // relationship type URI
     target: string // relative path
-    // targetMode?: "Internal" | "External"
+    targetMode?: "Internal" | "External" | string
 }
 
 export abstract class OpcPart<T = any> {
@@ -291,8 +291,8 @@ export class PowerPointPackage {
                     const id = getAttribute(r, "Id")
                     const type = getAttribute(r, "Type")
                     const target = getAttribute(r, "Target").replace(/^\/+/, "")
-                    // const targetMode = getAttribute(r, "TargetMode")
-                    return { id, type, target } as Relationship
+                    const targetMode = getAttribute(r, "TargetMode")
+                    return { id, type, target, targetMode } as Relationship
                 })
 
                 this.rels.set(owner, normRels)
@@ -385,7 +385,9 @@ export class PowerPointPackage {
     }
 
     private extraItems: { index: number; item: Item | null }[] = []
+    private slideAudios: { path: string; name: string }[] = []
     getSlide(presentation: PresentationPart, target: string, slideNumber = 0) {
+        this.slideAudios = []
         const slide = this.resolveSlide(presentation, target)
         if (!slide) return null
 
@@ -483,8 +485,22 @@ export class PowerPointPackage {
 
         const notes = this.getSlideNotes(slide)
 
+        // Also scan slide timing nodes for any standalone embedded audio not attached to a p:pic
+        const timingNodes = getValue(slide?.json, "p:sld", "p:timing")
+        if (timingNodes.length) {
+            const timingMedia = findAvMediaRefs(timingNodes)
+            for (const ref of timingMedia) {
+                const resolved = this.resolveAvMedia(ref, slide)
+                if (resolved?.kind === "audio") this.recordSlideAudio(resolved.path)
+            }
+        }
+
+        const audios = [...this.slideAudios]
+        this.slideAudios = []
+
         const combined = {
             items,
+            audios,
             bgColor,
             notes,
             hidden: getAttribute(slide?.json, "show", "p:sld") === "0"
@@ -1259,13 +1275,22 @@ export class PowerPointPackage {
                 const filter = resolveImageEffects(blipFill, ctx.colors)
                 if (filter) item.filter = filter
 
-                // is video elem
+                // is video or audio elem (legacy a:videoFile / a:audioFile / a:wavAudioFile AND modern p14:media)
                 const nvPr = getValue(shape.shape, "p:nvPicPr", "p:nvPr")
-                const videoId = getAttribute(nvPr, "r:link", "a:videoFile")
-                const videoPath = this.getMediaPath(videoId, shape.part ? { part: shape.part, ...ctx } : ctx)
-                if (videoPath) {
-                    item.src = videoPath
-                    item.loop = false
+                const avRefs = findAvMediaRefs(nvPr)
+                const mediaCtx = shape.part ? { part: shape.part, ...ctx } : ctx
+                for (const ref of avRefs) {
+                    const resolved = this.resolveAvMedia(ref, mediaCtx)
+                    if (!resolved) continue
+                    if (resolved.kind === "audio") {
+                        this.recordSlideAudio(resolved.path)
+                        return null
+                    }
+                    if (resolved.kind === "video") {
+                        item.src = resolved.path
+                        item.loop = false
+                        break
+                    }
                 }
 
                 // is online media element
@@ -1519,6 +1544,68 @@ export class PowerPointPackage {
         const fsPath = this.contentPaths && this.contentPaths[target]
         return fsPath || target
     }
+
+    private recordSlideAudio(audioPath: string) {
+        if (!audioPath || this.slideAudios.some((a) => a.path === audioPath)) return
+        const clean = audioPath.replace(/\\/g, "/").split("/").pop() || audioPath
+        const name = clean.replace(/\.[^.]+$/, "")
+        this.slideAudios.push({ path: audioPath, name })
+    }
+
+    private resolveAvMedia(
+        ref: { rId: string; hintKind?: "video" | "audio" },
+        ctx: { slide?: any; layout?: any; master?: any; part?: any } | OpcPart | null
+    ): { path: string; kind: "video" | "audio" } | null {
+        const mediaPath = this.getMediaPath(ref.rId, ctx)
+        if (!mediaPath || mediaPath === ref.rId) return null
+
+        const ext = (mediaPath.split(".").pop() || "").toLowerCase()
+        const videoExts = ["mp4", "webm", "ogv", "mov", "m4v", "3gp", "3g2", "avi", "mkv", "flv", "mpeg", "mpg", "wmv"]
+        const audioExts = ["mp3", "wav", "ogg", "aac", "m4a", "flac", "wma", "opus", "aiff", "aif", "weba", "mid"]
+        if (videoExts.includes(ext)) return { path: mediaPath, kind: "video" }
+        if (audioExts.includes(ext)) return { path: mediaPath, kind: "audio" }
+        if (ref.hintKind) return { path: mediaPath, kind: ref.hintKind }
+        return null
+    }
+}
+
+function findAvMediaRefs(nodes: any[], out: { rId: string; hintKind?: "video" | "audio" }[] = []): { rId: string; hintKind?: "video" | "audio" }[] {
+    if (!Array.isArray(nodes)) return out
+    for (const node of nodes) {
+        if (!node || typeof node !== "object") continue
+        const tag = Object.keys(node).find((k) => k !== ":@") || ""
+        if (!tag) continue
+        const children = Array.isArray(node[tag]) ? node[tag] : []
+        const attrs = node[":@"] || {}
+
+        if (tag === "mc:AlternateContent") {
+            const choice = children.find((c: any) => Object.keys(c || {}).find((k) => k !== ":@") === "mc:Choice")
+            const fallback = children.find((c: any) => Object.keys(c || {}).find((k) => k !== ":@") === "mc:Fallback")
+            const before = out.length
+            if (choice) findAvMediaRefs(choice["mc:Choice"] || [], out)
+            if (out.length === before && fallback) findAvMediaRefs(fallback["mc:Fallback"] || [], out)
+            continue
+        }
+
+        if (tag === "a:videoFile") {
+            const rId = attrs["r:link"] || attrs["r:embed"] || ""
+            if (rId) out.push({ rId, hintKind: "video" })
+            continue
+        }
+        if (tag === "a:audioFile" || tag === "a:wavAudioFile") {
+            const rId = attrs["r:link"] || attrs["r:embed"] || ""
+            if (rId) out.push({ rId, hintKind: "audio" })
+            continue
+        }
+        if (tag === "p14:media" || tag.endsWith(":media")) {
+            const rId = attrs["r:embed"] || attrs["r:link"] || ""
+            if (rId) out.push({ rId })
+            continue
+        }
+
+        if (children.length) findAvMediaRefs(children, out)
+    }
+    return out
 }
 
 /////////
@@ -1570,7 +1657,7 @@ function getRid(idNode: any | undefined): string {
 // External targets (rel.targetMode === "External") return null.
 function getTarget(fromPath: string | undefined, rel?: Relationship): string | null {
     if (!rel) return null
-    // if (rel.targetMode && String(rel.targetMode).toLowerCase() === "external") return null
+    if (rel.targetMode && String(rel.targetMode).toLowerCase() === "external") return null
     const t = rel.target
     if (!t) return null
 

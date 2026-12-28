@@ -1,6 +1,5 @@
 <script lang="ts">
-    import { actions, activePage, activePopup, activeShow, activeTimers, contextActive, guideActive, isOptimizedMode, outLocked, outputs, overlayTimers, playingAudio, playingMetronome, resized, slideTimers, special } from "../../../stores"
-    import { DEFAULT_WIDTH, isDarkTheme } from "../../../utils/common"
+    import { actions, activePage, activePopup, activeShow, activeTimers, contextActive, guideActive, outLocked, outputs, overlayTimers, playingAudio, playingMetronome, playingVideoState, slideTimers, special } from "../../../stores"
     import { formatSearch } from "../../../utils/search"
     import { getNormalizedKey, previewCtrlShortcuts, previewShortcuts } from "../../../utils/shortcuts"
     import { runAction } from "../../actions/actions"
@@ -8,19 +7,19 @@
     import Icon from "../../helpers/Icon.svelte"
     import T from "../../helpers/T.svelte"
     import { getActiveOutputs, getFirstOutputIdWithBackground, isOutCleared, outputSlideHasContent, setOutput } from "../../helpers/output"
+    import { getOutputtedWebsites } from "../../helpers/websiteControls"
     import { getLayoutRef } from "../../helpers/show"
     import { getFewestOutputLines, getItemWithMostLines, updateOut } from "../../helpers/showActions"
     import { _show } from "../../helpers/shows"
     import { newSlideTimer } from "../../helpers/tick"
     import Button from "../../inputs/Button.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
-    import ShowActions from "../ShowActions.svelte"
     import Audio from "../tools/Audio.svelte"
     import MediaControls from "../tools/MediaControls.svelte"
     import NextTimer from "../tools/NextTimer.svelte"
     import Show from "../tools/Show.svelte"
-    import TimerControls from "../tools/TimerControls.svelte"
-    import ClearButtons from "./ClearButtons.svelte"
+    import PreviewControlBar from "./PreviewControlBar.svelte"
+    import { shouldShowPreviewNextTimer } from "./previewNextTimer"
     import MultiOutputs from "./MultiOutputs.svelte"
     import SpotifyController from "./SpotifyController.svelte"
 
@@ -136,13 +135,13 @@
     let autoChange = true
     $: if (outputId) autoChange = true
     $: if (autoChange && ($outputs || $overlayTimers || $activeTimers || $playingMetronome)) {
-        let active = getActiveClear(!isOutCleared("transition"), Object.keys($playingAudio).length || $playingMetronome, !isOutCleared("slide") && (outputSlideHasContent(currentOutput) || isOutCleared("background")), !isOutCleared("background"))
+        let active = getActiveClear(previewNextTimer, Object.keys($playingAudio).length || $playingMetronome, !isOutCleared("slide") && (outputSlideHasContent(currentOutput) || isOutCleared("background")), !isOutCleared("background"))
         if (active !== activeClear) activeClear = active
     }
     // enable autochange again if active has no value
     $: if (!autoChange && ($outputs || $playingAudio || $playingMetronome || $overlayTimers || $activeTimers)) checkStillActive()
     function checkStillActive() {
-        if (activeClear === "nextTimer" && isOutCleared("transition")) autoChange = true
+        if (activeClear === "nextTimer" && !previewNextTimer) autoChange = true
         else if (activeClear === "audio" && !Object.keys($playingAudio).length && !$playingMetronome) autoChange = true
         else if (activeClear === "overlays" && isOutCleared("overlays") && isOutCleared("effects")) autoChange = true
         else if (activeClear === "slide" && !(!isOutCleared("slide") && (outputSlideHasContent(currentOutput) || isOutCleared("background")))) autoChange = true
@@ -169,6 +168,8 @@
     }
 
     // slide timer
+    // the global show timer is shown in the dedicated Show Timer card (RightBarFooter), so it does not open a timer panel here
+    $: previewNextTimer = shouldShowPreviewNextTimer($outputs, $overlayTimers, allActiveOutputs)
     let timer: any = {}
     $: timer = outputId && $slideTimers[outputId] ? $slideTimers[outputId] : {}
     $: Object.entries($outputs).forEach(([id, output]) => {
@@ -199,9 +200,12 @@
 
     let enablePreview = true
 
-    const light = !isDarkTheme()
-    $: isOptimized = $isOptimizedMode
-    $: isSplitted = $resized.rightPanel > DEFAULT_WIDTH * 1.8
+    $: hasSlideTools = Object.values($playingVideoState).some((d) => d.type === "item") || getOutputtedWebsites($outputs).length > 0
+    $: hasToolContent =
+        updatedActiveClear === "background" ||
+        (updatedActiveClear === "slide" && hasSlideTools) ||
+        updatedActiveClear === "audio" ||
+        (updatedActiveClear === "nextTimer" && !!timer?.timer)
 </script>
 
 <svelte:window on:keydown={keydown} />
@@ -220,32 +224,26 @@
         </Button>
     {/if}
 
-    {#if enablePreview}
-        <div class="section" style="margin-bottom: 2px;" class:float={!isSplitted && $activePage !== "show" && $activePage !== "settings"} class:light class:isOptimized>
-            <ShowActions {currentOutput} {ref} {linesIndex} {maxLines} />
-        </div>
-    {/if}
+    <PreviewControlBar {currentOutput} {ref} {linesIndex} {maxLines} />
 
     {#if $activePage === "show"}
-        <div class="section clear-btns" style="margin-top: 2px;">
-            <ClearButtons bind:autoChange activeClear={updatedActiveClear} on:update={(e) => (activeClear = e.detail)} />
-
-            {#if updatedActiveClear === "background"}
-                <MediaControls currentOutput={currentBgOutput} outputId={backgroundOutputId} />
-            {:else if updatedActiveClear === "slide"}
-                <Show {currentOutput} {ref} {linesIndex} {maxLines} />
-            {:else if updatedActiveClear === "audio"}
-                <Audio />
-            {:else if updatedActiveClear === "nextTimer"}
-                {#if Object.keys($overlayTimers).length}
-                    <!-- WIP display overlay timer time -->
-                {:else if timer?.timer}
-                    <NextTimer {currentOutput} timer={timer?.timer ? timer : { time: 0, paused: true, timer: {} }} />
-                {:else if $activeTimers}
-                    <TimerControls />
+        {#if hasToolContent}
+            <div class="section tool-panel">
+                {#if updatedActiveClear === "background"}
+                    <MediaControls currentOutput={currentBgOutput} outputId={backgroundOutputId} />
+                {:else if updatedActiveClear === "slide"}
+                    <Show {currentOutput} />
+                {:else if updatedActiveClear === "audio"}
+                    <Audio />
+                {:else if updatedActiveClear === "nextTimer"}
+                    {#if Object.keys($overlayTimers).length}
+                        <!-- WIP display overlay timer time -->
+                    {:else if timer?.timer}
+                        <NextTimer {currentOutput} timer={timer?.timer ? timer : { time: 0, paused: true, timer: {} }} />
+                    {/if}
                 {/if}
-            {/if}
-        </div>
+            </div>
+        {/if}
 
         <SpotifyController />
     {/if}
@@ -306,10 +304,8 @@
         transition: transform 0.2s ease;
     }
 
-    .section.clear-btns {
-        position: sticky;
-        bottom: 5px;
-        z-index: 10;
+    .section.tool-panel {
+        margin-top: 2px;
     }
 
     .section.float {

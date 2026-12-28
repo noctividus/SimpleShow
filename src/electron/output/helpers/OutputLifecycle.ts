@@ -1,4 +1,4 @@
-import { BrowserWindow, screen, type BrowserWindowConstructorOptions, type Rectangle } from "electron"
+import { BrowserWindow, screen, webFrameMain, type BrowserWindowConstructorOptions, type Rectangle } from "electron"
 import { OUTPUT_CONSOLE, getMainWindow, hardwareAccelerationDisabled, isMac, loadWindowContent, toApp } from "../.."
 import { OUTPUT, STARTUP } from "../../../types/Channels"
 import type { Output } from "../../../types/Output"
@@ -19,6 +19,7 @@ import { wait } from "../../utils/helpers"
 import { ruleViolation } from "../../utils/ruleCheck"
 import { outputOptions } from "../../utils/windowOptions"
 import { OutputHelper } from "../OutputHelper"
+import { attachEmbedChromeHider } from "../embedChromeHider"
 import { MediaLayers } from "./MediaLayers"
 import { setOutputAlwaysOnTop, useOutputPanel } from "./OutputAlwaysOnTop"
 import { OutputPresenter } from "./OutputPresenter"
@@ -269,6 +270,8 @@ export class OutputLifecycle {
 
         if (OUTPUT_CONSOLE) options.webPreferences!.devTools = true
         const window: BrowserWindow | null = new BrowserWindow(options)
+        // hide YouTube/Vimeo player chrome inside embed iframes shown on this output
+        attachEmbedChromeHider(window.webContents, { lookupFrame: (processId, routingId) => webFrameMain.fromId(processId, routingId), label: id })
 
         if (osr) {
             this.attachOsrCapture(window, id)
@@ -388,6 +391,8 @@ export class OutputLifecycle {
         loadWindowContent(window, "output")
 
         output.captureWindow = window
+        // the capture surface renders the output page (including embeds) for displayed outputs
+        attachEmbedChromeHider(window.webContents, { lookupFrame: (processId, routingId) => webFrameMain.fromId(processId, routingId), label: id })
         output.osr = true
         // wait for the capture surface to load and paint before switching the on-screen window over
         if (this.presenterCanDraw()) {

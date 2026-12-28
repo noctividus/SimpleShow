@@ -1,17 +1,28 @@
 <script lang="ts">
     import { createEventDispatcher, onDestroy } from "svelte"
-    import { currentWindow, focusMode, special } from "../../../stores"
+    import { currentWindow, focusMode } from "../../../stores"
+    import { applyYouTubeCaptions } from "../../helpers/subtitleToggle"
+    import { youtubePlayerOptions } from "./youtubePlayerOptions"
     import YouTubePlayer from "./YouTubePlayer.svelte"
+    import { breadcrumb, runtimeLog } from "../../../utils/runtimeLog"
+    import { VideoPlayer } from "../../media/video/videoPlayer"
+    import { shouldMuteOnlineOutput } from "../../helpers/onlinePlayback"
 
     export let videoData = { paused: false, muted: true, loop: false, duration: 0 }
     export let videoTime = 0
     export let actualVideoTime = 0
     export let id
+    /** playingVideos path (slide item src), used to report duration back */
+    export let playbackPath = ""
     // export let outputId
     export let preview = false
     export let mirror = false
     export let scrub = false
     export let volume = 1
+    /** captions on/off (off by default) */
+    export let subtitlesOn = false
+    /** true once playingVideoState has delivered the mute flag for this output */
+    export let muteSynced = false
 
     // export let startAt = 0
 
@@ -20,17 +31,9 @@
     $: id = id.slice(-11)
 
     // https://developers.google.com/youtube/player_parameters
-    const options = {
-        playerVars: {
-            autoplay: 1,
-            loop: videoData.loop,
-            fs: 0,
-            rel: 0,
-            controls: $special.hideCursor ? 0 : 1
-            // enablejsapi: 1
-            // cc_load_policy: true
-        }
-    }
+    // YouTube's own controls are never shown (not at start, not on hover):
+    // playback is driven by SimpleShow's media controls. See youtubePlayerOptions.ts
+    const options = youtubePlayerOptions(videoData.loop)
 
     let dispatch = createEventDispatcher()
     let player: any | null = null
@@ -58,10 +61,14 @@
 
                 // report back to the VideoShow preview
                 if (preview && !seeking) videoTime = player.getCurrentTime()
-                if (preview) {
-                    const duration = player.getDuration()
-                    if (duration > 0) videoData.duration = duration
-                    else if (videoTime > (videoData.duration || 0)) videoData.duration = videoTime
+                const duration = player.getDuration()
+                if (duration > 0) {
+                    videoData.duration = duration
+                    // main window players (editor, preview mirror) can fill a duration
+                    // that metadata lookup missed, so the scrub bar is not treated as live
+                    if (!$currentWindow && playbackPath) VideoPlayer.applyOnlineDuration(playbackPath, duration)
+                } else if (preview && videoTime > (videoData.duration || 0)) {
+                    videoData.duration = videoTime
                 }
             } catch {}
         }, 250)
@@ -91,7 +98,7 @@
     }
 
     // mute state
-    $: shouldBeMuted = preview || mirror || $currentWindow !== "output" ? true : !!videoData.muted
+    $: shouldBeMuted = shouldMuteOnlineOutput({ preview, mirror, currentWindow: $currentWindow, muted: !!videoData.muted, muteSynced, playbackStarted })
     $: if (player && loaded && shouldBeMuted !== undefined) {
         if (shouldBeMuted) {
             if (!player.isMuted()) player.mute()
@@ -118,9 +125,45 @@
     //     if (preview) videoTime = player.getCurrentTime()
     // }
 
+    // breadcrumbs for the runtime log: only when playback starts (not on every state change) and on errors
+    let wasPlaying = false
+    let playbackStarted = false
+    function logStateChange(e: any) {
+        const playing = e?.detail?.data === 1
+        if (playing) playbackStarted = true
+        if (playing && !wasPlaying && !preview && !mirror) breadcrumb("YouTube playback started: " + id + ($currentWindow === "output" ? " (output)" : ""))
+        if (playing && player) applyYouTubeCaptions(player, subtitlesOn)
+        wasPlaying = playing
+    }
+    function logPlayerError(e: any) {
+        runtimeLog("ERROR", "YouTube playback error: " + id, "code " + String(e?.detail?.data ?? e?.detail ?? ""))
+    }
+
     function ended() {
         dispatch("ended", true)
     }
+
+    // captions: off by default. YouTube can switch captions on by itself shortly after
+    // playback starts (viewer preference), so while off the "off" state is re-applied a few times.
+    let captionTimers: ReturnType<typeof setTimeout>[] = []
+    function clearCaptionTimers() {
+        captionTimers.forEach((t) => clearTimeout(t))
+        captionTimers = []
+    }
+    $: if (player && loaded && subtitlesOn !== undefined) scheduleCaptions(subtitlesOn)
+    function scheduleCaptions(on: boolean) {
+        clearCaptionTimers()
+        applyYouTubeCaptions(player, on)
+        const delays = on ? [300, 1000, 2500] : [500, 1500, 3000, 6000]
+        delays.forEach((delay) => {
+            captionTimers.push(
+                setTimeout(() => {
+                    if (player && subtitlesOn === on) applyYouTubeCaptions(player, on)
+                }, delay)
+            )
+        })
+    }
+    onDestroy(() => clearCaptionTimers())
 
     // volume of this video (set from the playback volume slider), 0-1 (YouTube uses 0-100)
     let appliedVolume = -1
@@ -148,7 +191,7 @@
     {#if id}
         <!-- {#if $currentWindow === "output"} -->
         <!-- on:stateChange={change} -->
-        <YouTubePlayer class="yt" videoId={id} {options} on:ready={onReady} on:end={ended} />
+        <YouTubePlayer class="yt" videoId={id} {options} on:ready={onReady} on:end={ended} on:stateChange={logStateChange} on:error={logPlayerError} />
         <!-- {:else}
             <div style="width: 100%;height: 100%;display: flex;align-items: center;justify-content: center;">
                 <Icon id="youtube" size={6} white />
@@ -158,8 +201,9 @@
 </div>
 
 <style>
+    /* no pointer/hover events reach the YouTube iframe, so its hover overlays never appear */
     .main {
-        pointer-events: initial;
+        pointer-events: none;
     }
 
     .main,
@@ -167,6 +211,7 @@
     .main :global(iframe) {
         height: 100%;
         width: 100%;
+        pointer-events: none;
     }
 
     .hide :global(.yt) {

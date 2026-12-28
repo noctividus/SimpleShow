@@ -4,8 +4,8 @@
     "short_name": "SimpleShow Output",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#242832",
-    "theme_color": "#242832",
+    "background_color": "#16191e",
+    "theme_color": "#16191e",
     "description": "View the output from SimpleShow.",
     "icons": [
         {

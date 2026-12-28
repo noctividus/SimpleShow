@@ -1,6 +1,6 @@
 <script lang="ts">
     import { fade } from "svelte/transition"
-    import { guideActive, os } from "../../stores"
+    import { guideActive } from "../../stores"
     import { wait } from "../../utils/common"
     import { translateText } from "../../utils/language"
     import Icon from "../helpers/Icon.svelte"
@@ -41,10 +41,8 @@
         const width = window.innerWidth
         flip = bounds.x > width * 0.7
 
-        const isWindows = $os.platform === "win32"
-
         let top = ""
-        if (bounds.y + bounds.height <= (isWindows ? 25 : 0) + 40) top = `top: ${bounds.y + bounds.height}px;` + `transform: translateY(${isWindows ? -25 : 0}px);`
+        if (bounds.y + bounds.height <= 40) top = `top: ${bounds.y + bounds.height}px;`
 
         currentStyle = `left: ${bounds.x}px;top: ${Math.max(top ? 0 : 70, bounds.y)}px;width: ${bounds.width}px;height: ${bounds.height}px;`
         if (flip) currentTextStyle = `max-width: ${bounds.right}px;${top}`

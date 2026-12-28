@@ -3,21 +3,54 @@ import path from "path"
 import WordExtractor from "word-extractor"
 import { ToMain } from "../../types/IPC/ToMain"
 import { sendToMain } from "../IPC/main"
+import { extractPowerpointMedia } from "../output/ppt/pptMediaExtract"
+import { beginMainImportJob, finishMainImportJob, isMainImportCanceled, registerImportCloser } from "./importJobs"
+import { powerpointImportFailureMessage, preparePowerpointFile } from "../output/ppt/pptConvert"
 import { pptToShow } from "../output/ppt/pptToShow"
-import { asyncPool, doesPathExist, getDataFolderPath, getExtension, readFileAsync, toUnix } from "../utils/files"
+import { asyncPool, createFolder, doesPathExist, getDataFolderPath, getExtension, readFileAsync, sanitizeFileName, toUnix } from "../utils/files"
 import { filePathHashCode } from "./thumbnails"
 import { decompressZip, decompressZipStream, isZip } from "./zip"
 
 type FileData = { content: Buffer | string | object; path?: string; name?: string; extension?: string }
 
+// Errors to show the user once the Importing progress dialog has closed (never fail silently).
+let pendingImportAlerts: string[] = []
+
+function queueImportAlert(message: string) {
+    if (!pendingImportAlerts.includes(message)) pendingImportAlerts.push(message)
+}
+
+function showPendingImportAlerts() {
+    const messages = pendingImportAlerts
+    pendingImportAlerts = []
+    if (!messages.length) return
+    sendToMain(ToMain.ALERT, messages.join("<br><br>"))
+}
+
 const specialImports = {
     powerpoint: async (files: string[]) => {
-        sendToMain(ToMain.ALERT, "popup.importing")
-
         const data: FileData[] = []
+        let index = 0
         for await (const filePath of files) {
-            const json = await pptToShow(filePath)
-            if (json) data.push({ name: getFileName(filePath), content: json })
+            if (isMainImportCanceled()) break
+            index++
+            reportImportProgress(path.basename(filePath), index - 1, files.length)
+            // Legacy .ppt files are converted to .pptx first (LibreOffice, then PowerPoint)
+            const prepared = await preparePowerpointFile(filePath, currentImportJobId)
+            if (prepared.status === "canceled") break
+            if (prepared.status === "failed") {
+                queueImportAlert(prepared.message)
+                continue
+            }
+            try {
+                const json = await pptToShow(prepared.path, zipHooks())
+                if (isMainImportCanceled()) break
+                if (json) data.push({ name: getFileName(filePath), content: json })
+                else queueImportAlert(powerpointImportFailureMessage(filePath))
+            } finally {
+                prepared.cleanup()
+            }
+            reportImportProgress(path.basename(filePath), index, files.length)
         }
 
         return data
@@ -42,30 +75,116 @@ const specialImports = {
     powerkey: (files: string[]) => files
 }
 
-export async function importShow(id: string, files: string[] | null) {
+export type ImportOptions = { stripFormatting?: boolean; targetShowId?: string; insertIndex?: number; jobId?: string }
+
+function zipHooks() {
+    return { shouldCancel: () => isMainImportCanceled(), registerCloser: (close: () => void) => registerImportCloser(close) }
+}
+
+let currentImportJobId: string | null = null
+
+function reportImportProgress(detail: string, current: number, total: number) {
+    if (!currentImportJobId) return
+    sendToMain(ToMain.IMPORT_PROGRESS, { jobId: currentImportJobId, status: "update", detail, current, total, indeterminate: total <= 1 })
+}
+
+function withJob(options?: ImportOptions): ImportOptions {
+    return { ...(options || {}), ...(currentImportJobId ? { jobId: currentImportJobId } : {}) }
+}
+
+function endImportJob(jobId: string) {
+    sendToMain(ToMain.IMPORT_PROGRESS, { jobId, status: isMainImportCanceled(jobId) ? "canceled" : "done" })
+    finishMainImportJob(jobId)
+}
+
+export async function importShow(id: string, files: string[] | null, options?: ImportOptions) {
     if (!files?.length) return
 
+    const jobId = beginMainImportJob(options?.jobId)
+    currentImportJobId = jobId
+    const label = files.length === 1 ? path.basename(files[0]) : files.length + " files"
+    sendToMain(ToMain.IMPORT_PROGRESS, { jobId, status: "start", detail: label, current: 0, total: files.length, indeterminate: true })
+
+    pendingImportAlerts = []
+    let handedToRenderer = false
+    try {
+        handedToRenderer = (await runImportShow(id, files, options)) === true
+    } catch (err) {
+        console.error("Import failed:", err)
+        if (id === "powerpoint" && !isMainImportCanceled(jobId)) queueImportAlert(powerpointImportFailureMessage(files[0], (err as Error)?.message))
+    } finally {
+        // When the data was handed to the renderer, the renderer closes the dialog once it has built the show.
+        const showAlerts = pendingImportAlerts.length > 0 && !isMainImportCanceled(jobId)
+        // Close the progress dialog before showing an error, so the error is not hidden behind it.
+        if (!handedToRenderer || isMainImportCanceled(jobId) || showAlerts) endImportJob(jobId)
+        if (currentImportJobId === jobId) currentImportJobId = null
+        if (showAlerts) showPendingImportAlerts()
+        else pendingImportAlerts = []
+    }
+}
+
+/** Returns true when the imported data was sent to the renderer (which finishes the job). */
+async function runImportShow(id: string, files: string[], options?: ImportOptions): Promise<boolean> {
+
     const supported = ["freeshow", "freeshow_project", "freeshow_overlay", "freeshow_action", "freeshow_stage", "freeshow_theme", "txt", "word", "pdf", "powerpoint", "powerkey", "calendar"]
-    if (!supported.includes(id)) return
+    if (!supported.includes(id)) return false
     let data: (FileData | string)[] = []
 
+    if (id === "powerpoint" && options?.stripFormatting) {
+        const importsFolder = getDataFolderPath("imports", "PowerPoint")
+        let index = 0
+        for await (const filePath of files) {
+            if (isMainImportCanceled()) break
+            index++
+            reportImportProgress(path.basename(filePath), index - 1, files.length)
+            const rawName = path.basename(filePath, path.extname(filePath))
+            // Legacy .ppt files are converted to .pptx first (LibreOffice, then PowerPoint)
+            const prepared = await preparePowerpointFile(filePath, currentImportJobId)
+            if (prepared.status === "canceled") break
+            if (prepared.status === "failed") {
+                queueImportAlert(prepared.message)
+                continue
+            }
+            try {
+                const safeName = sanitizeFileName(rawName)
+                const outputFolder = createFolder(path.join(importsFolder, `${safeName}_${Date.now()}`))
+                const extracted = await extractPowerpointMedia(prepared.path, outputFolder, zipHooks())
+                if (isMainImportCanceled()) break
+                if (extracted) data.push({ name: rawName, content: { ...extracted, name: rawName } })
+                else queueImportAlert(powerpointImportFailureMessage(filePath))
+            } catch (err) {
+                console.error(`Error stripping PowerPoint media from "${filePath}":`, err)
+                if ((err as Error)?.message !== "Import canceled" && !isMainImportCanceled()) queueImportAlert(powerpointImportFailureMessage(filePath, (err as Error)?.message))
+            } finally {
+                prepared.cleanup()
+            }
+        }
+        if (isMainImportCanceled()) return false
+        if (data.length) {
+            sendToMain(ToMain.IMPORT2, { channel: "powerpoint_media", data, options: withJob(options) })
+            return true
+        }
+        if (!pendingImportAlerts.length) queueImportAlert("Invalid format")
+        return false
+    }
+
     if (id === "freeshow_project") {
-        await importProject(files)
-        return
+        return await importProject(files)
     }
     if (id === "freeshow_overlay") {
-        await importOverlay(files)
-        return
+        return await importOverlay(files)
     }
 
     const zip = ["zip"]
     const zipFiles = files.filter((a) => zip.includes(a.slice(a.lastIndexOf(".") + 1).toLowerCase()))
     if (zipFiles.length) {
         data = await decompressZip(zipFiles)
+        if (isMainImportCanceled()) return false
         if (data.length) {
-            sendToMain(ToMain.IMPORT2, { channel: id, data })
+            sendToMain(ToMain.IMPORT2, { channel: id, data, options: withJob(options) })
+            return true
         }
-        return
+        return false
     }
 
     if (id in specialImports) data = await specialImports[id as keyof typeof specialImports](files)
@@ -77,10 +196,11 @@ export async function importShow(id: string, files: string[] | null) {
         })
     }
 
-    if (!data.length) return
+    if (isMainImportCanceled()) return false
+    if (!data.length) return false
 
-
-    sendToMain(ToMain.IMPORT2, { channel: id, data })
+    sendToMain(ToMain.IMPORT2, { channel: id, data, options: withJob(options) })
+    return true
 }
 
 async function readFile(filePath: string, encoding: BufferEncoding = "utf8") {
@@ -102,8 +222,7 @@ const getFileName = (filePath: string) => path.basename(filePath).slice(0, path.
 
 // PROJECT
 
-async function importProject(files: string[]) {
-    sendToMain(ToMain.ALERT, "popup.importing")
+async function importProject(files: string[]): Promise<boolean> {
 
     // some .project files are plain JSON and others are zip
     const zipFiles: string[] = []
@@ -130,15 +249,15 @@ async function importProject(files: string[]) {
     // if (!readFolder(importFolder).length) deleteFolder(importFolder)
 
     // might have alerted an error, so just return if there is no data
-    if (!data.length) return
+    if (!data.length || isMainImportCanceled()) return false
 
-    sendToMain(ToMain.IMPORT2, { channel: "freeshow_project", data })
+    sendToMain(ToMain.IMPORT2, { channel: "freeshow_project", data, options: withJob() })
+    return true
 }
 
 // OVERLAY
 
-async function importOverlay(files: string[]) {
-    sendToMain(ToMain.ALERT, "popup.importing")
+async function importOverlay(files: string[]): Promise<boolean> {
 
     // some .fsoverlay files are plain JSON and others are zip
     const zipFiles: string[] = []
@@ -161,7 +280,10 @@ async function importOverlay(files: string[]) {
         if (dataFile) data.push(dataFile)
     }
 
-    sendToMain(ToMain.IMPORT2, { channel: "freeshow_overlay", data })
+    if (!data.length || isMainImportCanceled()) return false
+
+    sendToMain(ToMain.IMPORT2, { channel: "freeshow_overlay", data, options: withJob() })
+    return true
 }
 
 /// ZIP ///

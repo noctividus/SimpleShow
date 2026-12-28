@@ -10,6 +10,7 @@
     import { activePage, activePopup, activeStage, activeStyle, alertMessage, currentOutputSettings, ndiData, omtData, os, outputDisplay, outputs, rtmpStatus, saved, settingsTab, stageShows, styles, toggleOutputEnabled } from "../../../stores"
     import { newToast } from "../../../utils/common"
     import { translateText } from "../../../utils/language"
+    import { closeSettings } from "../../../utils/settingsModal"
     import { destroy, receive, send } from "../../../utils/request"
     import { clone, keysToID, sortByName, sortObject } from "../../helpers/array"
     import { addRtmpDestination, checkFFmpeg, removeRtmpDestination, startRtmpStreaming, startStreaming, stopRtmpStreaming, stopStreaming, toggleOutput, updateOutputRtmpData, updateOutputWebrtcData, updateRtmpDestination } from "../../helpers/output"
@@ -115,6 +116,7 @@
     $: stageId = currentOutput?.stageOutput || ""
     function editStage() {
         activeStage.set({ id: stageId, items: [] })
+        closeSettings()
         activePage.set("stage")
     }
 

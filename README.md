@@ -1,5 +1,11 @@
 # SimpleShow
 
+## Acknowledgments
+
+This fork and subsequent modifications were built to support programs at the Adventurers' Club of Los Angeles. Big thanks for whoever made FreeShow for doing all the programming to make this software possible. Hopefully this version is useful to more than just the Club.
+
+SimpleShow exists because FreeShow already solved the hard parts of live presentation, and the people behind it shared that work openly under the GPL. Everything here builds on their programming.
+
 ## What this is
 
 SimpleShow is a stripped-down version of [FreeShow](https://github.com/ChurchApps/FreeShow), forked from FreeShow and maintained by Rich Mayfield. The goal is simple: remove everything that isn't just clean display.

@@ -78,11 +78,27 @@ function parseTimestamp(value: string): number {
 }
 
 let isLoadingIds: string[] = []
+// Concurrent callers for the same id must share the in-flight request.
+// Returning duration 0 made playback treat a normal video as live.
+const youtubeDataRequests = new Map<string, Promise<{ name: string; duration: number; isLive?: boolean }>>()
+const vimeoDataRequests = new Map<string, Promise<{ name: string; duration: number }>>()
 
 export async function getYouTubeData(id: string): Promise<{ name: string; duration: number; isLive?: boolean }> {
     if (!id || id.length < 11) return { name: "", duration: 0 }
 
-    if (isLoadingIds.includes(id)) return { name: "", duration: 0 }
+    const pending = youtubeDataRequests.get(id)
+    if (pending) return pending
+
+    const request = loadYouTubeData(id)
+    youtubeDataRequests.set(id, request)
+    try {
+        return await request
+    } finally {
+        youtubeDataRequests.delete(id)
+    }
+}
+
+async function loadYouTubeData(id: string): Promise<{ name: string; duration: number; isLive?: boolean }> {
     isLoadingIds.push(id)
 
     try {
@@ -124,7 +140,19 @@ export async function getYouTubeData(id: string): Promise<{ name: string; durati
 export async function getVimeoData(id: string): Promise<{ name: string; duration: number }> {
     if (!id || id.length < 8) return { name: "", duration: 0 }
 
-    if (isLoadingIds.includes(id)) return { name: "", duration: 0 }
+    const pending = vimeoDataRequests.get(id)
+    if (pending) return pending
+
+    const request = loadVimeoData(id)
+    vimeoDataRequests.set(id, request)
+    try {
+        return await request
+    } finally {
+        vimeoDataRequests.delete(id)
+    }
+}
+
+async function loadVimeoData(id: string): Promise<{ name: string; duration: number }> {
     isLoadingIds.push(id)
 
     try {

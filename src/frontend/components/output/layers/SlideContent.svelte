@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { onDestroy, onMount } from "svelte"
-    import type { Item, OutSlide, SlideData, TimelineAction } from "../../../../types/Show"
-    import { showsCache, slideTimelineSpeedMultiplier } from "../../../stores"
+    import { onDestroy } from "svelte"
+    import type { Item, OutSlide, SlideData } from "../../../../types/Show"
+    import { showsCache } from "../../../stores"
     import { waitUntilValueIsDefined } from "../../../utils/common"
     import { shouldItemBeShown } from "../../edit/scripts/itemHelpers"
     import { getItemText } from "../../edit/scripts/textStyle"
@@ -9,7 +9,6 @@
     import { loadCustomFonts } from "../../helpers/fonts"
     import { itemNeedsAutoSize } from "../../helpers/output"
     import Textbox from "../../slide/Textbox.svelte"
-    import { SlideTimeline } from "../../timeline/SlideTimeline"
     import SlideItemTransition from "../transitions/SlideItemTransition.svelte"
 
     export let outputId: string
@@ -56,7 +55,8 @@
     // Strip text content and computed autoFontSize so we can compare the item/box shell itself
     function getItemBase(item: Item | undefined): Partial<Item> | null {
         if (!item) return null
-        const { id: _id, lines: _lines, autoFontSize: _auto, ...base } = item
+        // in/out points only affect playback: changing them must not remount the item (which recreated YouTube/Vimeo players)
+        const { id: _id, lines: _lines, autoFontSize: _auto, fromTime: _fromTime, toTime: _toTime, ...base } = item
         return base
     }
 
@@ -382,93 +382,6 @@
         })
     }
 
-    // OUTPUT SLIDE TIMELINE
-    // get current slide timeline position
-    let timelinePos = 0
-    let timelineItems = new Map<string, Item[]>()
-    let timelineActions: TimelineAction[] = []
-    let isReady = false
-    $: if (outSlide) isReady = false
-    $: if (currentSlide) setupTimeline()
-    function setupTimeline() {
-        if (isReady) return
-        timelinePos = 0
-        timelineActions = currentSlide?.timeline?.actions || []
-        // timelineItems = new Set<Item[]>() // WIP reset eventually?
-        setTimeout(() => (isReady = true))
-    }
-    onMount(() => {
-        const interval = setInterval(() => {
-            if (isClearing || !isReady || !timelineActions.length) return
-            // WIP use actual slide timeline pos when available?
-            timelinePos += 15 * $slideTimelineSpeedMultiplier
-            styleActions(timelineActions)
-
-            // loop back when reached last action
-            if (currentSlide?.timeline?.loop) {
-                const lastActionTime = Math.max(...timelineActions.map((a) => a.time + (a.duration || 0) * 1000))
-                if (timelinePos >= lastActionTime) timelinePos = 0
-            }
-        }, 15)
-
-        function styleActions(actions: TimelineAction[]) {
-            const itemStyleActions = actions.filter((a) => a.type === "style")
-            // group by style key & indexes
-            const groupedActions = new Map<string, TimelineAction[]>()
-            for (const action of itemStyleActions) {
-                const key = action.data?.key
-                if (!key) continue
-
-                const indexes = action.data?.indexes ? action.data.indexes.join(",") : ""
-                const groupKey = `${key}-${indexes}`
-
-                if (!groupedActions.has(groupKey)) groupedActions.set(groupKey, [])
-                groupedActions.get(groupKey)?.push(action)
-            }
-
-            const slideKey = `${outSlide?.id}-${outSlide?.layout}-${outSlide?.index}`
-            const items = clone(timelineItems.get(slideKey) || currentItems)
-
-            const currentTime = timelinePos
-            groupedActions.forEach((actions, _key) => {
-                const previous = getPreviousAction(actions)
-                const next = getNextAction(actions)
-                const value = SlideTimeline.interpolateValue(previous, next, currentTime)
-                if (value === null) return
-
-                const action = (previous || next)!
-                // const ref = _show(outSlide?.id || "").layouts([outSlide?.layout]).ref()[0] || []
-                // const slideId = ref[outSlide?.index || 0]?.id
-                // SlideTimeline.triggerAction(action, value, { id: outSlide.id, slideId: slideId })
-
-                const itemIndexes = action.data.indexes ?? [0]
-                itemIndexes.forEach((itemIndex) => {
-                    const item = items[itemIndex]
-                    if (!item) return
-
-                    const updatedItem = SlideTimeline.updateStyle(action, item, value)
-                    items[itemIndex] = updatedItem
-                })
-            })
-
-            timelineItems.set(slideKey, items)
-            timelineItems = timelineItems
-        }
-
-        function getPreviousAction(actions: TimelineAction[]) {
-            const now = timelinePos
-            return actions.reduce((prev, curr) => (curr.time > (prev?.time ?? -1) && curr.time <= now ? curr : prev), null as TimelineAction | null)
-        }
-
-        function getNextAction(actions: TimelineAction[]) {
-            const now = timelinePos
-            return actions.reduce((next, curr) => (curr.time > now && (next === null || curr.time < next.time) ? curr : next), null as TimelineAction | null)
-        }
-
-        return () => {
-            clearInterval(interval)
-        }
-    })
 </script>
 
 <!-- Render all items in original order to maintain z-index layering -->
@@ -482,7 +395,7 @@
                 backdropFilter={current.slideData?.["backdrop-filter"] || ""}
 
                 animationStyle={animationData.style || {}}
-                item={timelineItems.get(`${current.outSlide?.id}-${current.outSlide?.layout}-${current.outSlide?.index}`)?.[index] || item}
+                item={item}
                 transition={null}
                 {ratio}
                 {outputId}
@@ -510,7 +423,7 @@
                             backdropFilter={current.slideData?.["backdrop-filter"] || ""}
 
                             animationStyle={animationData.style || {}}
-                            item={timelineItems.get(`${current.outSlide?.id}-${current.outSlide?.layout}-${current.outSlide?.index}`)?.[index] || item}
+                            item={item}
                             transition={boxTransition}
                             textTransition={show || !boxChanged
                                 ? {

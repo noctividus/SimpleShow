@@ -1,11 +1,11 @@
 {
     "$schema": "https://json.schemastore.org/web-manifest-combined.json",
-    "name": "ControlShow",
-    "short_name": "ControlShow",
+    "name": "SimpleShow Controller",
+    "short_name": "SimpleShow Controller",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#242832",
-    "theme_color": "#242832",
+    "background_color": "#16191e",
+    "theme_color": "#16191e",
     "description": "A remote controller app for SimpleShow.",
     "icons": [
         {

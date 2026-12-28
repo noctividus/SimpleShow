@@ -359,7 +359,6 @@ const selectActions = {
     },
     media: () => selectAllMedia.set(true),
     audio: () => selectAllAudio.set(true),
-    timeline: () => triggerFunction("timeline_selectAll")
 }
 
 const copyActions = {

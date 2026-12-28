@@ -35,7 +35,7 @@ export function withoutScriptureSettings<T>(value: T): T {
         data.deletedDefaults = { ...data.deletedDefaults }
         delete data.deletedDefaults.templates
     }
-    if (["lyrics", "groups", "grouped"].includes(data.slidesOptions?.mode)) data.slidesOptions = { ...data.slidesOptions, mode: "grid" }
+    if (["lyrics", "groups", "grouped", "list"].includes(data.slidesOptions?.mode)) data.slidesOptions = { ...data.slidesOptions, mode: "grid" }
     if (data.editMode === "chords") data.editMode = "default"
     if (["choose_chord", "select_overlay", "select_template", "template_info", "template_style_overrides"].includes(data.activePopup)) data.activePopup = ""
     if (data.special && typeof data.special === "object") {
@@ -45,8 +45,8 @@ export function withoutScriptureSettings<T>(value: T): T {
     // retired drawing and built-in AI settings are ignored
     delete data.drawSettings
     delete data.ai
-    if (data.activePage === "draw") data.activePage = "show"
-    if (data.settingsTab === "ai") data.settingsTab = "general"
+    if (data.activePage === "draw" || data.activePage === "settings") data.activePage = "show"
+    if (["ai", "profiles", "other"].includes(data.settingsTab)) data.settingsTab = "general"
     if (["ai_chat", "ai_model_manager"].includes(data.activePopup)) data.activePopup = ""
     return data
 }

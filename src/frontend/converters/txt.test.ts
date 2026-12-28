@@ -14,6 +14,7 @@ vi.mock("../components/helpers/show", () => ({ checkName: (name: string) => name
 vi.mock("../components/helpers/history", () => ({ history: vi.fn() }))
 vi.mock("../utils/language", () => ({ translateText: (key: string) => key }))
 vi.mock("./importHelpers", () => ({ setTempShows: vi.fn() }))
+vi.mock("../utils/importProgress", () => ({ beginImportProgress: (o: any) => o?.jobId || "job", finishImportProgress: vi.fn(), isImportCanceled: () => false, updateImportProgress: vi.fn() }))
 vi.mock("../components/show/formatTextEditor", () => ({
     defaultItem: { type: "text", style: "" },
     getLine: (value: string) => ({ align: "", text: [{ value, style: "" }] })

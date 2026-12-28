@@ -11,6 +11,7 @@ import { customActionActivation } from "../../actions/actions"
 import { getVimeoData, getYouTubeData } from "../../drawer/player/playerHelper"
 import { clone } from "../../helpers/array"
 import { downloadOnlineMedia, encodeFilePath, getExtension, getMediaType, locateMediaFile } from "../../helpers/media"
+import { applySubtitlesToVideoStates, subtitlesEnabled } from "../../helpers/subtitleToggle"
 import { defaultLayers, getAllOutputs } from "../../helpers/output"
 import { checkNextAfterMedia } from "../../helpers/showActions"
 import { clearBackground } from "../../output/clear"
@@ -71,6 +72,8 @@ export type PlayingVideoState = {
     type?: "background" | "item"
     isFadingOut?: boolean
     volume?: number
+    /** subtitles/captions on (off by default), set from the right-bar Subtitles button */
+    subtitles?: boolean
 }
 
 export class VideoPlayer {
@@ -288,7 +291,7 @@ export class VideoPlayer {
             const data = await (playerData?.type === "youtube" ? getYouTubeData(path) : playerData?.type === "vimeo" ? getVimeoData(path) : null)
 
             const duration = data?.duration || 0
-            const isLive = !!(data as any)?.isLive || duration <= 0
+            const isLive = !!(data as any)?.isLive
             const timeTick = new TimeInterpolator()
             const currentTime = isLive ? duration : 0
             if (currentTime > 0) timeTick.update(currentTime)
@@ -904,6 +907,18 @@ export class VideoPlayer {
         }
     }
 
+    /** Fill in a missing online-video duration reported by a player in the main window. */
+    static applyOnlineDuration(path: string, duration: number) {
+        if (!path || !Number.isFinite(duration) || duration <= 0) return
+        const video = get(playingVideos).find((v) => v.path === path && v.isOnline)
+        if (!video?.audio || video.audio instanceof HTMLAudioElement) return
+        const audio = video.audio
+        if (audio.isLive) return
+        if (audio.duration > 0 && Math.abs(audio.duration - duration) < 0.5) return
+        audio.duration = duration
+        this.syncState()
+    }
+
     // SYNC
 
     private static async attachToAnalyser(path: string, audio: HTMLAudioElement, outputIds: string[]) {
@@ -995,6 +1010,9 @@ export class VideoPlayer {
 
                 if (!video.audio.paused) isPlaying = true
             })
+
+            // keep the subtitles on/off state (off by default) on every entry for the output windows
+            applySubtitlesToVideoStates(a, get(subtitlesEnabled))
 
             return a
         })

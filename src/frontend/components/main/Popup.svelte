@@ -2,8 +2,7 @@
     import { fade, scale } from "svelte/transition"
     import type { Popups } from "../../../types/Main"
     import { EFFECTS_LIST } from "../../audio/effects/audioEffectsHelpers"
-    import { activePopup, alertMessage, isOptimizedMode, os, popupData } from "../../stores"
-    import { MENU_BAR_HEIGHT } from "../../utils/common"
+    import { activePopup, alertMessage, isOptimizedMode, popupData } from "../../stores"
     import { translateText } from "../../utils/language"
     import { clearPopupSubmit, popups } from "../../utils/popup"
     import { disablePopupClose } from "../../utils/shortcuts"
@@ -35,7 +34,6 @@
         }, 250)
     }
 
-    $: isWindows = $os.platform === "win32"
 
     let scrolled = false
     $: if (popupId === null) scrolled = false
@@ -48,7 +46,7 @@
 
 {#if popupId !== null}
     {#key popupId}
-        <div style={isWindows ? `height: calc(100% - ${MENU_BAR_HEIGHT}px);` : null} class="popup" class:isOptimized transition:fade={{ duration: isOptimized ? 20 : 100 }} on:mousedown={mousedown}>
+        <div class="popup" class:isOptimized transition:fade={{ duration: isOptimized ? 20 : 100 }} on:mousedown={mousedown}>
             <div class="card" transition:scale={{ duration: isOptimized ? 50 : 200 }}>
                 {#if popupId !== "alert"}
                     <div class="headerContent" style="border-bottom: 1px solid var(--primary-lighter);{scrolled ? 'box-shadow: 2px 2px 4px 5px rgb(0 0 0 / 0.1);' : ''}">
@@ -62,6 +60,8 @@
                                         <T id="about.new_update" />: <span style="color: var(--secondary);">v{$popupData.latestVersion}</span>
                                     {:else if popupId === "audio_effect" && $popupData?.effect}
                                         <T id={EFFECTS_LIST.find((a) => a.id === $popupData.effect)?.label || "popup.audio_effect"} />
+                                    {:else if popupId === "import_progress"}
+                                        <T id="popup.importing" />
                                     {:else}
                                         <T id="popup.{popupId}" />
                                     {/if}
@@ -74,7 +74,7 @@
                         </div>
                     </div>
                 {/if}
-                <div class="scroll" style="--top-height: {isWindows ? MENU_BAR_HEIGHT : 0}px;" on:scroll={scroll}>
+                <div class="scroll" style="--top-height: 0px;" on:scroll={scroll}>
                     <div class="body">
                         <svelte:component this={popups[popupId]} />
                     </div>

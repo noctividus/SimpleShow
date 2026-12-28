@@ -9,7 +9,6 @@
     import { getAccess } from "../../utils/profile"
     import { slideHasAction } from "../actions/actions"
     import MediaLoader from "../drawer/media/MediaLoader.svelte"
-    import Editbox from "../edit/editbox/Editbox.svelte"
     import { shouldItemBeShown } from "../edit/scripts/itemHelpers"
     import { clone } from "../helpers/array"
     import { getContrast, hexToRgb, splitRgb } from "../helpers/color"
@@ -24,6 +23,7 @@
     import BreakCountdown from "./BreakCountdown.svelte"
     import Icons from "./Icons.svelte"
     import Textbox from "./Textbox.svelte"
+    import SlideMediaDuration from "./SlideMediaDuration.svelte"
     import Zoomed from "./Zoomed.svelte"
 
     export let fileOver = false
@@ -46,7 +46,7 @@
     export let disableThumbnails = false
     export let centerPreview = false
 
-    $: viewMode = $slidesOptions.mode || "grid"
+    $: viewMode = ($slidesOptions.mode === "list" ? "grid" : $slidesOptions.mode) || "grid"
     $: background = layoutSlide.background ? show.media[layoutSlide.background] : slide?.settings?.backgroundImage ? { path: slide.settings.backgroundImage } : null
 
     let ghostBackground: Media | null = null
@@ -424,7 +424,10 @@
                         <!-- <div class="label" title={name || ""} style="border-bottom: 2px solid {color};"> -->
                         <!-- font-size: 0.8em; -->
                         <span style="color: {$fullColors ? getContrast(color || '') : 'var(--text)'};opacity: 0.85;font-size: 0.9em;">{index + 1}</span>
+                        <SlideMediaDuration {slide} {layoutSlide} {show} side="left" />
                         <span class="text" style={name === null || name === "." ? "opacity: 0;" : ""}>{@html name === null || name === "." ? "-" : name || "—"}</span>
+
+                        <SlideMediaDuration {slide} {layoutSlide} {show} side="right" />
 
                         <!-- group is locked! -->
                         {#if isGroupLocked}
@@ -442,20 +445,6 @@
         </div>
         <!-- </DropArea> -->
     </div>
-    {#if viewMode === "list" && !noQuickEdit}
-        <hr />
-        <div class="quickEdit" style="font-size: {(-1.1 * $slidesOptions.columns + 12) / 6}em;" data-index={index} on:mousedown|stopPropagation>
-            {#key $refreshListBoxes >= 0 && $refreshListBoxes !== index}
-                {#if slide.items}
-                    {#each itemsList as item, itemIndex}
-                        {#if item?.lines}
-                            <Editbox {item} ref={{ showId, id: layoutSlide.id }} editIndex={index} index={itemIndex} plain />
-                        {/if}
-                    {/each}
-                {/if}
-            {/key}
-        </div>
-    {/if}
 </div>
 
 <style>
@@ -661,6 +650,10 @@
     }
     .notes span {
         text-align: left;
+    }
+
+    :global(.label .mediaDuration ~ .text) {
+        margin-inline: 6px;
     }
 
     .label .text {

@@ -2,21 +2,23 @@
     import { customActionActivation } from "./components/actions/actions"
     import Navigation from "./components/edit/Navigation.svelte"
     import LazyLoad from "./components/helpers/LazyLoad.svelte"
-    import ProfileChangerMenu from "./components/main/ProfileChangerMenu.svelte"
     import Tipbar from "./components/main/Tipbar.svelte"
     import Top from "./components/main/Top.svelte"
     import Preview from "./components/output/preview/Preview.svelte"
     import RightBarFooter from "./components/output/RightBarFooter.svelte"
-    import SettingsTabs from "./components/settings/SettingsTabs.svelte"
     import Projects from "./components/show/Projects.svelte"
     import Show from "./components/show/Show.svelte"
     import ShowTools from "./components/show/ShowTools.svelte"
     import StageLayouts from "./components/stage/StageLayouts.svelte"
     import Resizeable from "./components/system/Resizeable.svelte"
-    import Timeline from "./components/timeline/Timeline.svelte"
-    import { activeEdit, activePage, activeProfile, activeProject, activeShow, activeStage, currentWindow, editMode, focusMode, os, projectView, resized, showChangeProfileMenu, showsCache, special } from "./stores"
+    import { activeEdit, activePage, activeShow, activeStage, currentWindow, editMode, focusMode, os, showsCache } from "./stores"
     import { DEFAULT_WIDTH } from "./utils/common"
+    import { openSettings } from "./utils/settingsModal"
 
+    $: if ($activePage === "settings") {
+        openSettings()
+        activePage.set("show")
+    }
     $: page = $activePage
     $: isWindows = !$currentWindow && $os.platform === "win32"
 
@@ -32,22 +34,19 @@
 </script>
 
 <div class="column">
-    {#if !$focusMode}
+    <!-- single top bar: on Windows it also holds the menu bar and window controls, so keep it in focus mode -->
+    {#if !$focusMode || isWindows}
         <Top {isWindows} />
     {/if}
     <div class="row">
         <Resizeable id="leftPanel">
             <div class="left">
                 {#if page === "show"}
-                    {#key $activeProfile}
-                        <Projects />
-                    {/key}
+                    <Projects />
                 {:else if page === "edit"}
                     <Navigation />
                 {:else if page === "stage"}
                     <StageLayouts />
-                {:else if page === "settings"}
-                    <SettingsTabs />
                 {/if}
             </div>
         </Resizeable>
@@ -61,8 +60,6 @@
                 {/if}
             {:else if page === "edit"}
                 <LazyLoad component={() => import("./components/edit/Editor.svelte")} show={page === "edit"} />
-            {:else if page === "settings"}
-                <LazyLoad component={() => import("./components/settings/Settings.svelte")} show={page === "settings"} />
             {:else if page === "stage"}
                 <LazyLoad component={() => import("./components/stage/StageLayout.svelte")} show={page === "stage"} />
             {/if}
@@ -94,8 +91,6 @@
                     {/if}
                 {:else if page === "stage" && $activeStage.id}
                     <LazyLoad component={() => import("./components/stage/StageTools.svelte")} show={page === "stage" && !!$activeStage.id} />
-                {:else if page === "settings"}
-                    <LazyLoad component={() => import("./components/settings/SettingsTools.svelte")} show={page === "settings"} />
                 {/if}
 
                 </div>
@@ -104,17 +99,6 @@
         </Resizeable>
     </div>
 
-    {#if page === "show" && $special.projectTimelineActive && $activeProject && !$projectView}
-        <Resizeable id="project_timeline" side="bottom" maxWidth={DEFAULT_WIDTH} minWidth={40}>
-            {#key $activeProject}
-                <Timeline type="project" isClosed={$resized.project_timeline <= 40} />
-            {/key}
-        </Resizeable>
-    {/if}
-
-    {#if $showChangeProfileMenu && $activeProfile !== null}
-        <ProfileChangerMenu />
-    {/if}
 
     <Tipbar />
 </div>
@@ -163,6 +147,14 @@
         flex: 1;
         min-height: 0;
         overflow: hidden;
+    }
+    /* keep the bigger bottom Time / Timer / Message panel reachable on short windows */
+    .right {
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+    .right > .rightContent {
+        min-height: 180px;
     }
     .rightContent.row {
         flex-direction: row-reverse;

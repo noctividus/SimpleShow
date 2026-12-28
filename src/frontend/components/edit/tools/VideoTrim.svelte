@@ -64,11 +64,11 @@
         return allSlideItems.map((_, i) => i)
     }
 
-    function save(from: number, to: number, changed: "in" | "out") {
+    function save(from: number, to: number, changed: "in" | "out" | "both") {
         if ($activeEdit.id) return // overlays/templates are not used for video slides
         const slideId = getLayoutRef()[$activeEdit.slide!]?.id
         if (!slideId || !$activeShow) return
-        const points = clampTrim(from, to, duration, changed)
+        const points = clampTrim(from, to, duration, changed === "in" ? "in" : "out")
         const indexes = selectedIndexes().filter((i) => {
             const it = allSlideItems[i]
             return it?.type === "media" && !!it.src && (!!it.player || getMediaType(getExtension(it.src)) === "video")
@@ -77,8 +77,9 @@
         // a full-length out point is stored as unset so the video simply ends normally
         const storedTo = duration && points.toTime >= duration - 0.05 ? undefined : points.toTime
         const location = { page: "edit" as const, show: $activeShow!, slide: slideId, items: indexes }
-        history({ id: "setItems", newData: { style: { key: "fromTime", values: [points.fromTime || undefined] } }, location: { ...location, override: "trim_in_" + slideId + "_" + indexes.join(",") } })
-        history({ id: "setItems", newData: { style: { key: "toTime", values: [storedTo] } }, location: { ...location, override: "trim_out_" + slideId + "_" + indexes.join(",") } })
+        // only record the point that changed, so one drag is one undo step and the slide updates once per move
+        if (changed !== "out") history({ id: "setItems", newData: { style: { key: "fromTime", values: [points.fromTime || undefined] } }, location: { ...location, override: "trim_in_" + slideId + "_" + indexes.join(",") } })
+        if (changed !== "in") history({ id: "setItems", newData: { style: { key: "toTime", values: [storedTo] } }, location: { ...location, override: "trim_out_" + slideId + "_" + indexes.join(",") } })
     }
 
     // ----- slider handles -----
@@ -108,7 +109,14 @@
             scrubTo(v)
         }
     }
-    function endDrag() {
+    function endDrag(e?: PointerEvent) {
+        dragging = ""
+        const target = e?.currentTarget as HTMLElement | undefined
+        try {
+            if (e && target?.hasPointerCapture?.(e.pointerId)) target.releasePointerCapture(e.pointerId)
+        } catch {}
+    }
+    function lostCapture() {
         dragging = ""
     }
     function trackPointerDown(e: PointerEvent) {
@@ -162,7 +170,7 @@
         }
     }
     function resetTrim() {
-        save(0, duration || 0, "out")
+        save(0, duration || 0, "both")
     }
 </script>
 
@@ -173,7 +181,7 @@
             <span class="length">{formatTime(Math.max(0, (toTime || max) - fromTime))} of {duration ? formatTime(duration) : "?"}</span>
         </div>
 
-        <div class="track" bind:this={track} on:pointerdown={trackPointerDown} on:pointermove={moveDrag} on:pointerup={endDrag} on:pointercancel={endDrag} on:wheel={(e) => wheel(Math.abs(e.offsetX / (track?.clientWidth || 1)) * 100 < (inPct + outPct) / 2 ? "in" : "out", e)} role="group" aria-label="In and out points">
+        <div class="track" bind:this={track} on:pointerdown={trackPointerDown} on:pointermove={moveDrag} on:pointerup={endDrag} on:pointercancel={endDrag} on:lostpointercapture={lostCapture} on:wheel={(e) => wheel(Math.abs(e.offsetX / (track?.clientWidth || 1)) * 100 < (inPct + outPct) / 2 ? "in" : "out", e)} role="group" aria-label="In and out points">
             <div class="range" style="left: {inPct}%; width: {Math.max(0, outPct - inPct)}%;"></div>
             <div class="handle in" style="left: {inPct}%;" on:pointerdown|stopPropagation={(e) => startDrag("in", e)} on:wheel|stopPropagation={(e) => wheel("in", e)} title="In point: drag, or scroll to adjust" role="slider" aria-valuenow={fromTime} tabindex="-1"></div>
             <div class="handle out" style="left: {outPct}%;" on:pointerdown|stopPropagation={(e) => startDrag("out", e)} on:wheel|stopPropagation={(e) => wheel("out", e)} title="Out point: drag, or scroll to adjust" role="slider" aria-valuenow={toTime} tabindex="-1"></div>

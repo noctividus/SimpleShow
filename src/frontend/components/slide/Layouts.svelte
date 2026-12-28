@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { changeSlidesView } from "../../show/slides"
     import { actions, activePopup, activeShow, alertMessage, showsCache, slidesOptions } from "../../stores"
     import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
@@ -114,7 +113,7 @@
 
         <MaterialZoom hidden={!open} columns={$slidesOptions.columns} on:change={(e) => slidesOptions.set({ ...$slidesOptions, columns: e.detail })} />
 
-        <MaterialButton class="context #slideViews" title="show.change_view: show.{$slidesOptions.mode} [Ctrl+Shift+V]" on:click={changeSlidesView}>
+        <MaterialButton class="context #slideViews" title="show.change_view: show.{$slidesOptions.mode}">
             <Icon size={1.3} id={$slidesOptions.mode} white={$slidesOptions.mode === "grid"} />
         </MaterialButton>
     </FloatingInputs>

@@ -1,11 +1,11 @@
 {
     "$schema": "https://json.schemastore.org/web-manifest-combined.json",
-    "name": "StageShow",
-    "short_name": "StageShow",
+    "name": "SimpleShow Stage",
+    "short_name": "SimpleShow Stage",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#242832",
-    "theme_color": "#242832",
+    "background_color": "#16191e",
+    "theme_color": "#16191e",
     "description": "A stage display for SimpleShow.",
     "icons": [
         {

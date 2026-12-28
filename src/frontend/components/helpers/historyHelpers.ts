@@ -126,9 +126,25 @@ export const _updaters = {
 
             if (!changed) return
 
-            // add back projects & folders inside
+            // add back projects, folders & shows inside
             projects.update((a) => addBackParents(a, "project"))
             folders.update((a) => addBackParents(a, "folder"))
+            if (changed.show?.length) {
+                shows.update((a) => {
+                    changed.show.forEach((s: any) => {
+                        if (!a[s.id]) return
+                        a[s.id].folder = s.parent === "/" ? undefined : s.parent
+                    })
+                    return a
+                })
+                showsCache.update((a) => {
+                    changed.show.forEach((s: any) => {
+                        if (!a[s.id]) return
+                        a[s.id].folder = s.parent === "/" ? undefined : s.parent
+                    })
+                    return a
+                })
+            }
 
             function addBackParents(items: any, type: "project" | "folder") {
                 changed[type]?.forEach((a: any) => {
@@ -151,9 +167,28 @@ export const _updaters = {
             const parentId = get(folders)[id]?.parent
             if (!parentId) return
 
-            const parents: any = { project: [], folder: [] }
+            const parents: any = { project: [], folder: [], show: [] }
             projects.update((a) => findAllParents(a, "project"))
             folders.update((a) => findAllParents(a, "folder"))
+
+            const nextShowFolder = parentId === "/" ? undefined : parentId
+            shows.update((a) => {
+                Object.keys(a).forEach((key) => {
+                    if (a[key]?.folder === id) {
+                        parents.show.push({ id: key, parent: id })
+                        a[key].folder = nextShowFolder
+                    }
+                })
+                return a
+            })
+            if (parents.show.length) {
+                showsCache.update((a) => {
+                    parents.show.forEach((s: any) => {
+                        if (a[s.id]) a[s.id].folder = nextShowFolder
+                    })
+                    return a
+                })
+            }
 
             return parents
 
@@ -375,6 +410,8 @@ export const _updaters = {
                 if (data.data.origin) a[id].origin = data.data.origin
                 if (data.data.private) a[id].private = true
                 if (data.data.locked) a[id].locked = true
+                if (data.data.folder) a[id].folder = data.data.folder
+                if (typeof data.data.order === "number") a[id].order = data.data.order
 
                 return a
             })

@@ -1,7 +1,7 @@
 name: simpleshow
 version: PLACEHOLDER
 title: SimpleShow
-summary: Show song lyrics and more for free!
+summary: Simple presentation and show control
 description: A dynamic, user-friendly, and open-source presenter built for all of your presentations.
 license: GPL-3.0-or-later
 issues:

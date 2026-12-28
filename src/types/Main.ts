@@ -424,6 +424,8 @@ export type Popups =
     | "reset_all"
     | "alert"
     | "new_update"
+    | "import_powerpoint"
+    | "import_progress"
     | "history"
     | "action_history"
     | "manage_emitters"

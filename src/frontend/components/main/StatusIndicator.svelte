@@ -1,10 +1,10 @@
 <script lang="ts">
     import { slide } from "svelte/transition"
-    import { activePage, os, settingsTab, statusIndicator } from "../../stores"
+    import { statusIndicator } from "../../stores"
+    import { openSettings } from "../../utils/settingsModal"
     import { translateText } from "../../utils/language"
     import Icon from "../helpers/Icon.svelte"
 
-    $: isWindows = $os.platform === "win32"
 
     const titles = {
         saving: "toast.saving",
@@ -23,8 +23,7 @@
             case "saved":
             case "syncing":
             case "synced":
-                settingsTab.set("files")
-                activePage.set("settings")
+                openSettings("files")
                 break
         }
     }
@@ -60,7 +59,7 @@
 </script>
 
 {#if indicatorId}
-    <div class="status" style={isWindows ? "transform: translateY(25px);" : ""} role="none" data-title={translateText(titles[indicatorId] || "")} on:click={onClick} transition:slide={{ axis: "x", duration: 300 }}>
+    <div class="status" role="none" data-title={translateText(titles[indicatorId] || "")} on:click={onClick} transition:slide={{ axis: "x", duration: 300 }}>
         <div class={indicatorId}>
             {#if indicatorId === "saving"}
                 <Icon id="save" white />

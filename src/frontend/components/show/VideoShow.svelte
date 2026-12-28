@@ -10,6 +10,7 @@
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import { addVideoMarker, enableSubtitle, encodeFilePath, getExtension, getFileName, getMediaLayerType, removeExtension } from "../helpers/media"
+    import { areSubtitlesEnabled, setSubtitlesEnabled, subtitlesEnabled } from "../helpers/subtitleToggle"
     import { getActiveOutputs, getFirstActiveOutput, setOutput } from "../helpers/output"
     import { joinTime, secondsToTime } from "../helpers/time"
     import FloatingBadge from "../input/FloatingBadge.svelte"
@@ -41,7 +42,9 @@
     $: mediaData = $media[mediaPath] || {}
 
     $: tracks = mediaData.tracks || []
-    $: subtitle = mediaData.subtitle || ""
+    // subtitles are off by default; a saved choice only selects the track once they are turned on
+    $: previewSubtitlesOn = areSubtitlesEnabled($subtitlesEnabled, mediaPath)
+    $: subtitle = previewSubtitlesOn ? mediaData.subtitle || tracks[0]?.lang || "" : ""
     $: if (type !== "player" && mediaPath && mediaData.tracks === undefined) sendMain(Main.MEDIA_TRACKS, { path: mediaPath })
 
     export let mediaStyle: MediaStyle = {}
@@ -288,15 +291,15 @@
     function setActiveSubtitle(e: any, lang: string) {
         if (e.target?.closest?.(".edit")) return
 
+        // clicking the track that is currently shown turns subtitles off
+        const turningOff = previewSubtitlesOn && (mediaData.subtitle || tracks[0]?.lang || "") === lang
+
         media.update((a) => {
             if (!a[mediaPath]) a[mediaPath] = {}
-            if (a[mediaPath].subtitle === lang) {
-                a[mediaPath].subtitle = ""
-                lang = ""
-            } else a[mediaPath].subtitle = lang
-
+            a[mediaPath].subtitle = turningOff ? "" : lang
             return a
         })
+        setSubtitlesEnabled(mediaPath, !turningOff)
     }
 
     $: if (subtitle !== undefined && video) enableSubtitle(video, subtitle)
@@ -391,7 +394,7 @@
                 <video style={mediaStyleString} src={encodeFilePath(mediaPath)} on:loadedmetadata={onLoad} on:playing={onPlay} bind:this={video} bind:currentTime={videoTime} bind:paused={videoData.paused} bind:duration={videoData.duration} bind:muted={videoData.muted} volume={Math.min(1, Math.max(0, mainVol))} loop={videoData.loop}>
                     <track kind="captions" src="" label="No captions available" />
                     {#each tracks as track}
-                        <track label={track.name} srclang={track.lang} kind="subtitles" src="data:text/vtt;charset=utf-8,{encodeURIComponent(track.vtt)}" />
+                        <track label={track.name} srclang={track.lang} kind="subtitles" default={false} src="data:text/vtt;charset=utf-8,{encodeURIComponent(track.vtt)}" />
                     {/each}
                 </video>
 
@@ -423,7 +426,7 @@
             {#if tracks.length}
                 <div class="scroll">
                     {#each tracks as track, i}
-                        <MaterialButton id={i.toString()} style="font-weight: normal;" isActive={subtitle === track.lang} class="context #video_subtitle{track.embedded ? '_embedded' : ''}" on:click={(e) => setActiveSubtitle(e, track.lang)}>
+                        <MaterialButton id={i.toString()} style="font-weight: normal;" isActive={previewSubtitlesOn && subtitle === track.lang} class="context #video_subtitle{track.embedded ? '_embedded' : ''}" on:click={(e) => setActiveSubtitle(e, track.lang)}>
                             {#if playingInOutput}
                                 <p style="padding: 5px;">{track.name}</p>
                             {:else}

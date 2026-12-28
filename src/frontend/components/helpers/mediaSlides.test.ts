@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Show, Slide } from "../../../types/Show"
-import { createMediaSlide, insertMediaSlides, MEDIA_SLIDE_STYLE, mediaFileLabel, mediaSlideLabel } from "./mediaSlides"
+import { createAudioSlide, createAudioSlideEntry, createMediaSlide, createPdfPageEntries, insertMediaSlides, MEDIA_SLIDE_STYLE, mediaFileLabel, mediaSlideLabel } from "./mediaSlides"
 
 const blank = (): Slide => ({ group: "", color: null, settings: {}, notes: "", items: [] })
 const show = (): Show => ({ name: "Old show", category: null, settings: { activeLayout: "main", template: null }, timestamps: { created: 1, modified: null, used: null }, meta: {}, media: {}, slides: { a: blank(), b: blank() }, layouts: { main: { name: "", notes: "", slides: [{ id: "a" }, { id: "b" }] } } })
@@ -87,5 +87,37 @@ describe("media slides", () => {
         expect(slide.items).toEqual([{ type: "media", src: "C:\\Videos\\Opening Night.mp4", fit: "contain", style: MEDIA_SLIDE_STYLE, loop: false }])
         expect(mediaSlideLabel(slide.items)).toBe("Opening Night")
         expect(createMediaSlide("C:\\Photos\\Arrival.jpg").items[0].loop).toBeUndefined()
+    })
+})
+
+describe("PDF page slides and audio slides", () => {
+    it("creates cleanly labeled full-slide media items for PDF pages and inserts them into an open show", () => {
+        const entries = createPdfPageEntries(["C:\\imports\\PDF\\Deck\\1.jpg", "C:\\imports\\PDF\\Deck\\2.jpg"], "Quarterly Deck")
+        expect(entries).toHaveLength(2)
+        expect(entries[0].slide.group).toBe("Quarterly Deck - Page 1")
+        expect(entries[1].slide.group).toBe("Quarterly Deck - Page 2")
+        expect(entries[0].slide.items[0]).toEqual({ type: "media", src: "C:\\imports\\PDF\\Deck\\1.jpg", fit: "contain", style: MEDIA_SLIDE_STYLE })
+
+        const source = show()
+        const result = insertMediaSlides(source, entries, 1, ids())
+        expect(result.layout.map((l) => l.id)).toEqual(["a", "new1", "new2", "b"])
+        expect(result.slides.new1.group).toBe("Quarterly Deck - Page 1")
+        expect(result.slides.new2.group).toBe("Quarterly Deck - Page 2")
+    })
+
+    it("creates audio-only slides labeled by audio filename with layout.audio wired to show.media", () => {
+        const slide = createAudioSlide("C:\\imports\\PowerPoint\\Talk\\intro.mp3")
+        expect(slide.group).toBe("intro")
+        expect(slide.items).toEqual([])
+
+        const entry = createAudioSlideEntry("C:\\imports\\PowerPoint\\Talk\\intro.mp3", "intro", () => "aud1")
+        expect(entry.slide.group).toBe("intro")
+        expect(entry.layout).toEqual({ audio: ["aud1"] })
+        expect(entry.media).toEqual({ aud1: { name: "intro", path: "C:\\imports\\PowerPoint\\Talk\\intro.mp3", type: "audio" } })
+
+        const source = show()
+        const result = insertMediaSlides(source, [{ slide: entry.slide, layout: entry.layout }], undefined, ids())
+        expect(result.layout[2]).toEqual({ id: "new1", audio: ["aud1"] })
+        expect(result.slides.new1.group).toBe("intro")
     })
 })

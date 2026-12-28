@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { TabsObj } from "../../../types/Tabs"
-    import { activeEdit, activePage, activeStyle, refreshEditSlide, scenes, settingsTab, styles } from "../../stores"
+    import { activeEdit, activeStyle, refreshEditSlide, scenes, styles } from "../../stores"
+    import { openSettings } from "../../utils/settingsModal"
     import { clone } from "../helpers/array"
     import { history } from "../helpers/history"
     import { updateActiveSceneOutputs } from "../helpers/output"
@@ -21,8 +22,7 @@
     $: styleId = content?.style || ""
     function editStyle() {
         activeStyle.set(styleId)
-        settingsTab.set("styles")
-        activePage.set("settings")
+        openSettings("styles")
     }
 
     function updateContent(key: string, data: any, shouldOverride = false) {

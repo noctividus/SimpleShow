@@ -3,10 +3,11 @@
     import type { Popups } from "../../../types/Main"
     import { sendMain } from "../../IPC/main"
     import { activePopup, dataPath, outputs, popupData, settingsTab } from "../../stores"
+    import { normalizeSettingsTab } from "../../utils/settingsModal"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
 
-    $: openedTab = $settingsTab
+    $: openedTab = normalizeSettingsTab($settingsTab)
 
     // OPEN
 
@@ -17,6 +18,9 @@
 
     function openLog() {
         sendMain(Main.OPEN_LOG)
+    }
+    function openLogsFolder() {
+        sendMain(Main.OPEN_LOGS_FOLDER)
     }
     function openAppData() {
         sendMain(Main.OPEN_APPDATA)
@@ -43,6 +47,18 @@
         <MaterialButton variant="outlined" icon="color" on:click={() => open("manage_colors")} small>
             <T id="popup.manage_colors" />
         </MaterialButton>
+        <MaterialButton variant="outlined" icon="document" on:click={openLog} small>
+            <T id="actions.open_error_log" />
+        </MaterialButton>
+        <MaterialButton variant="outlined" icon="folder" on:click={openLogsFolder} small>
+            <T id="actions.open_logs_folder" />
+        </MaterialButton>
+        <MaterialButton variant="outlined" icon="folder" on:click={openAppData} small>
+            <T id="actions.open_app_data_folder" />
+        </MaterialButton>
+        <MaterialButton variant="outlined" icon="folder" on:click={openUserData} small>
+            <T id="actions.open_user_data_folder" />
+        </MaterialButton>
     </div>
 {:else if openedTab === "display_settings"}
     <div class="bottom">
@@ -51,19 +67,6 @@
                 <T id="popup.output_selector" />
             </MaterialButton>
         {/if}
-    </div>
-{:else if openedTab === "other"}
-    <div class="bottom">
-        <MaterialButton variant="outlined" icon="document" on:click={openLog} small>
-            <T id="actions.open_error_log" />
-        </MaterialButton>
-        <MaterialButton variant="outlined" icon="folder" on:click={openAppData} small>
-            <T id="actions.open_app_data_folder" />
-        </MaterialButton>
-        <!-- in settings>Files we can press "Open in system" on the user data folder, so we don't need this! - but it makes sense to have it next to "Open app data folder" -->
-        <MaterialButton variant="outlined" icon="folder" on:click={openUserData} small>
-            <T id="actions.open_user_data_folder" />
-        </MaterialButton>
     </div>
 {/if}
 
@@ -81,7 +84,6 @@
 
     .bottom :global(button) {
         justify-content: left;
-        /* border-width: 0; */
         box-shadow: none;
     }
 </style>

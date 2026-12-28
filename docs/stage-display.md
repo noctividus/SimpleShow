@@ -15,8 +15,8 @@ The stage display is a separate screen for the people on stage or the person run
 SimpleShow can also serve the stage display as a web page, which is handy for a tablet or a laptop on the same network.
 
 1. Open **Settings** and go to the **Connections** tab.
-2. Make sure **StageShow** is turned on. It is on by default and uses port **5511**.
-3. Click StageShow to see its address, for example `http://192.168.1.20:5511`, and open that address in a browser on the other device.
+2. Make sure **SimpleShow Stage** is turned on. It is on by default and uses port **5511**.
+3. Click SimpleShow Stage to see its address, for example `http://192.168.1.20:5511`, and open that address in a browser on the other device.
 
 The other device must be on the same network as the SimpleShow computer.
 

@@ -17,10 +17,9 @@ import { VideoPlayer } from "../components/media/video/videoPlayer"
 import { clearAll, clearBackground, clearSlide } from "../components/output/clear"
 import { getRecentlyUsedProjects, openProject } from "../components/show/project"
 import { importFromClipboard } from "../converters/importHelpers"
-import { addSection } from "../converters/project"
 import { requestMain, sendMain } from "../IPC/main"
-import { changeSlidesView } from "../show/slides"
-import { activeDrawerTab, activeEdit, activeFocus, activePage, activePopup, activeProject, activeStage, alertMessage, audioChannelsData, contextActive, drawer, editMode, focusedArea, focusMode, guideActive, media, os, outLocked, outputs, playingVideoState, projects, quickSearchActive, refreshEditSlide, selected, showRecentlyUsedProjects, special, spellcheck, styles, timelineRecordingAction, topContextActive } from "../stores"
+import { activeDrawerTab, activeEdit, activeFocus, activePage, activePopup, activeProject, activeStage, alertMessage, audioChannelsData, contextActive, drawer, editMode, focusedArea, focusMode, guideActive, media, os, outLocked, outputs, playingVideoState, projects, quickSearchActive, refreshEditSlide, selected, settingsOpen, showRecentlyUsedProjects, special, spellcheck, styles, timelineRecordingAction, topContextActive } from "../stores"
+import { closeSettings, openSettings } from "./settingsModal"
 import { audioExtensions, imageExtensions, videoExtensions } from "../values/extensions"
 import { drawerTabs } from "../values/tabs"
 import { activeShow } from "./../stores"
@@ -76,7 +75,6 @@ const shiftCtrlKeys = {
     },
     f: () => menuClick("focus_mode"),
     n: () => activePopup.set("show"),
-    v: () => changeSlidesView(),
     z: () => redo()
 }
 
@@ -85,7 +83,7 @@ const altKeys = {
     Enter: () => (get(activePage) === "show" && !document.activeElement?.closest(".quickEdit") ? menuClick("cut_in_half", true, null, null, null, get(selected)) : null)
 }
 
-export const disablePopupClose = ["initialize", "cloud_method"]
+export const disablePopupClose = ["initialize", "cloud_method", "import_progress"]
 const keys = {
     Escape: () => {
         // hide quick search
@@ -120,6 +118,7 @@ const keys = {
         // give time so output don't clear also
         setTimeout(() => {
             if (popupId) activePopup.set(null)
+            else if (get(settingsOpen)) closeSettings()
             else if (get(selected).id) selected.set({ id: null, data: [] })
         }, 20)
     },
@@ -254,11 +253,15 @@ export function keydown(e: KeyboardEvent) {
     // change tab with number keys
     const menu = menus[Number(e.key) - 1]
     if (document.activeElement === document.body && !get(special).numberKeys && menu) {
-        activePage.set(menu)
+        if (menu === "settings") {
+            openSettings()
+        } else {
+            activePage.set(menu)
 
-        // open edit
-        if (menu === "edit" && !get(activeEdit)?.id) {
-            activeEdit.set({ slide: 0, items: [], showId: get(activeShow)?.id })
+            // open edit
+            if (menu === "edit" && !get(activeEdit)?.id) {
+                activeEdit.set({ slide: 0, items: [], showId: get(activeShow)?.id })
+            }
         }
     }
 
@@ -387,9 +390,6 @@ export const previewShortcuts = {
     " ": (e: KeyboardEvent) => {
         if (get(contextActive)) return
 
-        // space bar should toggle timeline for show when active
-        if (isTimelineActive()) return
-
         e.preventDefault()
         OutputHelper.advanceOutputs(e)
     },
@@ -420,11 +420,6 @@ export const previewShortcuts = {
         OutputHelper.advanceOutputs(e)
     },
     Home: (e: KeyboardEvent) => {
-        if (isTimelineActive()) {
-            triggerFunction("reset_timeline_view")
-            return
-        }
-
         if (presentationControllersKeysDisabled()) return
 
         e.preventDefault()
@@ -436,12 +431,6 @@ export const previewShortcuts = {
         e.preventDefault()
         OutputHelper.advanceOutputs(e)
     }
-}
-
-function isTimelineActive() {
-    if (get(activePage) === "show") return get(special).timelineActive || get(special).projectTimelineActive
-    if (get(activePage) === "edit") return get(special).slideTimelineActive
-    return false
 }
 
 export function presentationControllersKeysDisabled() {
@@ -460,7 +449,7 @@ function createNew() {
     if (selectId === "slide")
         history({ id: "SLIDES" }) // show
     else if (selectId === "show")
-        addSection() // project
+        return // project sections were removed
     else if (selectId.includes("category_")) { if (selectId.includes("calendar")) activePopup.set("import_calendar")
         else history({ id: "UPDATE", location: { page: "drawer", id: selectId } })
     } else if (selectId === "overlay") history({ id: "UPDATE", location: { page: "drawer", id: "overlay" } })

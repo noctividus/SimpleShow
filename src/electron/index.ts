@@ -4,11 +4,14 @@
 import path from "path"
 import type { Rectangle } from "electron"
 import { BrowserWindow, Menu, app, ipcMain, powerSaveBlocker, screen } from "electron"
+import { startLogging } from "./utils/crashLogging"
 // Keep existing FreeShow settings. CommonJS executes this before store imports below.
 // Keep this before any app-ready work or future single-instance lock.
 const LEGACY_USER_DATA_FOLDER = "freeshow"
 app.setPath("userData", path.join(app.getPath("appData"), LEGACY_USER_DATA_FOLDER))
 app.setName("SimpleShow")
+// Rotating runtime/crash log (<userData>/logs) and local crash dumps. Started right after the userData path is set.
+startLogging()
 
 import { AUDIO, BLACKMAGIC, CLOUD, EXPORT, MAIN, NDI, OMT, OUTPUT, STARTUP } from "../types/Channels"
 import { Main } from "../types/IPC/Main"

@@ -7,6 +7,7 @@
     import { _show } from "../helpers/shows"
     import { getLayoutRef } from "../helpers/show"
     import { setShiftAnchor, shiftAnchor } from "../helpers/select"
+    import { marqueeState } from "../helpers/marqueeSelect"
 
     export let id: SelectIds
     export let data: any
@@ -23,7 +24,9 @@
     let elem: HTMLElement | undefined
 
     function enter(e: any) {
-        if (!selectable || $selected.hoverActive) return
+        if (!selectable || $selected.hoverActive || marqueeState.active) return
+        // slides use the corner-to-corner marquee box instead of the old "select every slide the cursor passes over" drag
+        if (id === "slide" && elem?.closest(".grid")) return
         // Only allow left-click (button 1) for drag selection
         if (!e.buttons || e.buttons !== 1 || dragActive || onlyRightClickSelect) return
 

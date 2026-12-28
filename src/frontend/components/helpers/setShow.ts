@@ -1,14 +1,14 @@
 import { get } from "svelte/store"
-import { uid } from "uid"
-import type { Show, TimelineAction } from "../../../types/Show"
-import { AudioPlayer } from "../../audio/audioPlayer"
+import type { Show } from "../../../types/Show"
 import { fixShowIssues } from "../../converters/importHelpers"
 import { requestMain } from "../../IPC/main"
 import { cachedShowsData, categories, notFound, saved, shows, showsCache, textCache } from "../../stores"
 import { invalidateSearchIndex } from "../../utils/searchFast"
 import { Main } from "./../../../types/IPC/Main"
-import { getFileName } from "./media"
+import { convertOldShowValues } from "./legacyShow"
 import { getShowCacheId, updateCachedShow } from "./show"
+
+export { convertOldShowValues }
 
 export async function setShow(id: string, value: "delete" | Show): Promise<Show> {
     let previousValue: Show
@@ -24,6 +24,12 @@ export async function setShow(id: string, value: "delete" | Show): Promise<Show>
             if (showRef.origin) value.origin = showRef.origin
             if (showRef.private) value.private = true
             if (showRef.locked) value.locked = true
+            // the shows list is the source of truth for sidebar placement:
+            // a show moved to root (folder undefined) must not get an old folder back from its file
+            if (showRef.folder) value.folder = showRef.folder
+            else delete value.folder
+            if (typeof showRef.order === "number") value.order = showRef.order
+            else delete value.order
 
             // fix "broken" shows:
             if (!value.settings) value.settings = { activeLayout: "", template: null }
@@ -69,6 +75,8 @@ export async function setShow(id: string, value: "delete" | Show): Promise<Show>
             if (value.origin) a[id].origin = value.origin
             if (value.private) a[id].private = true
             if (value.locked) a[id].locked = true
+            if (value.folder) a[id].folder = value.folder
+            if (typeof value.order === "number") a[id].order = value.order
         }
 
         return a
@@ -91,75 +99,6 @@ export async function setShow(id: string, value: "delete" | Show): Promise<Show>
     // }
 
     return previousValue!
-}
-
-export async function convertOldShowValues(show: Show): Promise<Show> {
-    // convert Recording to timeline (pre 1.5.7)
-    await Promise.all(
-        Object.values(show.layouts).map(async (layout) => {
-            const rec = layout.recording?.[0]
-            if (!rec) return
-
-            let actions: TimelineAction[] = []
-            // let maxTime: number = 0
-
-            // get any audio on first slide
-            const audioIds = layout.slides[0]?.audio || []
-            const audioPaths = audioIds.map((id) => show.media[id]?.path || "").filter(Boolean)
-            await Promise.all(
-                audioPaths.map(async (path) => {
-                    const duration = await AudioPlayer.getDuration(path)
-                    // if (duration > maxTime) maxTime = duration
-
-                    actions.push({
-                        id: uid(6),
-                        time: 0,
-                        duration,
-                        name: getFileName(path),
-                        type: "audio",
-                        data: { path }
-                    })
-                })
-            )
-            if (audioIds.length) delete layout.slides[0].audio
-
-            let currentTime = 0
-            actions.push(
-                ...rec.sequence.map((seq) => {
-                    let slideId = seq.slideRef?.id
-                    // look for a parent slide
-                    if (!show.slides[slideId]?.group) {
-                        slideId = Object.keys(show.slides).find((id) => show.slides[id]?.children?.includes(slideId)) || ""
-                    }
-                    const slideGroup = show.slides[slideId]?.group || ""
-
-                    const time = currentTime
-                    currentTime += seq.time
-
-                    return {
-                        id: uid(6),
-                        time,
-                        name: slideGroup,
-                        type: "slide",
-                        data: seq.slideRef
-                    }
-                })
-            )
-
-            layout.timeline = { actions }
-            // if (maxTime) layout.timeline.maxTime = maxTime
-
-            // remove start recording action
-            const startRecordingAction = (layout.slides[0]?.actions?.slideActions || []).findIndex((a) => a.triggers?.includes("start_slide_recording"))
-            if (startRecordingAction > -1) {
-                layout.slides[0].actions!.slideActions!.splice(startRecordingAction, 1)
-            }
-
-            delete layout.recording
-        })
-    )
-
-    return show
 }
 
 const currentlyLoading = new Map<string, Promise<void>>()

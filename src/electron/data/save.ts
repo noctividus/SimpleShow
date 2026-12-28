@@ -12,6 +12,7 @@ import { sendMain, sendToMain } from "../IPC/main"
 import { deleteFile, doesPathExist, getDataFolderPath, parseShow, readFile, writeFile } from "../utils/files"
 import { checkIfMatching, clone, wait } from "../utils/helpers"
 import { renameShows } from "../utils/shows"
+import { logInfo } from "../utils/appLogger"
 
 // Full-file stores that use real edit timestamps instead of file mtime for cloud sync comparison.
 // Prevents sync writes from falsely flagging stores as newer.
@@ -24,6 +25,9 @@ export async function save(data: SaveData) {
 
     try {
         await saveData(data)
+        const triggers = data?.customTriggers || {}
+        const kind = data?.closeWhenFinished ? "on close" : triggers.autosave ? "autosave" : triggers.backup ? "backup" : "manual"
+        logInfo("main", "Saved (" + kind + ")")
     } finally {
         isSaving = false
     }

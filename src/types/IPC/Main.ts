@@ -57,6 +57,7 @@ export enum Main {
     GET_CONFIG_DATA = "GET_CONFIG_DATA",
     IMPORT = "IMPORT",
     IMPORT_FILES = "IMPORT_FILES",
+    CANCEL_IMPORT = "CANCEL_IMPORT",
     SHOW = "SHOW",
     SAVE = "SAVE",
     BACKUPS = "BACKUPS",
@@ -73,7 +74,9 @@ export enum Main {
     DATA_PATH = "DATA_PATH",
     UPDATE_DATA_PATH = "UPDATE_DATA_PATH",
     LOG_ERROR = "LOG_ERROR",
+    RUNTIME_LOG = "RUNTIME_LOG",
     OPEN_LOG = "OPEN_LOG",
+    OPEN_LOGS_FOLDER = "OPEN_LOGS_FOLDER",
     OPEN_CACHE = "OPEN_CACHE",
     OPEN_APPDATA = "OPEN_APPDATA",
     OPEN_FOLDER_PATH = "OPEN_FOLDER_PATH",
@@ -171,7 +174,11 @@ export enum Main {
     FFMPEG_DOWNLOAD = "FFMPEG_DOWNLOAD",
     // Streaming encoder
     ENCODER_DETECT = "ENCODER_DETECT",
-    SET_RTMP_ENCODER = "SET_RTMP_ENCODER"
+    SET_RTMP_ENCODER = "SET_RTMP_ENCODER",
+    RESOLVE_DROPPED_MEDIA_PATHS = "RESOLVE_DROPPED_MEDIA_PATHS",
+    PROMPT_DOWNLOAD_YOUTUBE = "PROMPT_DOWNLOAD_YOUTUBE",
+    DOWNLOAD_YOUTUBE_VIDEO = "DOWNLOAD_YOUTUBE_VIDEO",
+    CANCEL_YOUTUBE_DOWNLOAD = "CANCEL_YOUTUBE_DOWNLOAD"
 }
 
 export interface MainSendPayloads {
@@ -180,8 +187,9 @@ export interface MainSendPayloads {
     [Main.LOG]: any
     /////
     [Main.GET_CONFIG_DATA]: { key: string }
-    [Main.IMPORT]: { channel: string; format: { name: string; extensions: string[] } }
-    [Main.IMPORT_FILES]: { id: string; paths: string[] }
+    [Main.IMPORT]: { channel: string; format: { name: string; extensions: string[] }; options?: { stripFormatting?: boolean; targetShowId?: string; insertIndex?: number; jobId?: string } }
+    [Main.IMPORT_FILES]: { id: string; paths: string[]; options?: { stripFormatting?: boolean; targetShowId?: string; insertIndex?: number; jobId?: string } }
+    [Main.CANCEL_IMPORT]: { jobId?: string }
     [Main.SHOW]: { id: string; name: string }
     [Main.SAVE]: SaveData
     ////////////
@@ -191,6 +199,7 @@ export interface MainSendPayloads {
     [Main.LANGUAGE]: { lang: string; strings: Dictionary }
     [Main.UPDATE_DATA_PATH]: { newPath: string; oldPath: string }
     [Main.LOG_ERROR]: ErrorLog
+    [Main.RUNTIME_LOG]: { level?: "INFO" | "WARN" | "ERROR" | "FATAL"; source?: "main" | "renderer" | "output"; message: string; details?: string }
     [Main.OPEN_FOLDER_PATH]: string
     [Main.GET_STORE_VALUE]: { file: "config" | keyof typeof _store; key: string }
     [Main.SET_STORE_VALUE]: { file: "config" | keyof typeof _store; key: string; value: any }
@@ -201,7 +210,7 @@ export interface MainSendPayloads {
     [Main.DOES_MEDIA_EXIST]: { path: string; creationTime?: number; noCache?: boolean }
     [Main.GET_THUMBNAIL]: { input: string; size: number }
     [Main.SAVE_IMAGE]: { id?: string; path?: string; base64?: string; buffer?: ArrayBuffer; filePath?: string[]; format?: "png" | "jpg"; openFolder?: boolean }
-    [Main.PDF_TO_IMAGE]: { filePath: string }
+    [Main.PDF_TO_IMAGE]: { filePath: string; targetShowId?: string; insertIndex?: number; asMediaSlides?: boolean; jobId?: string }
     [Main.READ_EXIF]: { id: string }
     [Main.MEDIA_CODEC]: { path: string }
     [Main.MEDIA_TRACKS]: { path: string }
@@ -237,6 +246,10 @@ export interface MainSendPayloads {
     [Main.BUNDLE_MEDIA_FILES]: { openFolder?: boolean; outputPath?: string }
     [Main.MEDIA_FOLDER_COPY]: { paths: string[] }
     [Main.FILE_INFO]: string
+    [Main.RESOLVE_DROPPED_MEDIA_PATHS]: { paths: string[] }
+    [Main.PROMPT_DOWNLOAD_YOUTUBE]: { url?: string; videoId?: string; title?: string }
+    [Main.DOWNLOAD_YOUTUBE_VIDEO]: { url: string; videoId: string; title?: string; destDir: string; downloadId?: string }
+    [Main.CANCEL_YOUTUBE_DOWNLOAD]: { downloadId: string }
     [Main.READ_FOLDER]: { path: string | string[]; depth?: number; generateThumbnails?: boolean; captureFolderContent?: boolean }
     [Main.READ_FILE]: { path: string }
     [Main.OPEN_FOLDER]: { channel: string; title?: string; path?: string }
@@ -364,6 +377,10 @@ export interface MainReturnPayloads {
     [Main.FFMPEG_DOWNLOAD]: Promise<{ success: boolean; error?: string }>
     // Streaming encoder
     [Main.ENCODER_DETECT]: Promise<EncoderDetection>
+    [Main.RESOLVE_DROPPED_MEDIA_PATHS]: Promise<{ canceled: boolean; paths: string[] }>
+    [Main.PROMPT_DOWNLOAD_YOUTUBE]: Promise<{ canceled: boolean; destDir: string }>
+    [Main.DOWNLOAD_YOUTUBE_VIDEO]: Promise<{ ok: true; filePath: string; subtitles: string[] } | { ok: false; error: string; canceled?: boolean }>
+    [Main.CANCEL_YOUTUBE_DOWNLOAD]: Promise<{ canceled: boolean }>
 }
 
 ///////////

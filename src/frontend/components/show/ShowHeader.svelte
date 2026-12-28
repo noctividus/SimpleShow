@@ -3,7 +3,7 @@
 
     import { Main } from "../../../types/IPC/Main"
     import { sendMain } from "../../IPC/main"
-    import { activeProject, activeShow, autoOpenedTimeline, editingProjectTemplate, focusMode, openToolsTab, projects, projectTemplates, showNotesActive, shows, showsCache, special } from "../../stores"
+    import { activeProject, activeShow, editingProjectTemplate, focusMode, openToolsTab, projects, projectTemplates, showNotesActive, shows, showsCache } from "../../stores"
     import { translateText } from "../../utils/language"
 
     import { clone, keysToID, sortByName } from "../helpers/array"
@@ -179,26 +179,6 @@
 
                         <p><T id="tools.notes" /></p>
                     </MaterialButton>
-
-                    <div class="DIVIDER"></div>
-
-                    <MaterialButton
-                        title="timeline.toggle_timeline"
-                        on:click={() => {
-                            special.update((a) => ({ ...a, timelineActive: !a.timelineActive }))
-                            autoOpenedTimeline.set(false)
-                        }}
-                    >
-                        <Icon id="timeline" white={!$special.timelineActive} />
-
-                        {#if $special.timelineActive}
-                            <Icon id="check" size={0.7} white />
-                        {/if}
-
-                        <p><T id="timeline.toggle_timeline" /></p>
-                    </MaterialButton>
-
-                    <div class="DIVIDER"></div>
 
                     <MaterialButton title="context.lockForChanges" on:click={toggleShowLock}>
                         <Icon id="lock" white={!currentShow.locked} />

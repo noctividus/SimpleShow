@@ -17,16 +17,17 @@ import { getActiveOutputs } from "../components/helpers/output"
 import { loadShows, saveTextCache } from "../components/helpers/setShow"
 import { getLabelId } from "../components/helpers/show"
 import { joinTimeBig } from "../components/helpers/time"
-import { defaultThemes } from "../components/settings/tabs/defaultThemes"
-import { processTimecodeFrame, updateTimelineStatus, updateTimelineTime } from "../components/timeline/timecode"
+import { defaultThemes, upgradeLegacyDefaultTheme } from "../components/settings/tabs/defaultThemes"
+import { processTimecodeFrame } from "../components/timeline/timecode"
 import { convertCalendar } from "../converters/calendar"
 import { createImageShow } from "../converters/imageShow"
 import { importAction, importOverlay, importShow, importSpecific, importStage } from "../converters/importHelpers"
-import { convertPowerpoint } from "../converters/powerpoint/powerpointImporter"
+import { convertPowerpoint, importStrippedPowerpoint } from "../converters/powerpoint/powerpointImporter"
 import { addToProject, importProject, updateRecentlyAddedFiles } from "../converters/project"
 import { convertTexts } from "../converters/txt"
-import { activeEdit, activePage, activePopup, activeShow, activeTimers, alertMessage, audioData, currentOutputSettings, dataPath, driveKeys, events, folders, icecastStatus, media, mediaDownloads, outputs, overlays, pdfImports, popupData, presentationData, projects, projectTemplates, providerConnections, recentFiles, redoHistory, rtmpStatus, streamStats, shows, showsCache, spellcheck, stageShows, textCache, theme, themes, timers, undoHistory, variables, windowState } from "../stores"
+import { activeEdit, activePage, activePopup, settingsOpen, activeShow, activeTimers, alertMessage, audioData, currentOutputSettings, dataPath, driveKeys, events, folders, icecastStatus, media, mediaDownloads, outputs, overlays, pdfImports, popupData, presentationData, projects, projectTemplates, providerConnections, recentFiles, redoHistory, rtmpStatus, streamStats, shows, showsCache, spellcheck, stageShows, textCache, theme, themes, timers, undoHistory, variables, windowState } from "../stores"
 import { newToast } from "../utils/common"
+import { beginImportProgress, expectImportParts, finishImportProgress, isImportCanceled, receiveImportProgress } from "../utils/importProgress"
 import { translateText } from "../utils/language"
 import { initializeClosing, saveComplete } from "../utils/save"
 import { invalidateSearchIndex } from "../utils/searchFast"
@@ -76,10 +77,11 @@ export const mainResponses: MainResponses = {
     [Main.EVENTS]: (a) => events.set(a),
     [Main.MEDIA]: (a) => media.set(a),
     [Main.THEMES]: (a) => {
-        themes.set(Object.keys(a).length ? a : clone(defaultThemes))
+        themes.set(upgradeLegacyDefaultTheme(Object.keys(a).length ? a : clone(defaultThemes)))
 
-        // update if themes are loaded after settings
-        if (get(theme) !== "default") updateThemeValues(get(themes)[get(theme)])
+        // update if themes are loaded after settings (also for "default", whose saved copy may have been upgraded)
+        const currentTheme = get(themes)[get(theme)] || (get(theme) === "default" ? get(themes).default : undefined)
+        if (currentTheme) updateThemeValues(currentTheme)
     },
     [Main.DRIVE_API_KEY]: (a) => driveKeys.set(a),
     [Main.HISTORY]: (a) => {
@@ -96,6 +98,11 @@ export const mainResponses: MainResponses = {
     [ToMain.API]: async (a) => await API_ACTIONS[a.action]?.(a.data),
     [Main.DATA_PATH]: (a) => dataPath.set(a),
     [ToMain.ALERT]: (a) => {
+        // Legacy "Importing..." alerts are replaced by the Importing progress dialog
+        if (a === "popup.importing") {
+            beginImportProgress()
+            return
+        }
         alertMessage.set(a || "")
 
         if (a === "error.display") {
@@ -149,9 +156,18 @@ export const mainResponses: MainResponses = {
         const oldCount = Object.keys(get(shows)).length
         const newCount = Object.keys(a).length
 
+        // keep sidebar folder / manual order from the current shows index when the refreshed file doesn't carry them
+        const previousShows = get(shows)
+        Object.entries(a || {}).forEach(([id, refreshed]: [string, any]) => {
+            const previous = previousShows[id]
+            if (!refreshed || !previous) return
+            if (!refreshed.folder && previous.folder) refreshed.folder = previous.folder
+            if (typeof refreshed.order !== "number" && typeof previous.order === "number") refreshed.order = previous.order
+        })
+
         shows.set(a)
 
-        if (get(activePopup) || get(activePage) !== "settings") return
+        if (get(activePopup) || !get(settingsOpen)) return
         alertMessage.set("<h3>Updated shows</h3><br>● Old shows: " + oldCount + "<br>● New shows: " + newCount)
         activePopup.set("alert")
     },
@@ -185,6 +201,7 @@ export const mainResponses: MainResponses = {
     // MEDIA CACHE
     [ToMain.CAPTURE_CANVAS]: (data) => captureCanvas(data),
     [ToMain.IMAGES_TO_SHOW]: (data) => createImageShow(data),
+    [ToMain.IMPORT_PROGRESS]: (data) => receiveImportProgress(data),
     [ToMain.RTMP_STATUS]: (data) => rtmpStatus.update((a) => ({ ...a, [data.outputId]: data.destinations })),
     [ToMain.STREAM_STATS]: (data) =>
         streamStats.update((a) => {
@@ -311,12 +328,18 @@ export const mainResponses: MainResponses = {
     },
     [ToMain.IMPORT2]: (a) => {
         const mainData = a.data
+        const jobId = a.options?.jobId
+        if (jobId && isImportCanceled(jobId)) {
+            finishImportProgress(jobId)
+            return
+        }
 
         const receiveFilePathIMPORT = {
             // Media
             pdf: () => {
                 const paths = mainData as string[]
-                paths.forEach((path) => sendMain(Main.PDF_TO_IMAGE, { filePath: path }))
+                if (jobId) expectImportParts(jobId, paths.length)
+                paths.forEach((path) => sendMain(Main.PDF_TO_IMAGE, { filePath: path, ...(jobId ? { jobId } : {}) }))
 
                 // remove any PDFs with the same name from the Recommended project items list
                 const importedNames = paths.map((p) => removeExtension(getFileName(p)).toLowerCase())
@@ -330,8 +353,13 @@ export const mainResponses: MainResponses = {
             powerkey: () => addToProject("ppt", mainData as string[])
         }
         if (mainData.find((dataValue) => typeof dataValue === "string")) {
-            if (!receiveFilePathIMPORT[a.channel]) return
+            if (!receiveFilePathIMPORT[a.channel]) {
+                if (jobId) finishImportProgress(jobId)
+                return
+            }
             receiveFilePathIMPORT[a.channel]()
+            // PDF conversion continues asynchronously and closes the dialog itself
+            if (a.channel !== "pdf" && jobId) finishImportProgress(jobId)
             return
         }
 
@@ -346,18 +374,31 @@ export const mainResponses: MainResponses = {
             freeshow_action: () => importAction(data),
             freeshow_stage: () => importStage(data),
             // Text
-            txt: () => convertTexts(data),
-            powerpoint: () => convertPowerpoint(data),
-            word: () => convertTexts(data),
+            txt: () => convertTexts(data, jobId),
+            powerpoint: () => convertPowerpoint(data, a.options),
+            powerpoint_media: () => importStrippedPowerpoint(data as any, a.options),
+            word: () => convertTexts(data, jobId),
             // Other
             calendar: () => convertCalendar(data),
         }
 
-        if (!receiveIMPORT[a.channel]) return
-        receiveIMPORT[a.channel]()
+        if (!receiveIMPORT[a.channel]) {
+            if (jobId) finishImportProgress(jobId)
+            return
+        }
+        const finishesItself = ["txt", "word", "powerpoint", "powerpoint_media"].includes(a.channel)
+        try {
+            receiveIMPORT[a.channel]()
+        } catch (err) {
+            console.error("Import failed:", err)
+            if (jobId) finishImportProgress(jobId)
+            return
+        }
+        // Async converters (text/Word/PowerPoint) close the dialog when they finish
+        if (jobId && !finishesItself) finishImportProgress(jobId)
     },
     // Timecode
-    [Main.TIMECODE_VALUE]: (data) => updateTimelineTime(data!),
-    [Main.TIMECODE_STATUS]: (data) => updateTimelineStatus(data!),
+    [Main.TIMECODE_VALUE]: () => {},
+    [Main.TIMECODE_STATUS]: () => {},
     [Main.TIMECODE_AUDIO_DATA]: (data) => processTimecodeFrame(data!)
 }

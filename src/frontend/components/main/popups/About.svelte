@@ -24,8 +24,7 @@
 
 <div style="text-align: center;">
     <div class="logo">
-        <img style="height: 35px;" src="./import-logos/freeshow.webp" alt="FreeShow-logo" draggable={false} />
-        <h1 style="color: var(--text);font-size: 1.7em;">SimpleShow</h1>
+        <img class="wordmark" src="./assets/brand/lockup-dark.svg" alt="SimpleShow" draggable={false} />
     </div>
 
     <p style="font-size: 0.8em;margin-top: 2px;">
@@ -41,7 +40,7 @@
 
 <div class="main">
     <div class="text">
-        <p>SimpleShow is based on FreeShow by ChurchApps (<Link url="https://github.com/ChurchApps/FreeShow">https://github.com/ChurchApps/FreeShow</Link>), licensed under GPL-3.0.</p>
+        <p class="credit">SimpleShow is built on <Link url="https://github.com/ChurchApps/FreeShow">FreeShow</Link> by ChurchApps, the free, open-source presentation software licensed under GPL-3.0. With thanks to Kristoffer Vassbø, ChurchApps, and everyone who worked on FreeShow for making this software possible and sharing it openly.</p>
         <p><Link url="https://github.com/noctividus/SimpleShow">SimpleShow source</Link> ? <Link url="https://github.com/noctividus/SimpleShow/issues">GitHub Issues</Link></p>
     </div>
 
@@ -65,6 +64,16 @@
         display: flex;
         flex-direction: column;
         gap: 5px;
+    }
+
+    .wordmark {
+        height: 52px;
+        width: auto;
+        display: block;
+    }
+
+    .credit {
+        line-height: 1.45;
     }
 
     .logo {

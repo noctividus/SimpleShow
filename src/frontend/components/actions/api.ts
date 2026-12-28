@@ -25,7 +25,6 @@ import { clearAll, clearBackground, clearScene, clearSlide, clearTimers, restore
 import { fadePause, skipNext, skipPrev, spotifyPause, spotifyPlay } from "../output/preview/SpotifyManager"
 import { formatText } from "../show/formatTextEditor"
 
-import { pauseTimeline, setTimelineTime, startTimeline, stopTimeline } from "../timeline/TimelinePlayback"
 import { runActionByName, runActionId, toggleAction } from "./actions"
 import { getActions, getCategories, getOutput, getOutputGroupName, getOutputSlideText, getPlayingAudioData, getPlayingAudioDuration, getPlayingAudioTime, getPlayingPlaylist, getPlayingVideoDuration, getPlayingVideoState, getPlayingVideoTime, getPlaylists, getProject, getProjects, getShow, getShowLayout, getShows, getSlide, getVariable, getVariables } from "./apiGet"
 import { addToProject, audioSeekTo, changeShowLayout, changeVariable, createProject, deleteProject, disableSlide, editTimer, getClearedState, getMediaLoopState, getPDFThumbnails, getPlainText, getShowGroups, getTimersDetailed, gotoGroup, moveStageConnection, muteChannel, pauseAudio, pauseTimerById, pauseTimerByName, playAudio, playMedia, removeProjectItem, renameProject, selectEffectById, selectProjectById, selectProjectByIndex, selectProjectByName, selectShowById, selectShowByName, selectSlideByIndex, selectSlideByName, setNextSlideTimer, setShowAPI, startPlaylistByName, startProjectItemByName, stopAudio, stopTimerById, stopTimerByName, timerSeekAdd, timerSeekTo, toggleAudioRecording, toggleIcecast, toggleLock, toggleMediaLoop, toggleMediaMute, toggleOutputRecording, updateVolumeValues, videoSeekTo } from "./apiHelper"
@@ -253,12 +252,6 @@ export const API_ACTIONS = {
     name_pause_timer: (data: API_strval) => pauseTimerByName(data.value),
     id_stop_timer: (data: API_id) => stopTimerById(data.id),
     name_stop_timer: (data: API_strval) => stopTimerByName(data.value),
-
-    // TIMELINE (SHOW)
-    start_timeline: () => startTimeline("show"),
-    stop_timeline: () => stopTimeline("show"),
-    pause_timeline: () => pauseTimeline("show"),
-    set_timeline_time: (data: API_seek) => setTimelineTime("show", data.seconds * 1000),
 
     // FUNCTIONS
     change_variable: (data: API_variable) => changeVariable(data), // BC

@@ -1,11 +1,11 @@
 {
     "$schema": "https://json.schemastore.org/web-manifest-combined.json",
-    "name": "RemoteShow",
-    "short_name": "RemoteShow",
+    "name": "SimpleShow Remote",
+    "short_name": "SimpleShow Remote",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#242832",
-    "theme_color": "#242832",
+    "background_color": "#16191e",
+    "theme_color": "#16191e",
     "description": "A remote for SimpleShow.",
     "icons": [
         {

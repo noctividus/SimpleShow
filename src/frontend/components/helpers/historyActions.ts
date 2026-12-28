@@ -12,6 +12,7 @@ import { addToPos } from "./mover"
 import { updateActiveSceneOutputs } from "./output"
 import { loadShows, saveTextCache } from "./setShow"
 import { _show } from "./shows"
+import { preserveShowPlacement } from "../show/showFolders"
 
 export const historyActions = ({ obj, undo = null }: any) => {
     let data: any = {}
@@ -322,6 +323,8 @@ async function handleShows(obj, _data, initializing) {
             else if (a[id].private) delete a[id].private
             if (show.locked) a[id].locked = true
             else if (a[id].locked) delete a[id].locked
+            // keep sidebar folder + manual order (e.g. when renaming a show)
+            preserveShowPlacement(a[id], show, oldShow)
             const newShow = clone(a[id])
             if (newShow?.timestamps) delete (newShow as any).timestamps.used
             if (initializing && !replace && oldShow && JSON.stringify(oldShow) !== JSON.stringify(newShow)) duplicates.push(show.name)

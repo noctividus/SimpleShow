@@ -8,7 +8,6 @@ import { startMetronome } from "../drawer/audio/metronome"
 import { clone } from "../helpers/array"
 import { clearOverlayTimer, getAllActiveOutputIds, getAllActiveOutputs, isOutCleared, setOutput } from "../helpers/output"
 import { _show } from "../helpers/shows"
-import { getActiveTimelinePlayback } from "../timeline/TimelinePlayback"
 
 export function clearAll(button = false) {
     if (get(outLocked)) return
@@ -25,8 +24,6 @@ export function clearAll(button = false) {
     if (messageShown) displayMessage.update((a) => ({ ...a, stage: false, main: false }))
 
     storeCache()
-
-    getActiveTimelinePlayback()?.stop()
 
     const keepLastSlide = get(focusMode)
     clearBackground()

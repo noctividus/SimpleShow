@@ -354,12 +354,17 @@ export function enableSubtitle(video: HTMLVideoElement, languageId: string) {
     if (!video) return
     const tracks = [...(video.textTracks || [])]
 
-    const enabled = tracks.find((a) => a.mode !== "disabled")
-    if (enabled) enabled.mode = "disabled"
+    for (const track of tracks) {
+        if (track.mode !== "hidden") track.mode = "hidden"
+    }
 
     if (!languageId) return
 
-    const newTrack = tracks.find((a) => a.language === languageId)
+    const target = languageId.toLowerCase()
+    const newTrack =
+        tracks.find((a) => (a.language || '').toLowerCase() === target) ||
+        tracks.find((a) => (a.language || '').toLowerCase().startsWith(target)) ||
+        tracks[0]
     if (newTrack) newTrack.mode = "showing"
 }
 

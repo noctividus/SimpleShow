@@ -7,8 +7,9 @@ import { join } from "path"
 import { isMac, isProd } from ".."
 
 export const loadingOptions: BrowserWindowConstructorOptions = {
-    width: 500,
-    height: 280,
+    // Portrait splash (604x800 artwork), scaled to 3:4
+    width: 453,
+    height: 600,
     icon: "public/icon.png",
     transparent: true,
     alwaysOnTop: true,
@@ -22,7 +23,7 @@ export const loadingOptions: BrowserWindowConstructorOptions = {
 
 export const mainOptions: BrowserWindowConstructorOptions = {
     icon: "public/icon.png",
-    backgroundColor: "#242832",
+    backgroundColor: "#16191E",
     titleBarStyle: isMac ? "hidden" : "default",
     trafficLightPosition: { x: 10, y: 12 }, // mac buttons
     show: false,

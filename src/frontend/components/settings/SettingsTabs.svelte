@@ -1,56 +1,38 @@
 <script lang="ts">
-    import type { SettingsTabs } from "../../../types/Tabs"
-    import { activePage, activeProfile, focusMode, profiles, settingsTab } from "../../stores"
+    import { settingsTab } from "../../stores"
+    import { normalizeSettingsTab, selectSettingsTab } from "../../utils/settingsModal"
     import { settingsTabs } from "../../values/tabs"
-    import { clone } from "../helpers/array"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import Button from "../inputs/Button.svelte"
 
-    let activeTabs: SettingsTabs[] = []
-    $: profile = $profiles[$activeProfile || ""]
-    $: if (profile) activeTabs = clone(settingsTabs).filter((tabId) => profile.access.settings?.[tabId] !== "none")
-    else activeTabs = clone(settingsTabs)
+    $: activeTab = normalizeSettingsTab($settingsTab)
 
     function keydown(e: KeyboardEvent) {
-        if (e.target?.closest?.(".edit") || e.ctrlKey || e.metaKey) return
+        if ((e.target as HTMLElement | null)?.closest?.(".edit") || e.ctrlKey || e.metaKey) return
 
         let nextTab = -1
-        let currentTabIndex = activeTabs.findIndex((tab) => tab === $settingsTab)
+        let currentTabIndex = settingsTabs.findIndex((tab) => tab === activeTab)
 
         if (e.key === "ArrowDown") {
             e.preventDefault()
-
-            nextTab = Math.min(activeTabs.length - 1, currentTabIndex + 1)
-
-            if ((currentTabIndex + 1 >= activeTabs.length || $settingsTab === "profiles") && !activeTabs.includes("profiles")) {
-                settingsTab.set("profiles")
-                return
-            }
+            nextTab = Math.min(settingsTabs.length - 1, currentTabIndex + 1)
         } else if (e.key === "ArrowUp") {
             e.preventDefault()
-
             nextTab = Math.max(0, currentTabIndex - 1)
         }
 
         if (nextTab < 0) return
-        settingsTab.set(activeTabs[nextTab] || "profiles")
+        selectSettingsTab(settingsTabs[nextTab] || "general")
     }
 </script>
 
 <svelte:window on:keydown={keydown} />
 
-{#if $focusMode}
-    <Button on:click={() => activePage.set("show")} center dark>
-        <Icon id="back" right />
-        <T id="actions.back" />
-    </Button>
-{/if}
-
 <div class="main">
-    {#each activeTabs as tab}
-        <Button id="button" on:click={() => settingsTab.set(tab)} active={$settingsTab === tab} bold={false}>
-            <Icon id={tab} right white={$settingsTab === tab} />
+    {#each settingsTabs as tab}
+        <Button id="button" on:click={() => selectSettingsTab(tab)} active={activeTab === tab} bold={false}>
+            <Icon id={tab} right white={activeTab === tab} />
             <p style="margin: 5px;"><T id="settings.{tab}" /></p>
         </Button>
     {/each}
@@ -65,7 +47,7 @@
     }
 
     .main :global(#button) {
-        padding: 0.3em 0.8em;
+        padding: 0.35em 0.8em;
         width: 100%;
     }
 

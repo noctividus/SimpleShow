@@ -71,16 +71,14 @@ async function startupMain() {
 
     await waitUntilValueIsDefined(() => get(loaded), 50, 8000)
 
-    if (startupProfile) openProfileByName(startupProfile)
-    else autoOpenLastUsedProfile()
+    activeProfile.set("")
 
     // before storeSubscriber, so the signatures see every message
     setBeforeOutputSend(renderSignatureHook)
     storeSubscriber()
     remoteListen()
 
-    const hasProfiles = Object.keys(get(profiles)).filter((a) => a !== "admin").length > 0
-    if (!hasProfiles || get(activeProfile) !== null) checkStartupActions()
+    checkStartupActions()
 
     startTracking()
     contentProviderSync(true)

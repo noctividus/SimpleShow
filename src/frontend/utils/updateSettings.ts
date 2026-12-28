@@ -11,7 +11,7 @@ import { initAudioRouting } from "../audio/routing/audioRoutingInit"
 import { clone, keysToID } from "../components/helpers/array"
 import { checkFFmpeg, checkWindowCapture, startScene, toggleOutputs } from "../components/helpers/output"
 import { migrateOutputsRtmp } from "../components/helpers/rtmpDestinations"
-import { defaultThemes } from "../components/settings/tabs/defaultThemes"
+import { defaultThemes, upgradeLegacyDefaultTheme } from "../components/settings/tabs/defaultThemes"
 import { sendMain } from "../IPC/main"
 import { actionTags, actions, activePopup, activeProject, alertUpdates, audioChannelsData, audioEffectPresets, audioEffects, audioFolders, audioPlaylists, audioStreams, autoOutput, autosave, calendarAddShow, calendars, categories, cloudSyncData, contentProviderData, customFonts, customMetadata, customizedIcons, deletedDefaults, disabledServers, drawer, drawerTabsData, driveData, effects, effectsLibrary, emitters, fullColors, globalRegexes, globalTags, groupNumbers, groups, interactions, labelsDisabled, language, loaded, loadedState, activeScenes, maxConnections, mediaFolders, mediaOptions, mediaTags, metronome, obsData, openedFolders, os, outLocked, outputs, playerTags, playerVideos, ports, profiles, projectView, resized, scenes, serverData, showRecentlyUsedProjects, slidesOptions, sorted, special, splitLines, styles, theme, themes, timeFormat, timecode, timeline, timerTags, timers, transitionData, variableTags, variables, version, videoMarkers } from "./../stores"
 import { normalizeCloudSyncSettings } from "./cloudSyncSettings"
@@ -95,6 +95,7 @@ export function updateSettings(data: any) {
     sendMain(Main.START, { ports: customPorts, max: data.maxConnections === undefined ? 10 : data.maxConnections, disabled, data: get(serverData) })
 
     // theme
+    if (get(themes).default) themes.update((a) => upgradeLegacyDefaultTheme(a))
     let currentTheme = get(themes)[data.theme]
     if (currentTheme?.colors) {
         // update colors (pre 0.9.2 or 1.4.9)

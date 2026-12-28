@@ -9,6 +9,7 @@
     import HRule from "../../input/HRule.svelte"
     import InputRow from "../../input/InputRow.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
+    import MaterialCheckbox from "../../inputs/MaterialCheckbox.svelte"
     import Tip from "../Tip.svelte"
 
     let mode = $popupData.mode
@@ -43,8 +44,14 @@
         { name: "Controller (Deprecated)", description: "Requires PowerPoint/Keynote installed. Useful for live streams, but buggy.", icon: "powerkey", click: pptController }
     ]
 
+    let stripPptFormatting = false
+
     function pptText() {
-        sendMain(Main.IMPORT, { channel: "powerpoint", format: { name: "PowerPoint", extensions: ["ppt", "pptx"] } })
+        sendMain(Main.IMPORT, {
+            channel: "powerpoint",
+            format: { name: "PowerPoint", extensions: ["ppt", "pptx"] },
+            options: { stripFormatting: stripPptFormatting }
+        })
         activePopup.set(null)
     }
     function convertToPdf() {
@@ -88,6 +95,15 @@
 
 {#if openedPage === "powerpoint"}
     <MaterialButton class="popup-back" icon="back" iconSize={1.3} title="actions.back" on:click={() => (openedPage = "")} />
+
+    <div class="ppt-strip-option">
+        <MaterialCheckbox
+            label="Strip Formatting"
+            checked={stripPptFormatting}
+            on:change={(e) => (stripPptFormatting = !!e.detail)}
+        />
+        <p class="ppt-strip-hint">Pull all images, videos, and audio out onto individual slides in presentation order.</p>
+    </div>
 
     <div style="display: flex;flex-direction: column;gap: 5px;">
         {#each powerpoint_options as option}
@@ -156,6 +172,15 @@
                 </MaterialButton>
             </InputRow>
         {/each}
+    </div>
+
+    <div class="ppt-strip-option" style="margin-top: 8px;">
+        <MaterialCheckbox
+            label="Strip Formatting (PowerPoint)"
+            checked={stripPptFormatting}
+            on:change={(e) => (stripPptFormatting = !!e.detail)}
+        />
+        <p class="ppt-strip-hint">Pull all images, videos, and audio out onto individual slides in presentation order.</p>
     </div>
 
     <HRule title="settings.text_import" />
@@ -269,6 +294,15 @@
         {/each}
     </div>
 
+    <div class="ppt-strip-option" style="margin-top: 8px;">
+        <MaterialCheckbox
+            label="Strip Formatting (PowerPoint)"
+            checked={stripPptFormatting}
+            on:change={(e) => (stripPptFormatting = !!e.detail)}
+        />
+        <p class="ppt-strip-hint">Pull all images, videos, and audio out onto individual slides in presentation order.</p>
+    </div>
+
     <HRule title="settings.text_import" />
 
     <div style="display: flex;gap: 5px;">
@@ -309,5 +343,20 @@
         position: absolute;
         bottom: 7px;
         right: 10px;
+    }
+
+    .ppt-strip-option {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-bottom: 6px;
+        width: 100%;
+    }
+
+    .ppt-strip-hint {
+        font-size: 0.8em;
+        opacity: 0.65;
+        margin: 0 0 0 4px;
+        white-space: normal;
     }
 </style>

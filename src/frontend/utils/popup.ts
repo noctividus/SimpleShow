@@ -43,6 +43,8 @@ import Export from "../components/main/popups/export/Export.svelte"
 import FindReplace from "../components/main/popups/FindReplace.svelte"
 import History from "../components/main/popups/History.svelte"
 import Import from "../components/main/popups/Import.svelte"
+import ImportPowerpoint from "../components/main/popups/ImportPowerpoint.svelte"
+import ImportProgress from "../components/main/popups/ImportProgress.svelte"
 import ImportCalendar from "../components/main/popups/ImportCalendar.svelte"
 import Initialize from "../components/main/popups/Initialize.svelte"
 import InteractionInput from "../components/main/popups/InteractionInput.svelte"
@@ -75,7 +77,6 @@ import Shortcuts from "../components/main/popups/Shortcuts.svelte"
 import SlideMidi from "../components/main/popups/SlideMidi.svelte"
 import SlideShortcut from "../components/main/popups/SlideShortcut.svelte"
 import Timecode from "../components/main/popups/Timecode.svelte"
-import TimelineSettings from "../components/main/popups/TimelineSettings.svelte"
 import Timer from "../components/main/popups/Timer.svelte"
 import Transition from "../components/main/popups/Transition.svelte"
 import Unsaved from "../components/main/popups/Unsaved.svelte"
@@ -88,6 +89,8 @@ export const popups: { [key in Popups]: ComponentType } = {
     confirm: Confirm,
     custom_text: CustomText,
     import: Import,
+    import_powerpoint: ImportPowerpoint,
+    import_progress: ImportProgress,
     export: Export,
     show: CreateShow,
     delete_show: DeleteShow,
@@ -160,7 +163,6 @@ export const popups: { [key in Popups]: ComponentType } = {
     cloud_method: CloudMethod,
     cloud_s3: CloudS3,
     effect_items: EffectItems,
-    timeline: TimelineSettings,
     timecode: Timecode,
     cleaning_utility: CleaningUtility,
     node_options: NodeOptions

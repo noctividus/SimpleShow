@@ -1,17 +1,15 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte"
-    import { activeEdit, activeFocus, activePage, cachedShowsData, focusMode, notFound, outLocked, outputs, outputSlideCache, showsCache, slidesOptions, special } from "../../stores"
+    import { activeFocus, cachedShowsData, focusMode, notFound, outLocked, outputs, outputSlideCache, showsCache, slidesOptions, special } from "../../stores"
     import { hasNewerUpdate } from "../../utils/common"
     import { getAccess } from "../../utils/profile"
     import { customActionActivation } from "../actions/actions"
     import { loadCustomFonts } from "../helpers/fonts"
-    import { history } from "../helpers/history"
     import { getActiveOutputs, setOutput } from "../helpers/output"
     import { getCachedShow } from "../helpers/show"
     import { checkActionTrigger, getFewestOutputLines, getFewestOutputLinesReveal, getItemWithMostLines, updateOut } from "../helpers/showActions"
     import { _show } from "../helpers/shows"
     import T from "../helpers/T.svelte"
-    import MaterialButton from "../inputs/MaterialButton.svelte"
     import Loader from "../main/Loader.svelte"
     import SkeletonSlide from "../slide/SkeletonSlide.svelte"
     import Slide from "../slide/Slide.svelte"
@@ -19,6 +17,8 @@
     import Center from "../system/Center.svelte"
     import DropArea from "../system/DropArea.svelte"
     import ShowHeader from "./ShowHeader.svelte"
+    import SlideMarquee from "./SlideMarquee.svelte"
+    import NewSlideButton from "./NewSlideButton.svelte"
 
     export let showId: string
     export let layout = ""
@@ -305,14 +305,6 @@
     let profile = getAccess("shows")
     $: isLocked = currentShow?.locked || profile.global === "read" || profile[currentShow?.category || ""] === "read"
 
-    function createSlide() {
-        if (isLocked) return
-
-        history({ id: "SLIDES" })
-        activeEdit.set({ type: "show", slide: 0, items: [] })
-        activePage.set("edit")
-    }
-
     // lazy loader
 
     let lazyLoader = 1
@@ -365,7 +357,8 @@
         }, 8000)
     }
 
-    $: mode = $slidesOptions.mode
+    // saved "list" view falls back to grid (list view was removed)
+    $: mode = $slidesOptions.mode === "list" ? "grid" : $slidesOptions.mode
 </script>
 
 <!-- TODO: tab enter not woring -->
@@ -390,6 +383,7 @@
                     </Center>
                 {:else}
                     <div class="grid" style={$focusMode ? "" : "padding-bottom: 60px;"}>
+                        <SlideMarquee {showId} disabled={$focusMode || isLocked} />
                         {#if layoutSlides.length}
                             {#each layoutSlides as slide, i}
                                 {@const currentSlide = currentShow?.slides?.[slide.id] || (slide.id === "fake_empty" ? { group: null, color: null, settings: {}, notes: "", items: [] } : undefined)}
@@ -402,18 +396,14 @@
                                     <SkeletonSlide slide={currentSlide} index={i} color={slide.color} columns={$slidesOptions.columns} active={activeSlides[i] !== undefined} on:click={(e) => slideClick(e, i)} />
                                 {/if}
                             {/each}
-                        {:else if $focusMode}
+                        {:else if $focusMode || isLocked}
                             <Center faded>
                                 <T id="empty.slides" />
                             </Center>
-                        {:else}
-                            <Center absolute>
-                                <span style="opacity: 0.5;font-size: 2em;margin-bottom: 10px;"><T id="empty.slides" /></span>
-
-                                <MaterialButton variant="outlined" disabled={isLocked} icon="add" title="tooltip.project" style="justify-content: start;padding: 8px 14px;" on:click={createSlide}>
-                                    <T id="new.slide" />
-                                </MaterialButton>
-                            </Center>
+                        {/if}
+                        {#if !$focusMode && !isLocked && (!layoutSlides.length || loaded)}
+                            <!-- "New Slide" card at the end of the show (also shown when the show has no slides) -->
+                            <NewSlideButton {showId} layout={activeLayout} columns={$slidesOptions.columns} />
                         {/if}
                     </div>
                 {/if}
@@ -425,6 +415,7 @@
 <style>
     .grid {
         display: flex;
+        position: relative;
         flex-wrap: wrap;
         padding: 5px;
     }

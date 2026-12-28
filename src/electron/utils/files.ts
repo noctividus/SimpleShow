@@ -1,3 +1,4 @@
+import { discoverSiblingSubtitles } from "./youtubeDownload"
 // ----- FreeShow -----
 // Functions to interact with local files
 
@@ -686,12 +687,13 @@ export function getMimeType(filePath: string): string {
     return mimeTypes[ext] || "application/octet-stream"
 }
 
-// GET EMBEDDED SUBTITLES
+// GET EMBEDDED + SIBLING .VTT SUBTITLES
 export async function getMediaTracks(data: { path: string }): Promise<{ path: string; tracks: Subtitle[] }> {
     const DECODER = new TextDecoder("utf-8")
-    const emptyResult = { ...data, tracks: [] as Subtitle[] }
+    const siblingTracks = discoverSiblingSubtitles(data.path)
+    const emptyResult = { ...data, tracks: siblingTracks }
 
-    return parseMp4File(data.path, emptyResult, (mp4boxfile, resolve) => {
+    const embeddedResult = await parseMp4File(data.path, { ...data, tracks: [] as Subtitle[] }, (mp4boxfile, resolve) => {
         mp4boxfile.onReady = (info: any) => {
             const subTracks = info?.tracks?.filter((t: any) => t?.type === "subtitles" || t?.type === "text") || []
             if (!subTracks.length) return resolve(emptyResult)
@@ -737,6 +739,20 @@ export async function getMediaTracks(data: { path: string }): Promise<{ path: st
             mp4boxfile.start()
         }
     })
+
+    if (!siblingTracks.length) return embeddedResult
+    if (!embeddedResult.tracks.length) return emptyResult
+
+    const merged: Subtitle[] = [...siblingTracks]
+    const seen = new Set(siblingTracks.map((t) => (t.lang || "").toLowerCase()))
+    for (const track of embeddedResult.tracks) {
+        const key = (track.lang || "").toLowerCase()
+        if (!seen.has(key)) {
+            seen.add(key)
+            merged.push(track)
+        }
+    }
+    return { ...data, tracks: merged }
 }
 
 function formatTimestamp(ms: number): string {

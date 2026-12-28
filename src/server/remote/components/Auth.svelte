@@ -5,7 +5,7 @@
     import { send } from "../util/socket"
     import { _get, _update, dictionary, password } from "../util/stores"
 
-    const freeshowLogo = new URL("../../../../public/import-logos/freeshow.webp", import.meta.url).href
+    const simpleShowLockup = new URL("../../../../public/assets/brand/lockup-dark.svg", import.meta.url).href
 
     function submit() {
         const password = _get("password").stored
@@ -17,8 +17,8 @@
 <div class="auth-page">
     <div class="panel">
         <div class="brand">
-            <img class="logo" src={freeshowLogo} alt="SimpleShow logo" draggable="false" />
-            <h1>RemoteShow</h1>
+            <img class="logo" src={simpleShowLockup} alt="SimpleShow" draggable="false" />
+            <span class="brand-role">Remote</span>
         </div>
 
         <form on:submit|preventDefault={submit} class="auth-form">
@@ -71,9 +71,18 @@
         justify-content: center;
         align-self: center;
     }
+    .brand-role {
+        font-size: 0.95em;
+        color: var(--text);
+        opacity: 0.7;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        padding-left: 12px;
+        border-left: 1px solid var(--primary-lighter);
+    }
     .logo {
-        width: 50px;
-        height: 50px;
+        width: auto;
+        height: 40px;
         object-fit: contain;
         flex-shrink: 0;
         display: block;

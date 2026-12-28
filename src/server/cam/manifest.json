@@ -1,11 +1,11 @@
 {
     "$schema": "https://json.schemastore.org/web-manifest-combined.json",
-    "name": "CamShow",
-    "short_name": "CamShow",
+    "name": "SimpleShow Cam",
+    "short_name": "SimpleShow Cam",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#242832",
-    "theme_color": "#242832",
+    "background_color": "#16191e",
+    "theme_color": "#16191e",
     "description": "A camera app for SimpleShow.",
     "icons": [
         {

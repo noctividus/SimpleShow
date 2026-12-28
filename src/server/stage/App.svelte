@@ -12,7 +12,7 @@
 
     initSocket()
 
-    const freeshowLogo = new URL("../../../public/import-logos/freeshow.webp", import.meta.url).href
+    const simpleShowLockup = new URL("../../../public/assets/brand/lockup-dark.svg", import.meta.url).href
 
     let inputPassword: string = ""
 
@@ -127,7 +127,7 @@
     <div class="auth-page">
         <div class="panel">
             <div class="brand">
-                <h1>{$passwordRequiredLayout.name || "StageShow"}</h1>
+                <h1>{$passwordRequiredLayout.name || "SimpleShow Stage"}</h1>
             </div>
 
             <form on:submit|preventDefault={submitPassword} class="auth-form">
@@ -165,8 +165,8 @@
     <div class="auth-page">
         <div class="panel" style="align-items: center; text-align: center;">
             <div class="brand">
-                <img class="logo" src={freeshowLogo} alt="SimpleShow logo" draggable="false" />
-                <h1>StageShow</h1>
+                <img class="logo" src={simpleShowLockup} alt="SimpleShow" draggable="false" />
+                <span class="brand-role">Stage</span>
             </div>
             <p style="opacity: 0.7; font-size: 0.95em;">{translate("remote.loading", $dictionary, "Loading...")}</p>
         </div>
@@ -176,8 +176,8 @@
         <div class="auth-page">
             <div class="panel">
                 <div class="brand">
-                    <img class="logo" src={freeshowLogo} alt="SimpleShow logo" draggable="false" />
-                    <h1>StageShow</h1>
+                    <img class="logo" src={simpleShowLockup} alt="SimpleShow" draggable="false" />
+                    <span class="brand-role">Stage</span>
                 </div>
 
                 <div class="stage-selection-list">
@@ -200,8 +200,8 @@
         <div class="auth-page">
             <div class="panel" style="align-items: center; text-align: center;">
                 <div class="brand">
-                    <img class="logo" src={freeshowLogo} alt="SimpleShow logo" draggable="false" />
-                    <h1>StageShow</h1>
+                    <img class="logo" src={simpleShowLockup} alt="SimpleShow" draggable="false" />
+                    <span class="brand-role">Stage</span>
                 </div>
                 <p style="opacity: 0.6; padding: 12px 0;">{translate("empty.shows", $dictionary, "No stage layouts found")}</p>
             </div>
@@ -269,13 +269,13 @@
     }
 
     :root {
-        --primary: #242832;
-        --primary-lighter: #2f3542;
-        --primary-darker: #191923;
-        --primary-darkest: #12121c;
-        --text: #f0f0ff;
+        --primary: #16191e;
+        --primary-lighter: #20242b;
+        --primary-darker: #0e1013;
+        --primary-darkest: #0e1013;
+        --text: #f4f2ee;
         --textInvert: #131313;
-        --secondary: #f0008c;
+        --secondary: #e07a38;
         --secondary-opacity: rgba(240, 0, 140, 0.5);
         --secondary-text: #f0f0ff;
 
@@ -352,9 +352,18 @@
         justify-content: center;
         align-self: center;
     }
+    .brand-role {
+        font-size: 0.95em;
+        color: var(--text);
+        opacity: 0.7;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        padding-left: 12px;
+        border-left: 1px solid var(--primary-lighter);
+    }
     .logo {
-        width: 44px;
-        height: 44px;
+        width: auto;
+        height: 38px;
         object-fit: contain;
         flex-shrink: 0;
         display: block;

@@ -5,17 +5,17 @@
     import type { MediaType, ShowType } from "../../../../types/Show"
     import { activeEdit, activeFocus, activeShow, focusMode, outLocked, playerVideos } from "../../../stores"
     import { triggerClickOnEnterSpace } from "../../../utils/clickable"
-    import { translateText } from "../../../utils/language"
     import Icon from "../../helpers/Icon.svelte"
     import { splitPath } from "../../helpers/get"
     import { getExtension, getMediaType } from "../../helpers/media"
     import FloatingInputs from "../../input/FloatingInputs.svelte"
-    import Button from "../../inputs/Button.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import { VideoPlayer } from "../../media/video/videoPlayer"
     import { videoSync } from "../../media/video/videoSync"
     import VideoSlider from "../VideoSlider.svelte"
     import VolumeSlider from "./VolumeSlider.svelte"
+    import VideoPlayerPanel from "./VideoPlayerPanel.svelte"
+    import { resolvePlayingVideoTitle } from "../../helpers/onlineVideoPoster"
 
     export let currentOutput: Output | null
     export let outputId: string
@@ -118,6 +118,8 @@
     let changeValue = 0
 
     $: volumeTarget = path && isVideo ? { kind: "video" as const, path } : null
+
+    $: panelTitle = background?.type === "player" || $playerVideos[path || ""] ? resolvePlayingVideoTitle(path, $playerVideos, () => outName || mediaName) : outName || mediaName
 </script>
 
 {#if background}
@@ -167,6 +169,8 @@
                 <VolumeSlider target={volumeTarget} big />
             </FloatingInputs>
         {/if}
+    {:else if isVideo}
+        <VideoPlayerPanel path={path || ""} {outputId} title={panelTitle} onTitleClick={openPreview} />
     {:else}
         <span class="name" style="font-size: 0.9em;" role="button" tabindex="0" on:click={openPreview} on:keydown={triggerClickOnEnterSpace}>
             {#if background?.type === "player"}
@@ -175,48 +179,10 @@
                 <p>{mediaName || "—"}</p>
             {/if}
         </span>
-
-        {#if isVideo}
-            <span class="group">
-                <Button center title={translateText(videoData.paused ? "media.play" : "media.pause")} disabled={$outLocked} on:click={playPause}>
-                    <Icon id={videoData.paused ? "play" : "pause"} white={videoData.paused} size={1.2} />
-                </Button>
-
-                <VideoSlider {outputId} {path} disabled={$outLocked} bind:videoData bind:videoTime bind:changeValue />
-
-                {#if !isLive}
-                    <Button
-                        center
-                        title={translateText("media.forward10")}
-                        on:click={() => {
-                            changeValue = Math.min(videoTime + 10, Math.max(0, videoData.duration - 0.1))
-                        }}
-                    >
-                        <Icon id="forward_10" white size={1.2} />
-                    </Button>
-                {/if}
-                <Button center title={translateText("media._loop" + (videoData.loop ? ": settings.enabled" : ""))} on:click={toggleLoop}>
-                    <Icon id="loop" white={!videoData.loop} size={1.2} />
-                </Button>
-                <Button center title={translateText(videoData.muted === false ? "actions.mute" : "actions.unmute")} disabled={$outLocked} on:click={toggleMute}>
-                    <Icon id={videoData.muted === false ? "volume" : "muted"} white={videoData.muted !== false} size={1.2} />
-                </Button>
-                <VolumeSlider target={volumeTarget} />
-            </span>
-        {/if}
     {/if}
 {/if}
 
 <style>
-    .group {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-    }
-    .group :global(button) {
-        padding: 0.3em !important;
-    }
-
     .name {
         display: flex;
         justify-content: center;

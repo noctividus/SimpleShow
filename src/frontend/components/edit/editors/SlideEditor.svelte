@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte"
     import type { MediaStyle } from "../../../../types/Main"
-    import { activeEdit, activeShow, focusMode, media, outputs, overlays, playerVideos, resized, showsCache, slideNotesActive, special, styles } from "../../../stores"
+    import { activeEdit, activeShow, focusMode, media, outputs, overlays, playerVideos, showsCache, slideNotesActive, special, styles } from "../../../stores"
     import { DEFAULT_WIDTH } from "../../../utils/common"
     import { translateText } from "../../../utils/language"
     import { getAccess } from "../../../utils/profile"
@@ -26,7 +26,6 @@
     import DropArea from "../../system/DropArea.svelte"
     import Resizeable from "../../system/Resizeable.svelte"
     import Snaplines from "../../system/Snaplines.svelte"
-    import Timeline from "../../timeline/Timeline.svelte"
     import EditHeader from "../EditHeader.svelte"
     import Editbox from "../editbox/Editbox.svelte"
     import { addItem } from "../scripts/itemHelpers"
@@ -211,7 +210,7 @@
             if (Slide?.items?.length === 1 && !$activeEdit.items.length) {
                 activeEdit.update((a) => ({ ...(a || {}), items: [0] }))
                 const elem = document.querySelector(".editItem")?.querySelector(".edit")
-                if (elem && !$special.slideTimelineActive) {
+                if (elem) {
                     elem.addEventListener("focus", () => setCaretAtEnd(elem))
                     ;(elem as HTMLElement).focus()
                 }
@@ -363,7 +362,7 @@
         </div>
     {/if}
 
-    {#if !$focusMode && !isLocked && !$slideNotesActive && !$special.slideTimelineActive}
+    {#if !$focusMode && !isLocked && !$slideNotesActive}
         <FloatingInputs side="left" bottom={notesVisible ? bottomHeight : 10} onlyOne={hasBackground}>
             {#if hasBackground}
                 <MaterialButton on:click={convertBackgroundToMedia}>
@@ -374,16 +373,6 @@
 
             <MaterialZoom hidden={hasBackground} columns={zoom} min={0.2} max={4} defaultValue={1} addValue={0.1} on:change={updateZoom} on:origin={(e) => (zoomOrigin = e.detail)} />
         </FloatingInputs>
-    {/if}
-
-    {#if $special.slideTimelineActive}
-        <MaterialZoom hidden columns={zoom} min={0.2} max={4} defaultValue={1} addValue={0.1} on:change={updateZoom} on:origin={(e) => (zoomOrigin = e.detail)} />
-
-        <Resizeable id="slide_timeline" side="bottom" maxWidth={DEFAULT_WIDTH} minWidth={40}>
-            {#key currentShowId + "-" + $activeEdit.slide}
-                <Timeline type="slide" isClosed={$resized.slide_timeline <= 40} />
-            {/key}
-        </Resizeable>
     {/if}
 </div>
 

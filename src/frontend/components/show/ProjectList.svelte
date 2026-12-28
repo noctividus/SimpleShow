@@ -1,36 +1,36 @@
 <script lang="ts">
     import { onMount } from "svelte"
-    import type { Tree } from "../../../types/Projects"
-    import { activeProfile, activeProject, folders, labelsDisabled, openedFolders, projects } from "../../stores"
-    import { history } from "../helpers/history"
+    import { activeEdit, activeRename, activeShow, folders, labelsDisabled, openedFolders, outputs, selected, shows } from "../../stores"
+    import { history, historyAwait } from "../helpers/history"
     import Icon from "../helpers/Icon.svelte"
+    import { findMatchingOut } from "../helpers/output"
+    import { loadShows } from "../helpers/setShow"
+    import { checkName } from "../helpers/show"
     import T from "../helpers/T.svelte"
-    import Button from "../inputs/Button.svelte"
     import HiddenInput from "../inputs/HiddenInput.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import Loader from "../main/Loader.svelte"
     import Center from "../system/Center.svelte"
     import SelectElem from "../system/SelectElem.svelte"
-    import { openProject } from "./project"
+    import type { ShowTreeItem } from "./showFolders"
 
-    export let tree: Tree[]
+    export let tree: ShowTreeItem[]
     export let readOnly = false
+    export let searchActive = false
 
-    let visibleArchives: string[] = []
-
-    function checkIfShown(project: any, _updater: any = null) {
+    function checkIfShown(item: ShowTreeItem, _opened: string[] = $openedFolders, searching = searchActive) {
+        if (searching) return true
+        if (!item.path) return true
         let allOpened = true
-        project.path!.split("/").forEach((id: string) => {
-            if (id.length && !$openedFolders.includes(id)) allOpened = false
+        item.path.split("/").forEach((id: string) => {
+            if (id.length && !_opened.includes(id)) allOpened = false
         })
         return allOpened
     }
 
     let startLoading: boolean = tree.length < 50
     onMount(() => {
-        // remove any deleted opened folders (and remove duplicates)
-        openedFolders.set([...new Set($openedFolders.filter((id) => $folders[id]))])
-
+        openedFolders.set([...new Set($openedFolders.filter((id) => $folders[id] && !$folders[id].deleted))])
         setTimeout(() => (startLoading = true), 20)
     })
 
@@ -38,173 +38,149 @@
     $: if (tree && $openedFolders) checkFolders()
     function checkFolders() {
         foldersWithoutContent = []
-        // only check opened folders
         $openedFolders.forEach((folderId) => {
-            if (Object.values($projects).find((a) => a.parent === folderId)) return
-            if (Object.values($folders).find((a) => a.parent === folderId)) return
-
+            if (Object.values($shows).some((s) => s?.folder === folderId)) return
+            if (Object.values($folders).some((f) => f && !f.deleted && f.parent === folderId)) return
             foldersWithoutContent.push(folderId)
         })
     }
 
-    let archivedCount: { [key: string]: { id: string; count: number } } = {}
-    $: if (tree) checkArchivedCount()
-    function checkArchivedCount() {
-        archivedCount = {}
-        tree.forEach((project) => {
-            if (project.type === "folder" || !project.archived) return
-
-            if (!archivedCount[project.parent]) {
-                archivedCount[project.parent] = { id: project.id, count: 0 }
-            }
-            archivedCount[project.parent].count++
-        })
-    }
-
-    let splittedTree: Tree[][] = []
+    let splittedTree: ShowTreeItem[][] = []
     $: if (tree) splitRootFoldersToSections()
     function splitRootFoldersToSections() {
         splittedTree = [[]]
-        let rootProjects: Tree[] = []
+        let rootShows: ShowTreeItem[] = []
 
-        tree.forEach((a) => {
-            if (a.parent === "/" && a.type !== "folder") {
-                rootProjects.push(a)
+        tree.forEach((item) => {
+            if (item.parent === "/" && item.type === "show") {
+                rootShows.push(item)
                 return
             }
 
-            if (a.type === "folder" && a.parent === "/" && splittedTree.at(-1)?.length) splittedTree.push([])
+            if (item.type === "folder" && item.parent === "/" && splittedTree.at(-1)?.length) {
+                splittedTree.push([])
+            }
 
-            splittedTree.at(-1)!.push(a)
+            splittedTree.at(-1)!.push(item)
         })
 
-        if (rootProjects.length) {
-            splittedTree.push([{ id: "ROOT" } as any, ...rootProjects])
+        if (rootShows.length) {
+            splittedTree.push(rootShows)
         }
 
-        splittedTree = splittedTree.filter((a) => a.length)
+        splittedTree = splittedTree.filter((section) => section.length)
     }
 
     let editActive = false
-    function rename(id: string, value: string) {
-        // if (editActive) return
 
-        history({ id: "UPDATE", newData: { key: "name", data: value }, oldData: { id }, location: { page: "show", id: "project_key" } })
-    }
     function renameFolder(id: string, value: string) {
-        console.log(id, value)
-        // if (editActive) return
-
         history({ id: "UPDATE", newData: { key: "name", data: value }, oldData: { id }, location: { page: "show", id: "project_folder_key" } })
     }
 
-    // click
-
-    function open(e: any, id: string) {
-        if (e.detail.target.closest(".edit") || e.detail.target.querySelector(".edit") || editActive) return
-        if (e.detail.ctrl) return
-
-        openProject(id, !e.detail.alt)
+    function renameShow(id: string, value: string) {
+        if (readOnly) return
+        const trimmed = value.trim()
+        if (!trimmed) return
+        const name = checkName(trimmed, id)
+        historyAwait([id], { id: "SHOWS", newData: { data: [{ id, show: { name } }], replace: true }, location: { page: "drawer" } })
     }
 
-    function toggleFolder(e: any, project: any, opened: boolean) {
-        if (editActive || e.detail.ctrl || e.detail.target.classList.contains("name") || e.detail.target.classList.contains("add")) return
+    function openShow(e: any, id: string) {
+        if (e.detail?.target?.closest?.(".edit") || e.detail?.target?.querySelector?.(".edit") || editActive) return
+        if (e.detail?.ctrl) return
 
-        if (opened) {
-            let spliced = $openedFolders
-            if (spliced.indexOf(project.id) > -1) {
-                spliced.splice(spliced.indexOf(project.id), 1)
-                openedFolders.set(spliced)
+        activeShow.set({ id, type: "show" })
+        activeEdit.set({ type: "show", slide: 0, items: [], showId: id })
+        loadShows([id])
+    }
+
+    function toggleFolder(e: any, item: ShowTreeItem, opened: boolean) {
+        if (e.detail?.target?.closest?.(".edit") || e.detail?.target?.querySelector?.(".edit") || editActive) return
+        if (e.detail?.ctrl) return
+
+        openedFolders.update((a) => {
+            if (opened) {
+                return a.filter((id) => id !== item.id)
             }
-        } else if (!$openedFolders.includes(project.id)) {
-            openedFolders.set([...$openedFolders, project.id])
-        }
-
-        opened = !opened
+            if (!a.includes(item.id)) a.push(item.id)
+            return a
+        })
     }
 
-    ///
+    function createShowInFolder(folderId: string) {
+        history({ id: "UPDATE", newData: { replace: { folder: folderId } }, location: { page: "show", id: "show" } })
+        setTimeout(() => {
+            const newId = $activeShow?.id
+            if (newId) activeRename.set("show_drawer_" + newId)
+        }, 50)
+    }
 
-    let pathToActive = ""
-    $: if ($activeProject || tree) updateActivePath()
-    function updateActivePath() {
-        let paths: string[] = []
-        let currentParent = $projects[$activeProject!]?.parent
-
-        let loopstop = 0
-        while ((currentParent || "/") !== "/" && loopstop < 80) {
-            loopstop++
-
-            paths.push(currentParent)
-            currentParent = $folders[currentParent]?.parent
-        }
-        pathToActive = paths.reverse().join("/")
+    function getActiveOutputColor(showId: string, _outs: any): string | null {
+        return findMatchingOut(showId)
     }
 </script>
 
 {#if tree.length}
     {#if startLoading}
         <div class="fullTree">
-            {#each splittedTree as tree}
+            {#each splittedTree as section}
                 <div class="rootFolder">
-                    {#each tree as project}
-                        {#if project.id === "ROOT"}
-                            <div class="title"><T id="category.unlabeled" /></div>
-                        {:else}
-                            {@const opened = $openedFolders.includes(project.id)}
-                            {@const shown = checkIfShown(project, $openedFolders)}
-                            {@const isArchivedShown = !project.archived || visibleArchives.includes(project.parent)}
-                            {@const isEmpty = project.type === "folder" && foldersWithoutContent.includes(project.id)}
-                            {@const isReadOnly = readOnly || project.readOnly}
-                            {@const noEditing = !!($activeProfile && project.parent === "/" && project.name)}
-                            {@const projectsCount = project.parent === "/" ? tree.reduce((value, a) => (a.type !== "folder" ? value + 1 : value), 0) : 0}
+                    {#each section as item (item.id)}
+                        {@const isFolder = item.type === "folder"}
+                        {@const opened = searchActive || $openedFolders.includes(item.id)}
+                        {@const shown = checkIfShown(item, $openedFolders, searchActive)}
 
-                            <div class="projectItem" class:indented={project.parent !== "/"} style="margin-inline-start: {8 * (project.index || 0)}px;background-color: rgb(255 255 255 / {0.01 * (project.index || 0)});">
-                                <!-- , path: project.path -->
-                                <SelectElem id={project.type || "project"} data={{ type: project.type || "project", id: project.id }} draggable={!isReadOnly && !noEditing} trigger="column" borders="center">
-                                    {#if project.type === "folder" && (project.parent === "/" || shown)}
-                                        <MaterialButton style="width: 100%;padding: 0.22rem 0.65rem;" title="{opened ? 'actions.close' : 'main.open'}: <b>{project.name}</b>" on:click={(e) => toggleFolder(e, project, opened)} class="folder context #folder{isReadOnly ? '_readonly' : noEditing ? '_noediting' : ''}" isActive={pathToActive.includes(project.id)} tab>
-                                            <Icon id={opened ? "folderOpen" : "folder"} white />
-                                            <HiddenInput value={project.name} id={"folder_" + project.id} on:edit={(e) => renameFolder(project.id, e.detail.value)} bind:edit={editActive} allowEdit={!isReadOnly && !noEditing} />
+                        {#if shown}
+                            <div class="projectItem" style="margin-inline-start: {item.index * 10}px;" class:indented={item.index > 0}>
+                                {#if isFolder}
+                                    <SelectElem id="folder" data={{ type: "folder", id: item.id, path: item.path }} draggable={!item.readOnly} borders="center" trigger="column">
+                                        <MaterialButton
+                                            id={item.id}
+                                            class="context #folder{item.readOnly ? '_readonly' : ''}"
+                                            style="width: 100%;padding: 0.25rem 0.65rem;justify-content: space-between;font-weight: 500;"
+                                            on:click={(e) => toggleFolder(e, item, opened)}
+                                            tab
+                                        >
+                                            <div class="row">
+                                                <Icon id={opened ? "folderOpen" : "folder"} size={0.95} white={opened} />
+                                                <HiddenInput value={item.name} id={"folder_" + item.id} on:edit={(e) => renameFolder(item.id, e.detail.value)} bind:edit={editActive} allowEdit={!item.readOnly} />
+                                            </div>
 
-                                            {#if projectsCount}
-                                                <span class="count">{projectsCount}</span>
+                                            {#if item.showCount > 0}
+                                                <span class="count">{item.showCount}</span>
                                             {/if}
                                         </MaterialButton>
-                                    {:else if project.id && shown && isArchivedShown}
-                                        <MaterialButton style="width: 100%;padding: 0.08rem 0.65rem;font-weight: normal;" title="actions.id_select_project: <b>{project.name}</b>" on:click={(e) => open(e, project.id)} class="context #project_button{isReadOnly ? '_readonly' : ''}" isActive={$activeProject === project.id} tab>
-                                            <Icon id={"project"} white={$projects[project.id]?.archived} />
-                                            <HiddenInput value={project.name} id={"project_" + project.id} on:edit={(e) => rename(project.id, e.detail.value)} bind:edit={editActive} allowEdit={!isReadOnly} />
-                                        </MaterialButton>
+                                    </SelectElem>
+
+                                    {#if opened && !searchActive && foldersWithoutContent.includes(item.id) && !item.readOnly}
+                                        <div class="emptyFolder" style="margin-inline-start: {(item.index + 1) * 10}px;">
+                                            <p class="emptyLabel"><T id="empty.general" /></p>
+                                            <MaterialButton variant="outlined" icon="add" title="new.show" style="justify-content: start;padding: 5px 12px;" on:click={() => createShowInFolder(item.id)}>
+                                                {#if !$labelsDisabled}<p><T id="new.show" /></p>{/if}
+                                            </MaterialButton>
+                                        </div>
                                     {/if}
-                                </SelectElem>
+                                {:else}
+                                    {@const isActive = $activeShow?.id === item.id && ($activeShow?.type || "show") === "show"}
+                                    {@const outColor = getActiveOutputColor(item.id, $outputs)}
+                                    <SelectElem id="show_drawer" data={{ type: "show", id: item.id, path: item.path }} draggable={!item.readOnly} trigger={$selected.id === "show_drawer" ? "column" : null} borders="edges">
+                                        <MaterialButton
+                                            id={item.id}
+                                            class="context #sidebar_show_button{item.readOnly ? '_readonly' : ''}"
+                                            style="width: 100%;padding: 0.25rem 0.65rem;justify-content: space-between;font-weight: normal;--outline-color: {outColor || 'var(--secondary)'};"
+                                            {isActive}
+                                            showOutline={outColor !== null}
+                                            on:click={(e) => openShow(e, item.id)}
+                                            tab
+                                        >
+                                            <div class="row">
+                                                <Icon id={item.locked ? "locked" : "slide"} size={0.9} white={!isActive} />
+                                                <HiddenInput value={item.name} id={"show_drawer_" + item.id} on:edit={(e) => renameShow(item.id, e.detail.value)} bind:edit={editActive} allowEmpty={false} allowEdit={!item.readOnly && !item.locked} />
+                                            </div>
+                                        </MaterialButton>
+                                    </SelectElem>
+                                {/if}
                             </div>
-
-                            {#if shown && project.archived && !visibleArchives.includes(project.parent) && project.id === archivedCount[project.parent].id}
-                                <div class:indented={project.parent !== "/"} style="margin-inline-start: {8 * (project.index || 0)}px;display: flex;align-items: center;flex-direction: column;">
-                                    <Button
-                                        on:click={() => {
-                                            visibleArchives.push(project.parent)
-                                            visibleArchives = visibleArchives
-                                        }}
-                                        style="width: 100%;border-top: 1px solid var(--primary-lighter);font-size: 0.9em;"
-                                        center
-                                    >
-                                        <Icon id="archive" size={0.8} white right />
-                                        <p style="display: flex;align-items: center;gap: 6px;"><T id="actions.show_archived" /> <span style="opacity: 0.4;font-size: 0.9em;">{archivedCount[project.parent].count}</span></p>
-                                    </Button>
-                                </div>
-                            {/if}
-
-                            {#if shown && isEmpty && !isReadOnly}
-                                <div class:indented={project.parent !== "/"} style="margin-inline-start: {8 * ((project.index || 0) + 1)}px;display: flex;align-items: center;flex-direction: column;padding: 12px;">
-                                    <p style="opacity: 0.5;padding-bottom: 8px;"><T id="empty.general" /></p>
-
-                                    <MaterialButton variant="outlined" icon="add" title="new.project" style="justify-content: start;padding: 6px 14px;" on:click={() => history({ id: "UPDATE", newData: { replace: { parent: project.id } }, location: { page: "show", id: "project" } })}>
-                                        {#if !$labelsDisabled}<p><T id="new.project" /></p>{/if}
-                                    </MaterialButton>
-                                </div>
-                            {/if}
                         {/if}
                     {/each}
                 </div>
@@ -217,7 +193,7 @@
     {/if}
 {:else}
     <Center faded>
-        <T id="empty.general" />
+        <T id="empty.shows" />
     </Center>
 {/if}
 
@@ -225,11 +201,12 @@
     .fullTree {
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 6px;
 
-        margin: 10px 0;
+        margin: 8px 0;
         margin-right: 5px;
     }
+
     .rootFolder {
         background-color: var(--primary-darker);
 
@@ -243,24 +220,37 @@
         overflow: hidden;
     }
 
-    .title {
-        font-weight: 500;
-        padding: 4px 14px;
-        font-size: 0.8rem;
-        opacity: 0.8;
-        background: var(--primary-darkest);
-        border-bottom: 1px solid var(--primary-lighter);
+    .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
     }
 
     .count {
         opacity: 0.5;
         font-size: 0.78em;
-        min-width: 28px;
+        min-width: 22px;
         text-align: end;
         font-weight: normal;
+        flex-shrink: 0;
     }
 
     .indented {
         border-inline-start: 1px solid var(--primary-lighter);
+    }
+
+    .emptyFolder {
+        padding: 8px 12px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        border-inline-start: 1px solid var(--primary-lighter);
+    }
+
+    .emptyLabel {
+        opacity: 0.5;
+        font-size: 0.85em;
     }
 </style>

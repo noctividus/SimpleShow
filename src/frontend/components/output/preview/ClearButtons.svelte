@@ -1,7 +1,7 @@
 <script lang="ts">
     import { createEventDispatcher } from "svelte"
     import { clearAudio } from "../../../audio/audioFading"
-    import { activeTimers, dictionary, isFadingOut, isTimelinePlaying, labelsDisabled, outLocked, outputCache, outputs, overlayTimers, playingAudio, playingMetronome, timelineRecordingAction } from "../../../stores"
+    import { activeTimers, dictionary, isFadingOut, labelsDisabled, outLocked, outputCache, outputs, overlayTimers, playingAudio, playingMetronome, timelineRecordingAction } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { presentationControllersKeysDisabled } from "../../../utils/shortcuts"
     import Icon from "../../helpers/Icon.svelte"
@@ -9,6 +9,7 @@
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import { clearAll, clearBackground, clearScene, clearSlide, clearTimers, restoreOutput } from "../clear"
+    import { shouldShowPreviewNextTimer } from "./previewNextTimer"
 
     export let autoChange: any
     export let activeClear: any
@@ -73,6 +74,8 @@
 
 
     $: slideTimerCleared = [isOutCleared("transition", $outputs), !!$overlayTimers, !!$activeTimers][0]
+    // opening the timer panel in the preview area is only for slide/overlay timers; the global show timer lives in the Show Timer card
+    $: previewNextTimer = shouldShowPreviewNextTimer($outputs, $overlayTimers, getActiveOutputs($outputs, true, true, true))
 
     $: sceneCleared = isOutCleared("scene", $outputs)
 
@@ -119,7 +122,6 @@
             </MaterialButton>
         {:else}
             <MaterialButton style="padding: 0.42em 0.8em;" class="clearAll" disabled={$outLocked || allCleared} title="clear.all [esc]" on:click={() => clearAll(true)} red>
-                {#if $isTimelinePlaying}<span class="faded" data-title={translateText("popup.timeline")}><Icon id="timeline" white /></span>{/if}
                 <Icon id="clear" size={1.2} white />
                 {#if !$labelsDisabled}<T id="clear.all" />{/if}
             </MaterialButton>
@@ -163,7 +165,7 @@
                     <Icon id={isTimer ? "timer" : "clock"} size={1.2} white />
                 </MaterialButton>
                 {#if !allCleared}
-                    <MaterialButton style="padding: 2px !important;min-height: 15px;border-right: 0 !important;" isActive={activeClear === "nextTimer"} disabled={slideTimerCleared && activeClear !== "nextTimer"} on:click={() => openPreview("nextTimer")} title="preview.nextTimer">
+                    <MaterialButton style="padding: 2px !important;min-height: 15px;border-right: 0 !important;" isActive={activeClear === "nextTimer"} disabled={!previewNextTimer && activeClear !== "nextTimer"} on:click={() => openPreview("nextTimer")} title="preview.nextTimer">
                         {#if activeClear === "nextTimer"}
                             <Icon style="opacity: 0.8;" id="expand" size={0.7} white />
                         {/if}

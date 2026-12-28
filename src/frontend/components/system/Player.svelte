@@ -1,10 +1,13 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
-    import { activeProject, activeShow, playerVideos, projects } from "../../stores"
+    import { activeProject, activeShow, currentWindow, playerVideos, playingVideoState, projects } from "../../stores"
+    import { subtitlesEnabled, subtitlesOnForWindow } from "../helpers/subtitleToggle"
     import Vimeo from "../drawer/player/Vimeo.svelte"
     import YouTube from "../drawer/player/YouTube.svelte"
     import { _show } from "../helpers/shows"
     import { videoSync } from "../media/video/videoSync"
+    import { shouldShowOnlineVideoPoster } from "../helpers/onlineVideoPoster"
+    import OnlineVideoPoster from "./OnlineVideoPoster.svelte"
 
     export let id: string
     export let outputId = ""
@@ -12,6 +15,8 @@
     export let mirror = false
     // slide editor scrubbing: seek exactly to videoTime, even for small moves
     export let scrub = false
+    // idle slide cards in the show sequence: static cover art instead of a live YouTube/Vimeo player
+    export let poster = false
 
     let data: { type: "youtube" | "vimeo"; id: string; name?: string } | null = null
     $: if (!$playerVideos[id]) getProjectData()
@@ -24,6 +29,9 @@
 
     $: video = $playerVideos[id] || data
 
+    // YouTube/Vimeo captions are off by default; the right-bar "Subtitles" button turns them on
+    $: subtitlesOn = subtitlesOnForWindow($currentWindow, $subtitlesEnabled, $playingVideoState, id, outputId)
+
     export let videoData = { muted: true, paused: false, loop: false, duration: 0 }
     export let videoTime = 0
 
@@ -32,12 +40,14 @@
     let actualVideoTime = 0
     let volume = 1
     let lastLive: { time: number; at: number } | null = null
+    let muteSynced = false
 
     let unsubscribe: (() => void) | null = null
     $: if (id && outputId) {
         unsubscribe?.()
         actualVideoTime = 0
         lastLive = null
+        muteSynced = false
         unsubscribe = videoSync(id, outputId, (data) => {
             if (!video) return
 
@@ -57,6 +67,7 @@
 
             if (videoData.loop !== data.loop) videoData.loop = data.loop
             if (videoData.paused !== data.paused) videoData.paused = data.paused
+            muteSynced = true
             if (videoData.muted !== data.muted) videoData.muted = data.muted
             if (data.volume !== undefined && volume !== data.volume) volume = data.volume
         })
@@ -67,12 +78,16 @@
     })
 </script>
 
-{#if video?.type === "youtube"}
+{#if shouldShowOnlineVideoPoster($currentWindow, poster) && (video?.type === "youtube" || video?.type === "vimeo")}
+    <!-- idle slide card (or PDF export): static cover art instead of a live YouTube/Vimeo player.
+         The slide editor, the top-right preview and the output windows play the live player. -->
+    <OnlineVideoPoster {id} />
+{:else if video?.type === "youtube"}
     {#key video.id}
-        <YouTube id={video.id} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} {scrub} {volume} on:loaded on:ended />
+        <YouTube id={video.id} playbackPath={id} {subtitlesOn} {muteSynced} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} {scrub} {volume} on:loaded on:ended />
     {/key}
 {:else if video?.type === "vimeo"}
     {#key video.id}
-        <Vimeo id={video.id} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} {scrub} {volume} on:loaded />
+        <Vimeo id={video.id} {subtitlesOn} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} {scrub} {volume} on:loaded />
     {/key}
 {/if}

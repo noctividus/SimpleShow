@@ -40,6 +40,7 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     quit: { label: "main.quit", icon: "close", iconColor: "#ff5454" },
     settings: { label: "menu.settings", icon: "settings", iconColor: "var(--secondary)" },
     about: { label: "main.about", icon: "info" },
+    open_logs_folder: { label: "actions.open_logs_folder", icon: "folder" },
     shortcuts: { label: "popup.shortcuts", icon: "shortcut", shortcuts: ["Ctrl+?"] },
     rename: { label: "actions.rename", icon: "rename", iconColor: "#6effbe", shortcuts: ["F2"] },
     delete: { label: "actions.delete", icon: "delete", iconColor: "#ff5454", shortcuts: ["Del"] },
@@ -102,7 +103,6 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     duplicate: { label: "actions.duplicate", icon: "duplicate", iconColor: "#97c7ff", shortcuts: ["Ctrl+D"] },
     make_unique: { label: "actions.make_unique", icon: "make_unique", iconColor: "#97c7ff" },
     mark_played: { label: "actions.mark_played", icon: "check", iconColor: "var(--text)" },
-    section: { label: "new.section", icon: "section", iconColor: "var(--secondary)" },
     copy_to_template: { label: "actions.convert_to_template", icon: "templates", iconColor: "#97c7ff" },
     // SORT
     sort_shows_by: { label: "sort.sort_by", icon: "sort", iconColor: "#979aff", items: ["LOAD_sort_shows"] },
@@ -115,6 +115,7 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     remove_group: { label: "actions.remove_group_short", tooltip: "actions.remove_group", icon: "delete", iconColor: "#ff9b54", shortcuts: ["Del"] },
     delete_slide: { label: "actions.delete_slide_short", tooltip: "actions.delete_slide", icon: "delete", iconColor: "#ff5454" },
     delete_group: { label: "actions.delete_group", icon: "delete", iconColor: "#ff5454", shortcuts: ["Del"] },
+    delete_all_slides: { label: "actions.delete_all_slides", icon: "delete", iconColor: "#ff5454" },
     manage_groups: { label: "popup.manage_groups", icon: "edit", iconColor: "#97c7ff" },
     manage_metadata: { label: "popup.manage_metadata", icon: "edit", iconColor: "#97c7ff" },
     slideGroups: { label: "context.changeGroup", icon: "groups", iconColor: "#ff97d9", items: ["rename", "recolor", "SEPARATOR", "LOAD_slide_groups"] },
@@ -131,7 +132,6 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     view_simple: { label: "show.simple", icon: "simple" },
     view_groups: { label: "show.groups", icon: "groups" },
     view_grouped: { label: "show.grouped", icon: "grouped" },
-    view_list: { label: "show.list", icon: "list" },
     // SLIDE
     slide_transition: { label: "popup.transition", icon: "transition", iconColor: "#ffd5bb" },
     disable: { label: "actions.disable", icon: "disable", iconColor: "#ff5454" },
@@ -226,7 +226,7 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     file: ["save", "import_more", "export_more", "SEPARATOR", "quit"],
     edit: ["undo", "redo", "history", "SEPARATOR", "cut", "copy", "paste", "delete", "SEPARATOR", "selectAll"], // , "cut"
     view: ["focus_mode", "fullscreen"], // , "resetZoom", "zoomIn", "zoomOut"
-    help: ["quick_search", "shortcuts", "docs", "quick_start_guide", "about"],
+    help: ["quick_search", "shortcuts", "docs", "quick_start_guide", "about", "SEPARATOR", "open_logs_folder"],
     // MAIN
     // default: ["save", "settings", "history", "SEPARATOR", "about", "quit"],
     default: ["quick_search"],
@@ -262,6 +262,7 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     // , "changeCategory" ? edit with rename & categories...
     // , "SEPARATOR", "export"
     drawer_show_button: ["GROUP_open", "tag_set", "tag_filter", "SEPARATOR", "rename", "duplicate", "delete"], // "GROUP_rename"
+    sidebar_show_button: ["rename", "duplicate", "delete", "SEPARATOR", "delete_all_slides"],
     drawer_show_button_readonly: ["tag_filter"],
     drawer_new_show: ["newShow"],
     // media / audio
@@ -299,13 +300,13 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     interaction_input: ["GROUP_edit", "duplicate", "delete"],
 
     // PROJECT
-    projects: ["newProject", "newFolder", "SEPARATOR", "sort_projects_by"],
+    projects: ["newShowPopup", "newFolder", "SEPARATOR", "sort_projects_by"],
     projectTab: ["close"],
-    project: ["newShowPopup", "section"], // "newShow"(empty) , "newPrivateShow"
+    project: ["newShowPopup"], // "newShow"(empty) , "newPrivateShow"
     project_button: ["GROUP_rename_only", "duplicate", "delete", "SEPARATOR", "copy_to_template", "SEPARATOR", "archive"], // "open", // "GROUP_rename"
     project_button_readonly: [],
     project_template: ["GROUP_edit", "rename", "delete"],
-    folder: ["GROUP_rename_only", "delete", "SEPARATOR", "newProject", "newFolder"],
+    folder: ["GROUP_rename_only", "delete", "SEPARATOR", "newShowPopup", "newFolder"],
     folder_readonly: ["sort_projects_by"],
     folder_noediting: ["newProject", "newFolder"],
     project_media: ["play", "play_no_audio", "play_no_filters", "SEPARATOR", "remove", "SEPARATOR", "mark_played"],
@@ -313,9 +314,8 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     project_player: ["remove"],
     // "delete" removed as too many users thought it just removed the show from the project
     // "duplicate" removed as it was people did not get that it only duplicated the reference in project, and not the entire show (keyboard / menu bar shortcuts can be used)
-    project_show: ["GROUP_rename_only", "remove", "SEPARATOR", "mark_played", "private"],
+    project_show: ["GROUP_rename_only", "remove", "delete_all_slides", "SEPARATOR", "mark_played", "private"],
     project_show_placeholder: ["remove"],
-    project_section: ["GROUP_recolor", "remove"],
     project_effect: ["remove"],
     project_pdf: ["remove", "SEPARATOR", "mark_played"],
     project_ppt: ["remove", "SEPARATOR", "mark_played"],
@@ -323,7 +323,7 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     project_camera: ["remove"],
     project_ndi: ["remove"],
     project_folder: ["remove"], // "rename",
-    shows: ["newSlide", "selectAll"],
+    shows: ["newSlide", "selectAll", "SEPARATOR", "delete_all_slides"],
     // TIMER
     // timer: ["GROUP_edit", "play"], // , "reset"
     // VARIABLE
@@ -336,8 +336,8 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
 
     // SHOWS
     // , "copy", "paste"
-    slide: ["GROUP_edit", "slideGroups", "actions", "bind_to", "format", "remove_layers", "slide_transition", "disable", "SEPARATOR", "duplicate", "make_unique", "GROUP_slide_remove"],
-    slideChild: ["GROUP_edit", "slideGroups", "actions", "bind_to", "format", "remove_layers", "slide_transition", "disable", "SEPARATOR", "duplicate", "make_unique", "GROUP_slide_remove"],
+    slide: ["GROUP_edit", "slideGroups", "actions", "bind_to", "format", "remove_layers", "slide_transition", "disable", "SEPARATOR", "duplicate", "make_unique", "GROUP_slide_remove", "delete_all_slides"],
+    slideChild: ["GROUP_edit", "slideGroups", "actions", "bind_to", "format", "remove_layers", "slide_transition", "disable", "SEPARATOR", "duplicate", "make_unique", "GROUP_slide_remove", "delete_all_slides"],
     slideFake: ["convert_to_regular"],
     slideFocus: ["editSlideText"],
     group: ["GROUP_rename_recolor", "lock_group", "SEPARATOR", "selectAll", "SEPARATOR", "duplicate", "delete_group"],
@@ -345,7 +345,7 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     metadata_tools: ["manage_metadata"],
     // global_group: ["rename"],
     layout: ["GROUP_rename_only", "duplicate", "remove"],
-    slideViews: ["view_grid", "view_list", "SEPARATOR", "view_simple", "view_groups", "view_grouped"],
+    slideViews: ["view_grid", "view_simple", "view_groups", "view_grouped"],
     tag: ["GROUP_rename_recolor", "delete"],
     edit_custom_action: ["edit"],
 
@@ -368,8 +368,6 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     effect_item: ["hide", "SEPARATOR", "duplicate", "delete"],
     table_context: ["delete_row", "delete_col"],
 
-    // TIMELINE
-    timeline_node: ["delete"],
 
     // CALENDAR
     event: ["GROUP_edit", "duplicate", "delete", "delete_all"],

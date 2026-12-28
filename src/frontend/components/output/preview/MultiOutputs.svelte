@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
-    import { activePage, activeRecording, activeStyle, audioChannelsData, dictionary, outputs, rtmpStatus, selected, settingsTab, special, streamStats, styles, toggleOutputEnabled } from "../../../stores"
+    import { activeRecording, activeStyle, audioChannelsData, dictionary, outputs, rtmpStatus, selected, special, streamStats, styles, toggleOutputEnabled } from "../../../stores"
+    import { openSettings } from "../../../utils/settingsModal"
     import { translateText } from "../../../utils/language"
     import { stopMediaRecorder } from "../../drawer/live/recorder"
     import { openDrawer } from "../../edit/scripts/edit"
@@ -58,8 +59,7 @@
             const outputId = e.target.closest(".outputPreview")?.id
             const output = $outputs[outputId]
             activeStyle.set(output?.style || "")
-            settingsTab.set("styles")
-            activePage.set("settings")
+            openSettings("styles")
             return
         }
 

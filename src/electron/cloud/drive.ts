@@ -412,6 +412,11 @@ export async function syncDataDrive(data: DriveData) {
                     return
                 }
 
+                // keep sidebar folder / manual order stored in the local shows index
+                const previousShow: any = localShows?.[id]
+                if (!trimmedShow.folder && previousShow?.folder) trimmedShow.folder = previousShow.folder
+                if (typeof trimmedShow.order !== "number" && typeof previousShow?.order === "number") trimmedShow.order = previousShow.order
+
                 shows[id] = trimmedShow
                 downloadCount++
 

@@ -2,23 +2,6 @@ import { get } from "svelte/store"
 import { Main } from "../../../types/IPC/Main"
 import { sendMain } from "../../IPC/main"
 import { timecode } from "../../stores"
-import { getActiveTimelinePlayback } from "./TimelinePlayback"
-
-export function updateTimelineTime(timeMs: number) {
-    const active = getActiveTimelinePlayback("project")
-    if (!active) return
-
-    active.setTime(timeMs)
-}
-
-export function updateTimelineStatus(status: "play" | "pause" | "stop") {
-    const active = getActiveTimelinePlayback("project")
-    if (!active) return
-
-    if (status === "play") active.play(true)
-    else if (status === "pause") active.pause(true)
-    else if (status === "stop") active.pause(true)
-}
 
 let ltcContext: AudioContext | null = null
 function getLTCContext(): AudioContext {

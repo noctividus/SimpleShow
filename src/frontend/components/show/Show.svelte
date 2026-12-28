@@ -1,19 +1,16 @@
 <script lang="ts">
-    import { activeProject, activeShow, autoOpenedTimeline, projects, resized, showsCache, special } from "../../stores"
-    import { DEFAULT_WIDTH } from "../../utils/common"
+    import { activeShow, selected } from "../../stores"
+    import { ondrop } from "../helpers/drop"
     import { createGlobalTimerFromLocalTimer } from "../drawer/timers/timers"
     import Splash from "../main/Splash.svelte"
     import Center from "../system/Center.svelte"
     import Layouts from "../slide/Layouts.svelte"
-    import Resizeable from "../system/Resizeable.svelte"
-    import Timeline from "../timeline/Timeline.svelte"
     import AudioPreview from "./AudioPreview.svelte"
     import EffectPreview from "./effect/EffectPreview.svelte"
     import FolderShow from "./folder/FolderShow.svelte"
     import MediaPreview from "./media/MediaPreview.svelte"
     import PdfPreview from "./pdf/PdfPreview.svelte"
     import PowerPointPreview from "./ppt/PowerPointPreview.svelte"
-    import Section from "./Section.svelte"
     import ShowNotes from "./ShowNotes.svelte"
     import Slides from "./Slides.svelte"
 
@@ -22,50 +19,36 @@
     // check for timer & create global
     $: if (show?.id) createGlobalTimerFromLocalTimer(show?.id)
 
-    $: position = $projects[$activeProject || ""]?.shows?.findIndex((a) => a.id === show?.id)
-
-    // TIMELINE
-
-    $: currentShow = show && (show.type || "show") === "show" ? $showsCache[show.id] : null
-    $: layoutId = currentShow?.settings?.activeLayout || null
-    $: hasTimelineContent = ((layoutId && currentShow?.layouts?.[layoutId]?.timeline?.actions?.length) || 0) > 0
-
-    $: if ($autoOpenedTimeline && ($resized.timeline || 0) > 40) autoOpenedTimeline.set(false)
-
-    let previousShow = ""
-    let previousHasContent = false
-    $: {
-        const currentShow = show ? `${show.id}_${layoutId}` : ""
-        const showChanged = currentShow !== previousShow
-        previousShow = currentShow
-
-        if (hasTimelineContent) {
-            if ((showChanged || !previousHasContent) && !$special.timelineActive) autoOpenTimeline()
-        } else if ($autoOpenedTimeline && $special.timelineActive) {
-            autoOpenTimeline(false)
+    function handleShowAreaDrop(e: DragEvent) {
+        const files: File[] = []
+        if (e.dataTransfer?.items) {
+            for (let i = 0; i < e.dataTransfer.items.length; i++) {
+                if (e.dataTransfer.items[i].kind === "file") {
+                    const f = e.dataTransfer.items[i].getAsFile()
+                    if (f) files.push(f)
+                }
+            }
+        } else if (e.dataTransfer?.files) {
+            for (let i = 0; i < e.dataTransfer.files.length; i++) files.push(e.dataTransfer.files[i])
         }
-        previousHasContent = hasTimelineContent
+        if (!files.length) return
+        selected.set({ id: "files", data: files })
+        ondrop(e, "show_area")
     }
 
-    function autoOpenTimeline(open = true) {
-        special.update((a) => ({ ...a, timelineActive: open }))
-        autoOpenedTimeline.set(open)
-        resized.update((a) => ({ ...a, timeline: open ? 40 : DEFAULT_WIDTH }))
-    }
+
 </script>
 
 <div class="double">
-    <div id="showArea" class="main">
+    <div id="showArea" class="main" on:dragover|preventDefault on:drop|preventDefault={handleShowAreaDrop}>
         {#if show}
             {#if show.type === "video" || show.type === "image" || show.type === "player"}
                 <MediaPreview />
             {:else if show.type === "audio"}
                 <AudioPreview active={$activeShow} />
             {:else if show.type === "section"}
-                {#key position !== undefined}
-                    <!-- update content when moving position in project -->
-                    <Section section={show} />
-                {/key}
+                <!-- Project sections were removed: a legacy section item just shows its name -->
+                <Center faded><p>{show.name || ""}</p></Center>
 
             {:else if show.type === "effect"}
                 <EffectPreview {show} />
@@ -98,16 +81,6 @@
 
     {#if show && (show.type || "show") === "show"}
         <ShowNotes />
-
-        <!-- || $showsCache[show.id || ""]?.layouts[$showsCache[show.id || ""]?.settings?.activeLayout || ""]?.timeline?.actions?.length -->
-        {#if $special.timelineActive}
-            <Resizeable id="timeline" side="bottom" maxWidth={DEFAULT_WIDTH} minWidth={40}>
-                {#key $activeShow || layoutId}
-                    <!-- || !$special.timelineActive -->
-                    <Timeline type="show" isClosed={$resized.timeline <= 40} />
-                {/key}
-            </Resizeable>
-        {/if}
     {/if}
 </div>
 

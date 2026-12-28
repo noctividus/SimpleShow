@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
     import type { DrawerTabIds } from "../../../types/Tabs"
-    import { activeDrawerTab, activeEdit, activeFocus, activePage, activePopup, activeProject, activeShow, activeTriggerFunction, dictionary, drawer, drawerOpenedInEdit, drawerTabsData, focusMode, labelsDisabled, mediaOptions, os, previousShow, projects, quickTextCache, selected, showsCache } from "../../stores"
-    import { DEFAULT_DRAWER_HEIGHT, DEFAULT_WIDTH, MENU_BAR_HEIGHT } from "../../utils/common"
+    import { activeDrawerTab, activeEdit, activeFocus, activePage, activePopup, activeProject, activeShow, activeTriggerFunction, dictionary, drawer, drawerOpenedInEdit, drawerTabsData, focusMode, labelsDisabled, mediaOptions, previousShow, projects, quickTextCache, selected, showsCache } from "../../stores"
+    import { DEFAULT_DRAWER_HEIGHT, DEFAULT_WIDTH } from "../../utils/common"
     import { startResizing, stopResizing } from "../../utils/cursor"
     import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
@@ -29,7 +29,7 @@
 
     const minHeight = 40
     const topHeight = 40
-    let maxHeight = window.innerHeight - topHeight - ($os.platform === "win32" ? MENU_BAR_HEIGHT - 0.3 : 0)
+    let maxHeight = window.innerHeight - topHeight
     $: height = $drawer.height
 
     let move = false
@@ -39,7 +39,7 @@
 
         startResizing("ns-resize")
 
-        maxHeight = window.innerHeight - topHeight - ($os.platform === "win32" ? MENU_BAR_HEIGHT - 0.3 : 0)
+        maxHeight = window.innerHeight - topHeight
         mouse = {
             x: e.clientX,
             y: e.clientY,

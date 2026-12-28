@@ -11,12 +11,12 @@ import { addToPos } from "./mover"
 import { deselect } from "./select"
 import { getFileName } from "./media"
 
-export type DropAreas = "all_slides" | "slides" | "slide" | "edit" | "shows" | "project" | "projects" | "scenes" | "navigation" | "audio_playlist" | "effects_library"
+export type DropAreas = "all_slides" | "slides" | "slide" | "show_area" | "edit" | "shows" | "project" | "projects" | "scenes" | "navigation" | "audio_playlist" | "effects_library"
 
 const areas = {
     slides: ["media", "player", "urls", "audio", "audio_effect", "sound", "effect", "screen", "ndi", "camera", "microphone", "category_audio", "audio_stream", "metronome", "show", "global_timer", "variable", "midi", "action", "omt", "blackmagic", "scene"], // group
     // slide: ["sound", "camera"], // "media",
-    // projects: ["folder"],
+    projects: ["folder", "show_drawer"],
     project: ["show_drawer", "media", "audio", "audio_effect", "player", "effect", "screen", "ndi", "camera", "omt", "blackmagic"],
     scenes: ["camera", "screen", "ndi", "omt", "blackmagic"],
     edit: ["media", "global_timer", "variable", "camera", "screen", "ndi", "omt", "blackmagic"],
@@ -24,7 +24,7 @@ const areas = {
     // media_drawer: ["file"],
 }
 const areaChildren = {
-    projects: ["folder", "project"],
+    projects: ["folder", "project", "show_drawer"],
     project: ["show", "media", "audio", "audio_effect", "show_drawer", "player", "action"],
     slides: ["slide", "effect", "screen", "ndi", "camera", "microphone", "media", "player", "urls", "audio", "audio_effect", "show", "omt", "blackmagic"],
     navigation: ["show", "show_drawer", "media", "audio", "audio_effect", "action", "global_timer", "variable"],
@@ -42,7 +42,28 @@ export function validateDrop(id: string, selectedId: SelectIds | null, children 
 export async function ondrop(e: any, id: string) {
     // let data: string = e.dataTransfer.getData("text")
     const h = { id: null, location: { page: get(activePage) } }
-    const sel = get(selected)
+    let sel = get(selected)
+
+    if (sel.id === "files" && Array.isArray(sel.data) && sel.data.length) {
+        const originalPaths = sel.data.map((f: any) => f?.path || window.api?.showFilePath?.(f) || "")
+        if (originalPaths.some(Boolean)) {
+            const resolved = await requestMain(Main.RESOLVE_DROPPED_MEDIA_PATHS, { paths: originalPaths })
+            if (resolved?.canceled) {
+                deselect()
+                return
+            }
+            if (resolved?.paths?.length === sel.data.length) {
+                sel = {
+                    ...sel,
+                    data: sel.data.map((f: any, idx: number) => {
+                        const resolvedPath = resolved.paths[idx]
+                        if (!resolvedPath) return f
+                        return { path: resolvedPath, name: getFileName(resolvedPath) || f?.name || "", type: f?.type || "" }
+                    })
+                }
+            }
+        }
+    }
 
     let elem: HTMLElement | null = null
     if (e !== null) {

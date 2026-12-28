@@ -1,20 +1,15 @@
 <script lang="ts">
-    import { createEventDispatcher, onDestroy, onMount } from "svelte"
+    import { createEventDispatcher, onMount } from "svelte"
     import { fade } from "svelte/transition"
     import type { ProjectShowRef, Tree } from "../../../types/Projects"
     import type { ShowType } from "../../../types/Show"
     import { addProjectItem, addToProject, updateRecentlyAddedFiles } from "../../converters/project"
-    import { actions, activeFocus, activePopup, activeProject, activeShow, contextActive, quickSearchActive, drawer, editingProjectTemplate, focusMode, fullColors, playerVideos, popupData, projects, projectTemplates, projectView, recentFiles, selected, special } from "../../stores"
+    import { activePopup, activeProject, activeShow, contextActive, quickSearchActive, drawer, editingProjectTemplate, focusMode, playerVideos, popupData, projects, projectTemplates, projectView, recentFiles, selected } from "../../stores"
     import { getAccess } from "../../utils/profile"
-    import { getActionIcon } from "../actions/actions"
-    import { getTimeUntilClock } from "../drawer/timers/timers"
     import { clone } from "../helpers/array"
-    import { brightenDarkColor, fadeColor, getContrast } from "../helpers/color"
-    import { history } from "../helpers/history"
     import Icon from "../helpers/Icon.svelte"
     import { getExtension, getFileName, getMediaType, removeExtension } from "../helpers/media"
     import T from "../helpers/T.svelte"
-    import { joinTimeBig } from "../helpers/time"
     import FloatingInputs from "../input/FloatingInputs.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import ShowButton from "../inputs/ShowButton.svelte"
@@ -81,19 +76,11 @@
         return type
     }
 
-    function addSection() {
-        let activeShowIndex = $activeShow?.index !== undefined ? $activeShow?.index + 1 : null
-        let index: number = activeShowIndex ?? projectItemsList.length ?? 0
-        history({ id: "UPDATE", newData: { key: "shows", index }, oldData: { id: projectId }, location: { page: "show", id: "section" + (isTemplate ? "_template" : "") } })
-    }
-
-
     $: activeProjectParent = $activeProject ? currentProject?.parent || "" : ""
     $: projectReadOnly = readOnly || profile[activeProjectParent] === "read" || tree.find((a) => a.id === activeProjectParent)?.readOnly
 
     $: projectItemsList = currentProject?.shows || []
 
-    $: lessVisibleSection = projectItemsList.length > 10 || projectItemsList.length < 1 || projectItemsList.some((a) => a.type === "section")
 
     let shouldPasteText = false
     $: if (currentProject && !currentProject.shows?.length && !isTemplate) checkClipboard()
@@ -178,23 +165,6 @@
             return a
         })
     })
-
-    // update today
-    let today = new Date()
-    const interval = setInterval(() => {
-        today = new Date()
-    }, 1000)
-    onDestroy(() => clearInterval(interval))
-
-    let closestTime = 0
-    $: {
-        closestTime = 0
-        projectItemsList?.find((a) => {
-            const timeLeft = getTimeUntilClock(a.data?.time, today)
-            if (timeLeft > 0 && (!closestTime || timeLeft < closestTime)) closestTime = timeLeft
-        })
-    }
-
     // remove files already in project - max 5
     $: recommended = $recentFiles.projectMedia
         .filter((a) => !projectItemsList.find((b) => b.id === a || b.name === removeExtension(getFileName(a))))
@@ -251,8 +221,6 @@
         }
     }
 
-    $: activeIndex = $focusMode ? $activeFocus.index : $activeShow?.index
-    $: activeId = $focusMode ? $activeFocus.id : $activeShow?.id
 </script>
 
 <svelte:window on:mousedown={mousedown} on:keydown|capture={handleKeydown} />
@@ -263,78 +231,23 @@
         <DropArea id="project" selectChildren hoverTimeout={150} let:fileOver file>
             {#if projectItemsList.length}
                 {#each splittedProjectsList as splittedItemsList}
-                    {@const isCollapsed = currentProject?.sectionsCollapsed && splittedItemsList.items?.[0]?.type === "section" && !splittedItemsList.items?.some((a) => (activeIndex === undefined ? a.id === activeId : a.index === activeIndex))}
+                    <!-- legacy "sectionsCollapsed" is ignored so shows inside a collapsed section stay visible -->
 
-                    <div class="listSection" style="{splittedItemsList.color ? `--border-color: ${splittedItemsList.color};` : ''}{isCollapsed && splittedItemsList.items.length > 1 ? 'border-bottom: 3px solid var(--primary-lighter);' : ''}">
+                    <div class="listSection" style="{splittedItemsList.color ? `--border-color: ${splittedItemsList.color};` : ''}">
                         {#each splittedItemsList.items as show, i}
                             {@const index = show.index ?? 0}
-                            {@const triggerAction = show.data?.settings?.triggerAction || $special.sectionTriggerAction}
                             {@const isFirst = i === 0}
                             {@const isLast = i === splittedItemsList.items.length - 1}
                             {@const borderRadiusStyle = `${isFirst ? "border-top-right-radius: 10px;" : ""}${isLast ? "border-bottom-right-radius: 10px;" : ""}`}
-                            {@const sectionTime = show.data?.time ? getTimeUntilClock(show.data.time, today) : 0}
-                            {@const isActive = show.type === "section" ? ($focusMode ? $activeFocus.id === show.id : $activeShow?.id === show.id) : false}
                             {@const isLocked = show.type === "section" && currentProject?.sectionsLocked}
 
-                            {#if isCollapsed && i > 0}
-                                <!-- hide collapsed items (except for the section itself) -->
-                            {:else if show.type === "DIVIDER"}
+                            {#if show.type === "DIVIDER"}
                                 <div style="border-top: 1px solid var(--primary-lighter);margin: 5px 0;"></div>
+                            {:else if show.type === "section"}
+                                <!-- legacy project section items are not shown (section feature removed) -->
                             {:else}
                                 <SelectElem id="show" dropAbove={isFirst} triggerOnHover data={projectSelectData[index]} shiftRange={projectSelectData} {fileOver} borders="edges" trigger="column" draggable={!isLocked} selectable={!isLocked}>
-                                    {#if show.type === "section"}
-                                        <MaterialButton
-                                            {isActive}
-                                            class="section {projectReadOnly || isLocked ? '' : `context #project_section ${show.color ? 'color-border' : ''}`}"
-                                            style="{borderRadiusStyle}justify-content: left;background-color: var(--primary-darkest);border-top: 1px solid var(--primary-lighter);padding: 0.1em 1em;{$fullColors ? `background-color: ${show.color || 'var(--primary-darker)'} !important;color: ${getContrast(show.color || '')};` : `background-color: ${fadeColor(show.color || '', 0.2)} !important;color: ${show.color ? brightenDarkColor(show.color) : ''};`}"
-                                            on:click={(e) => {
-                                                if (e.detail.ctrl) return
-                                                if ($focusMode) activeFocus.set({ id: show.id, index, type: show.type })
-                                                else activeShow.set({ ...show, index })
-                                            }}
-                                            tab
-                                        >
-                                            {#if sectionTime}
-                                                <span style="font-weight: normal;">
-                                                    <span style="opacity: 0.7;">{show.data.time}</span>
-                                                    <!-- && sectionTime < 3600 -->
-                                                    {#if sectionTime > 0 && closestTime === sectionTime}
-                                                        <span style="color: var(--secondary);">{joinTimeBig(sectionTime)}</span>
-                                                    {/if}
-                                                </span>
-                                            {/if}
-
-                                            <p style="min-height: 10px;max-width: 97%;">
-                                                {#if show.name?.length}
-                                                    {show.name}
-                                                {:else}
-                                                    <span style="opacity: 0.5;"><T id="main.unnamed" /></span>
-                                                {/if}
-                                            </p>
-
-                                            {#if show.notes?.length}
-                                                <p style="opacity: 0.5;font-weight: normal;font-size: 0.9em;max-width: 50%;">{show.notes}</p>
-                                            {/if}
-
-                                            {#if triggerAction && $actions[triggerAction]}
-                                                <span style="display: flex;position: absolute;inset-inline-end: 7px;" data-title={$actions[triggerAction].name}>
-                                                    <Icon id={getActionIcon(triggerAction)} size={0.8} white />
-                                                </span>
-                                            {/if}
-
-                                            {#if isActive}
-                                                <span class="arrow">
-                                                    <Icon id="next" white />
-                                                </span>
-                                            {:else if isCollapsed && splittedItemsList.items.length > 1}
-                                                <span class="arrow">
-                                                    <Icon id="add" size={0.8} white />
-                                                </span>
-                                            {/if}
-                                        </MaterialButton>
-                                    {:else}
                                         <ShowButton id={show.id} {show} {index} class={projectReadOnly ? "" : `context #${`project_${getContextMenuId(show.type)}`}`} style={borderRadiusStyle} icon isProject />
-                                    {/if}
                                 </SelectElem>
                             {/if}
                         {/each}
@@ -473,21 +386,12 @@
                     <p><T id="popup.import" /></p>
                 </div>
             </MaterialButton>
-
-            <div class="group-spacer" />
-
-            <MaterialButton variant="outlined" icon="section" title="new.section" disabled={currentProject?.sectionsLocked} on:click={addSection} white={lessVisibleSection}>
-                <div class="label">
-                    <p><T id="new.section" /></p>
-                    <!-- <p class="description" data-title={translateText("tabs.sections_info")}><T id="tabs.sections_info" /></p> -->
-                </div>
-            </MaterialButton>
         </div>
     {/if}
 
     <FloatingInputs gradient style="width: 50px;height: 50px;border: none;">
         <!-- {addMenuOpen ? 'border-color: white;' : ''} -->
-        <MaterialButton class="addButton" title={addMenuOpen ? "actions.close" : "context.addToProject"} style="width: 50px;height: 50px;" on:click={() => (addMenuOpen = !addMenuOpen)} on:dblclick={() => (addMenuOpen ? null : addSection())}>
+        <MaterialButton class="addButton" title={addMenuOpen ? "actions.close" : "context.addToProject"} style="width: 50px;height: 50px;" on:click={() => (addMenuOpen = !addMenuOpen)}>
             <Icon id="add" size={1.5} style={addMenuOpen ? "transform: rotate(135deg);" : ""} white />
         </MaterialButton>
     </FloatingInputs>

@@ -1,5 +1,6 @@
+import { cancelYouTubeDownload, downloadYouTubeVideo } from "../utils/youtubeDownload"
 import type { BrowserWindow, DesktopCapturerSource } from "electron"
-import { app, desktopCapturer, screen, shell, systemPreferences } from "electron"
+import { app, desktopCapturer, dialog, screen, shell, systemPreferences } from "electron"
 import os from "os"
 import path from "path"
 import { getMainWindow, isProd, mainWindow, maximizeMain, setGlobalMenu } from ".."
@@ -17,6 +18,7 @@ import { deleteBackup, getBackups, restoreFiles } from "../data/backup"
 import { getLocalIPs } from "../data/bonjour"
 import { checkIfMediaDownloaded, downloadMedia } from "../data/downloadMedia"
 import { importShow } from "../data/import"
+import { cancelMainImportJob } from "../data/importJobs"
 import { save } from "../data/save"
 import { _store, appDataPath, config, createStores, getStore, getStoreValue, setStoreValue } from "../data/store"
 import { captureSlide, doesMediaExist, getThumbnail, getThumbnailFolderPath, pdfToImage, saveImage } from "../data/thumbnails"
@@ -30,6 +32,8 @@ import { downloadFfmpeg, resolveFfmpegPath } from "../streaming/ffmpegManager"
 import { processAudioData, timecodeStart, timecodeStop, updateTimecodeValue } from "../timecode/timecode"
 import { apiReturnData, emitOSC, startWebSocketAndRest, stopApiListener } from "../utils/api"
 import { closeMain } from "../utils/close"
+import { logInfo, logWarn } from "../utils/appLogger"
+import { ensureLogsDirectory, mirrorErrorLog, receiveRendererLog } from "../utils/crashLogging"
 import { addToMediaFolder, bundleMediaFiles, createFolder, getDataFolderPath, getDataFolderRoot, getFileInfo, getMediaCodec, getMediaSyncFolderPath, getMediaTracks, getPaths, getSimularPaths, loadFile, loadShowsAsync, locateMediaFile, openInSystem, readExifData, readFile, readFolderContent, selectFiles, selectFilesDialog, selectFolder, setMediaSyncFolderPath, writeFile } from "../utils/files"
 import { listGraphicsDevices } from "../utils/gpu"
 import { getMachineId } from "../utils/helpers"
@@ -38,6 +42,7 @@ import { closeMidiInPorts, getMidiInputs, getMidiOutputs, receiveMidi, sendMidi 
 import { deleteShows, deleteShowsNotIndexed, getAllShows, getEmptyShows, refreshAllShows } from "../utils/shows"
 import { correctSpelling } from "../utils/spellcheck"
 import { executeSpotifyCommand, getSpotifyState } from "../utils/spotify"
+import { copyMediaFilesToFolder, needsLocalMediaCopy } from "../utils/volatileMedia"
 import checkForUpdates, { downloadAndInstallUpdate } from "../utils/updater"
 import { sendToMain } from "./main"
 
@@ -80,6 +85,7 @@ export const mainResponses: MainResponses = {
     [Main.DELETE_BACKUP]: (data) => deleteBackup(data),
     [Main.IMPORT]: (data) => startImport(data),
     [Main.IMPORT_FILES]: (data) => importFiles(data),
+    [Main.CANCEL_IMPORT]: (data) => cancelMainImportJob(data?.jobId),
     [Main.SHOW]: (data) => loadShow(data),
     // MAIN
     [Main.SHOWS]: (() => loadShowsAsync()) as any,
@@ -93,8 +99,13 @@ export const mainResponses: MainResponses = {
         config.set("dataPath", data.newPath)
         createStores(data.oldPath)
     },
-    [Main.LOG_ERROR]: (data) => logError(data),
+    [Main.LOG_ERROR]: (data) => {
+        mirrorErrorLog(data, "renderer")
+        logError(data)
+    },
+    [Main.RUNTIME_LOG]: (data) => receiveRendererLog(data),
     [Main.OPEN_LOG]: () => openInSystem(_store.ERROR_LOG?.path || ""),
+    [Main.OPEN_LOGS_FOLDER]: () => openInSystem(ensureLogsDirectory(), true),
     [Main.OPEN_CACHE]: () => openInSystem(getThumbnailFolderPath(), true),
     [Main.OPEN_APPDATA]: () => openInSystem(appDataPath, true),
     [Main.OPEN_FOLDER_PATH]: (folderPath) => openInSystem(folderPath, true),
@@ -231,6 +242,76 @@ export const mainResponses: MainResponses = {
         // apply now rather than lying dormant until some unrelated capture event restarts the encode
         CaptureHelper.Lifecycle.updateEncoderState()
     },
+    [Main.RESOLVE_DROPPED_MEDIA_PATHS]: async (data) => {
+        const paths = Array.isArray(data?.paths) ? data.paths : []
+        const flaggedIndices: number[] = []
+        paths.forEach((p, idx) => {
+            if (needsLocalMediaCopy(p)) flaggedIndices.push(idx)
+        })
+        if (!flaggedIndices.length) return { canceled: false, paths }
+
+        const win = mainWindow || getMainWindow()
+        const count = flaggedIndices.length
+        const plural = count === 1 ? "file is" : `${count} files are`
+        const msgOptions: Electron.MessageBoxOptions = {
+            type: "warning",
+            title: "Copy Media to Local Folder?",
+            message: `${count === 1 ? "This dropped" : "These dropped"} ${plural} in a temporary folder or on an external/network location.`,
+            detail: "SimpleShow stores a reference to each file on disk. Files in Temp, on USB drives, or on network shares may go missing later. Choose a permanent folder to copy them into?",
+            buttons: ["Choose Folder...", "Keep Original Location", "Cancel"],
+            defaultId: 0,
+            cancelId: 2,
+            noLink: true
+        }
+        const { response } = win ? await dialog.showMessageBox(win, msgOptions) : await dialog.showMessageBox(msgOptions)
+        if (response === 2) return { canceled: true, paths: [] }
+        if (response === 1) return { canceled: false, paths }
+
+        const openOptions: Electron.OpenDialogOptions = {
+            title: "Choose folder to save media",
+            defaultPath: app.getPath("documents"),
+            properties: ["openDirectory", "createDirectory"]
+        }
+        const picked = win ? await dialog.showOpenDialog(win, openOptions) : await dialog.showOpenDialog(openOptions)
+        if (picked.canceled || !picked.filePaths.length) return { canceled: true, paths: [] }
+
+        const destDir = picked.filePaths[0]
+        const resolvedPaths = copyMediaFilesToFolder(paths, flaggedIndices, destDir)
+        return { canceled: false, paths: resolvedPaths }
+    },
+    [Main.PROMPT_DOWNLOAD_YOUTUBE]: async () => {
+        const win = mainWindow || getMainWindow()
+        const openOptions: Electron.OpenDialogOptions = {
+            title: "Choose folder to save YouTube video",
+            defaultPath: app.getPath("documents"),
+            properties: ["openDirectory", "createDirectory"]
+        }
+        const picked = win ? await dialog.showOpenDialog(win, openOptions) : await dialog.showOpenDialog(openOptions)
+        if (picked.canceled || !picked.filePaths.length) return { canceled: true, destDir: "" }
+        return { canceled: false, destDir: picked.filePaths[0] }
+    },
+    [Main.DOWNLOAD_YOUTUBE_VIDEO]: async (data) => {
+        const downloadId = data?.downloadId || ""
+        return downloadYouTubeVideo(data.url, data.destDir, {
+            videoId: data.videoId,
+            title: data.title,
+            userDataPath: app.getPath("userData"),
+            downloadId,
+            onProgress: (progress) => {
+                if (!downloadId) return
+                sendToMain(ToMain.YOUTUBE_DOWNLOAD_PROGRESS, {
+                    downloadId,
+                    percent: progress.percent,
+                    status: progress.status,
+                    indeterminate: progress.indeterminate,
+                    stage: progress.stage
+                })
+            }
+        })
+    },
+    [Main.CANCEL_YOUTUBE_DOWNLOAD]: async (data) => {
+        return { canceled: cancelYouTubeDownload(data?.downloadId || "") }
+    },
     [Main.FFMPEG_DOWNLOAD]: async () => {
         try {
             await downloadFfmpeg((progress) => {
@@ -249,17 +330,17 @@ export const mainResponses: MainResponses = {
 /// ///////
 
 // IMPORT
-export async function startImport(data: { channel: string; format: { name: string; extensions: string[] } }) {
+export async function startImport(data: { channel: string; format: { name: string; extensions: string[] }; options?: { stripFormatting?: boolean; targetShowId?: string; insertIndex?: number } }) {
     const files: string[] = await selectFilesDialog("", data.format)
 
     const needsFileAndNoFileSelected = data.format.extensions && !files.length
     if (needsFileAndNoFileSelected) return
 
-    importShow(data.channel, files || null)
+    importShow(data.channel, files || null, data.options)
 }
 
-function importFiles(data: { id: string; paths: string[] }) {
-    importShow(data.id, data.paths)
+function importFiles(data: { id: string; paths: string[]; options?: { stripFormatting?: boolean; targetShowId?: string; insertIndex?: number } }) {
+    importShow(data.id, data.paths, data.options)
 }
 
 // SHOW
@@ -267,6 +348,9 @@ export function loadShow(msg: { id: string; name: string }) {
     const showsFolder = getDataFolderPath("shows")
     const filePath = path.join(showsFolder, (msg.name || msg.id) + ".show")
     const show = loadFile(filePath, msg.id)
+
+    if (!show || show.error || !show.content) logWarn("main", "Show load failed: " + (msg.name || msg.id))
+    else logInfo("main", "Show loaded: " + (msg.name || msg.id))
 
     return show
 }
@@ -399,7 +483,9 @@ const ERROR_FILTER = [
 export function catchErrors() {
     process.on("uncaughtException", (err) => {
         if (ERROR_FILTER.find((a) => err.message.includes(a))) return
-        logError(createLog(err), "main")
+        const log = createLog(err)
+        mirrorErrorLog(log, "main")
+        logError(log, "main")
     })
 }
 

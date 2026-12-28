@@ -17,6 +17,8 @@ export enum ToMain {
     IMAGES_TO_SHOW = "IMAGES_TO_SHOW",
     MEDIA_DOWNLOAD_PROGRESS = "MEDIA_DOWNLOAD_PROGRESS",
     PDF_IMPORT_PROGRESS = "PDF_IMPORT_PROGRESS",
+    IMPORT_PROGRESS = "IMPORT_PROGRESS",
+    YOUTUBE_DOWNLOAD_PROGRESS = "YOUTUBE_DOWNLOAD_PROGRESS",
     RTMP_STATUS = "RTMP_STATUS",
     STREAM_STATS = "STREAM_STATS",
     ICECAST_STATUS = "ICECAST_STATUS",
@@ -49,9 +51,11 @@ export interface ToMainSendPayloads {
     [ToMain.RECENTLY_ADDED_FILES]: { paths: string[] }
     [ToMain.PRESENTATION_STATE]: { id: string; stat: any; info: any }
     [ToMain.CAPTURE_CANVAS]: { input: string; output: string; size: any; extension: string; config: any; id: string }
-    [ToMain.IMAGES_TO_SHOW]: { images: string[]; name: string }
+    [ToMain.IMAGES_TO_SHOW]: { images: string[]; name: string; targetShowId?: string; insertIndex?: number; asMediaSlides?: boolean; jobId?: string }
     [ToMain.MEDIA_DOWNLOAD_PROGRESS]: { url: string; progress: number; total: number; status: "downloading" | "complete" | "error"; name?: string }
     [ToMain.PDF_IMPORT_PROGRESS]: { filePath: string; name: string; progress: number; total: number; status: "importing" | "complete" | "error"; message?: string }
+    [ToMain.IMPORT_PROGRESS]: { jobId: string; status: "start" | "update" | "done" | "error" | "canceled"; detail?: string; current?: number; total?: number; indeterminate?: boolean }
+    [ToMain.YOUTUBE_DOWNLOAD_PROGRESS]: { downloadId: string; percent: number | null; status: string; indeterminate: boolean; stage: string }
     [ToMain.RTMP_STATUS]: { outputId: string; destinations: RtmpStatus }
     [ToMain.STREAM_STATS]: { outputId: string; stats: StreamStats | null }
     [ToMain.ICECAST_STATUS]: { connected: boolean; connecting?: boolean; error?: string }
@@ -62,7 +66,7 @@ export interface ToMainSendPayloads {
     [ToMain.AUDIO_METADATA]: { filePath: string; metadata: ICommonTagsResult }
     [ToMain.GET_DYNAMIC_VALUES]: string[]
     ///
-    [ToMain.IMPORT2]: { channel: string; data: ({ content: Buffer | string | object; name?: string; extension?: string } | string)[] }
+    [ToMain.IMPORT2]: { channel: string; data: ({ content: Buffer | string | object; name?: string; extension?: string } | string)[]; options?: { stripFormatting?: boolean; targetShowId?: string; insertIndex?: number; jobId?: string } }
     [ToMain.SHOW2]: { error?: string; err?: NodeJS.ErrnoException; id: string }
     [ToMain.SAVE2]: { closeWhenFinished: boolean; customTriggers: any }
     [ToMain.REFRESH_SHOWS2]: TrimmedShows

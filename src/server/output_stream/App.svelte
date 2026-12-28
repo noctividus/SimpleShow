@@ -222,13 +222,13 @@
     }
 
     :root {
-        --primary: #242832;
-        --primary-lighter: #2f3542;
-        --primary-darker: #191923;
-        --primary-darkest: #12121c;
-        --text: #f0f0ff;
+        --primary: #16191e;
+        --primary-lighter: #20242b;
+        --primary-darker: #0e1013;
+        --primary-darkest: #0e1013;
+        --text: #f4f2ee;
         --textInvert: #131313;
-        --secondary: #f0008c;
+        --secondary: #e07a38;
         --secondary-opacity: rgba(240, 0, 140, 0.5);
         --secondary-text: #f0f0ff;
 

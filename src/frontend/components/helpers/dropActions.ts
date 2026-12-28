@@ -8,8 +8,9 @@ import type { DropData, Selected } from "../../../types/Main"
 import type { Item, Slide, SlideAction } from "../../../types/Show"
 import { sendMain } from "../../IPC/main"
 import { changeLayout, changeSlideGroups } from "../../show/slides"
-import { actions, actionTags, activeDrawerTab, activeEdit, activePage, activePopup, activeProject, activeShow, alertMessage, audioFolders, audioPlaylists, audioStreams, drawerTabsData, editingProjectTemplate, effectsLibrary, media, mediaFolders, playerVideos, projects, projectTemplates, refreshEditSlide, scenes, shows, showsCache, slidesOptions, timers, timerTags, variables, variableTags } from "../../stores"
+import { actions, actionTags, activeDrawerTab, activeEdit, activePage, activePopup, activeProject, activeShow, alertMessage, audioFolders, audioPlaylists, audioStreams, drawerTabsData, editingProjectTemplate, effectsLibrary, folders, media, mediaFolders, playerVideos, popupData, projects, projectTemplates, refreshEditSlide, saved, scenes, shows, showsCache, sorted, slidesOptions, timers, timerTags, variables, variableTags } from "../../stores"
 import { newToast } from "../../utils/common"
+import { beginImportProgress, finishImportProgress, isImportCanceled, updateImportProgress, yieldToUi } from "../../utils/importProgress"
 import { getAccess } from "../../utils/profile"
 import { audioExtensions, imageExtensions, presentationExtensions, videoExtensions } from "../../values/extensions"
 import { actionData } from "../actions/actionData"
@@ -19,6 +20,7 @@ import { addItem, DEFAULT_ITEM_STYLE } from "../edit/scripts/itemHelpers"
 import { addStageItem } from "../stage/stage"
 import { clone, removeDuplicates } from "./array"
 import { projectDropFolders } from "./drop"
+import { canDropIntoFolder, reorderShowInFolder, type ShowDropPosition } from "../show/showFolders"
 import { history, historyAwait } from "./history"
 import { downloadOnlineMedia, getExtension, getFileName, getMediaLayerType, getMediaStyle, getMediaType, removeExtension } from "./media"
 import { createMediaSlide, insertMediaSlides } from "./mediaSlides"
@@ -43,7 +45,46 @@ function getId(drag: Selected): string {
 type Data = { drag: Selected; drop: DropData }
 type Keys = { shiftKey: boolean; ctrlKey: boolean; altKey: boolean }
 
+function openPowerpointImportPopup(paths: string[], targetShowId?: string, insertIndex?: number) {
+    if (!paths.length) return
+    popupData.set({ paths, ...(targetShowId ? { targetShowId } : {}), ...(insertIndex !== undefined ? { insertIndex } : {}) })
+    activePopup.set("import_powerpoint")
+}
+
+function triggerPdfSlideImport(paths: string[], targetShowId?: string, insertIndex?: number) {
+    paths.forEach((filePath) => {
+        const jobId = beginImportProgress({ detail: getFileName(filePath), indeterminate: true })
+        sendMain(Main.PDF_TO_IMAGE, { filePath, jobId, ...(targetShowId ? { targetShowId } : {}), ...(insertIndex !== undefined ? { insertIndex } : {}), asMediaSlides: true })
+    })
+}
+
 export const dropActions = {
+    show_area: async ({ drag, drop }: Data, h: History, keys?: Keys) => {
+        if (drag.id !== "files" || !drag.data?.length) return
+
+        const current = get(activeShow)
+        const isOpenShow = !!(current?.id && (current.type || "show") === "show" && !get(shows)[current.id]?.locked && get(showsCache)[current.id])
+        const targetShowId = isOpenShow ? current!.id : undefined
+
+        const pdfPaths: string[] = []
+        const pptPaths: string[] = []
+        const remainingFiles: any[] = []
+
+        drag.data.forEach((a: any) => {
+            const filePath = a.path || window.api.showFilePath(a)
+            const extension = getExtension(filePath || a.name)
+            if (extension === "pdf") pdfPaths.push(filePath)
+            else if (presentationExtensions.includes(extension)) pptPaths.push(filePath)
+            else if (fileDropExtensions.includes(extension)) remainingFiles.push(a)
+        })
+
+        if (pdfPaths.length) triggerPdfSlideImport(pdfPaths, targetShowId)
+        if (pptPaths.length) openPowerpointImportPopup(pptPaths, targetShowId)
+
+        if (remainingFiles.length && targetShowId) {
+            return dropActions.slide({ drag: { ...drag, data: remainingFiles }, drop: { ...drop, id: "slides", center: false, index: undefined } }, h, keys)
+        }
+    },
     slides: ({ drag, drop }: Data, history: History, keys?: Keys) => dropActions.slide({ drag, drop }, history, keys),
     slide: async ({ drag, drop }: Data, history: History, keys?: Keys) => {
         const customId: string = drag.showId || drag.data[0]?.showId
@@ -77,37 +118,75 @@ export const dropActions = {
         return history
     },
     projects: ({ drag, drop }: Data, h: History) => {
-        if (drag.id !== "folder" && drag.id !== "project") return
-        if (drop.data.type && drop.data.type !== "folder" && drop.data.type !== "project") return
+        if (drag.id !== "folder" && drag.id !== "project" && drag.id !== "show_drawer") return
+        if (drop.data.type && drop.data.type !== "folder" && drop.data.type !== "project" && drop.data.type !== "show") return
+
+        const currentFolders = get(folders)
+        const newParent =
+            drop.data.type === "folder"
+                ? drop.data.id || "/"
+                : drop.data.type === "show"
+                  ? get(shows)[drop.data.id]?.folder || "/"
+                  : drop.data.type === "project"
+                    ? get(projects)[drop.data.id]?.parent || "/"
+                    : "/"
+
+        if (drag.id === "show_drawer") {
+            const showIds: string[] = (drag.data || []).map((d: any) => d?.id).filter((id: any) => typeof id === "string" && !!get(shows)[id])
+            if (!showIds.length) return
+
+            // dropping on a show row: top half = before it, bottom half = after it (and into its folder)
+            // dropping on a folder header or empty root space: append at the end
+            let targetFolder: string = newParent
+            let targetShowId: string | null = null
+            let position: ShowDropPosition = "end"
+            if (drop.data.type === "show" && drop.data.id) {
+                targetShowId = drop.data.id
+                const trigger = drop.trigger || ""
+                if (trigger === "start") position = "before"
+                else if (trigger === "end") position = "after"
+            }
+            if (targetFolder !== "/" && (!currentFolders[targetFolder] || currentFolders[targetFolder].deleted)) targetFolder = "/"
+
+            const sortType = get(sorted)?.projects?.type || "name"
+            const updates = reorderShowInFolder(get(shows), showIds, targetFolder, targetShowId, position, sortType, currentFolders)
+            const updatedIds = Object.keys(updates)
+            if (!updatedIds.length) return
+
+            const applyPlacement = (a: any) => {
+                updatedIds.forEach((id) => {
+                    if (!a[id]) return
+                    const placement = updates[id]
+                    if (placement.folder) a[id].folder = placement.folder
+                    else delete a[id].folder
+                    a[id].order = placement.order
+                })
+                return a
+            }
+            shows.update(applyPlacement)
+            showsCache.update(applyPlacement)
+            saved.set(false)
+            return
+        }
 
         h.location!.page = "show"
 
-        const parents = drop.data.path?.split("/") || [""]
         const ids: string[] = []
-        drag.data.forEach(checkData)
-
-        function checkData(data: any) {
-            if (data.type === drop.data.type) {
-                // itself
-                if (data.id === drop.data.id) return
-                // child of itself
-                if (parents[0] && data.path !== drop.data.path && parents.includes(data.id)) return
-            }
-
-            ids.push(data.id)
-            h.oldData = { id: data.id }
-
+        drag.data.forEach((data: any) => {
+            if (!data?.id) return
             if (data.type === "folder") {
+                if (!canDropIntoFolder("folder", data.id, newParent, currentFolders)) return
+                ids.push(data.id)
                 h.id = "UPDATE"
                 h.location!.id = "project_folder_key"
                 return
             }
 
+            ids.push(data.id)
             h.id = "UPDATE"
             h.location!.id = "project_key"
-        }
+        })
 
-        const newParent = drop.data.type === "project" ? get(projects)[drop.data.id]?.parent : drop.data.id
         h.newData = { key: "parent", data: newParent || "/" }
 
         // move multiple
@@ -189,10 +268,13 @@ export const dropActions = {
 
             // add folders
             if (extraFiles.length) projectDropFolders(extraFiles, drop.index)
-            // auto convert PPT to slides
-            if (pptFiles.length) sendMain(Main.IMPORT_FILES, { id: "powerpoint", paths: pptFiles })
+            // prompt Strip Formatting option for dropped PowerPoint files
+            if (pptFiles.length) openPowerpointImportPopup(pptFiles)
             // iport projects
-            if (projectFiles.length) sendMain(Main.IMPORT_FILES, { id: "freeshow_project", paths: projectFiles })
+            if (projectFiles.length) {
+                const jobId = beginImportProgress({ detail: projectFiles.map((p) => getFileName(p)).join(", "), indeterminate: true })
+                sendMain(Main.IMPORT_FILES, { id: "freeshow_project", paths: projectFiles, options: { jobId } })
+            }
         } else if (drag.id === "urls") {
             data = await Promise.all(
                 data.map(async (url) => {
@@ -371,7 +453,7 @@ export const dropActions = {
         if (dropIndex === undefined) dropIndex = songs.length
 
         if (drag.id === "files") {
-            const audioFiles = drag.data.map((a) => window.api.showFilePath(a))
+            const audioFiles = drag.data.map((a) => a.path || window.api.showFilePath(a))
             songs = addToPos(songs, audioFiles, dropIndex)
         } else {
             songs = mover(songs, getIndexes(drag.data), dropIndex)
@@ -381,7 +463,7 @@ export const dropActions = {
         return h
     },
     effects_library: ({ drag }: Data) => {
-        const rawFiles: any[] = drag.id === "files" ? drag.data.map((a: any) => ({ path: window.api.showFilePath(a), name: a.name })) : drag.data
+        const rawFiles: any[] = drag.id === "files" ? drag.data.map((a: any) => ({ path: a.path || window.api.showFilePath(a), name: a.name })) : drag.data
         if (!rawFiles?.length) return
 
         effectsLibrary.update((effects) => {
@@ -468,8 +550,8 @@ const fileDropExtensions = [...imageExtensions, ...videoExtensions, ...audioExte
 
 const files = {
     project: [...fileDropExtensions, ...projectExtra],
-    slides: fileDropExtensions,
-    slide: fileDropExtensions,
+    slides: [...fileDropExtensions, ...projectExtra],
+    slide: [...fileDropExtensions, ...projectExtra],
 }
 
 // Dropped images and videos become regular slide media items (centered, fitted, labeled with the file name).
@@ -482,207 +564,38 @@ const isRemovedInput = (entry: any) => ["camera", "screen", "ndi"].includes(entr
 
 const slideDrop = {
     media: async ({ drag, drop }: Data, h: History, keys: Keys) => {
-        let data = clone(drag.data)
-        if (!data.length) return
+        if (drag.id !== "files" || !drag.data?.length) return slideDropMedia({ drag, drop }, h, keys)
 
-        // check files
-        if (drag.id === "files") {
-            data = []
-            drag.data.forEach((a) => {
-                const extension: string = getExtension(a.name)
-                if (files[drop.id].includes(extension)) {
-                    data.push({
-                        path: window.api.showFilePath(a),
-                        name: a.name,
-                        type: getMediaType(extension)
-                    })
-                }
-            })
-        } else if (drag.id === "camera") data[0].type = "camera"
-        else if (drag.id === "screen") data[0].type = "screen"
-        else if (drag.id === "ndi") data[0].type = "ndi"
-        else if (drag.id === "omt") data[0].type = "omt"
-        else if (drag.id === "blackmagic") data[0].type = "blackmagic"
-        else if (drag.id === "player") {
-            data = data.map((id: string) => {
-                const playerData = get(playerVideos)[id] || {}
-                return { path: id, name: playerData.name || playerData.id || id, type: "player", data: { type: playerData.type, id: playerData.id, name: playerData.name } }
-            })
-        } else if (drag.id === "urls") {
-            data = (
-                await Promise.all(
-                    data.map(async (url: string) => {
-                        let videoType: "youtube" | "vimeo" | null = null
-                        if (url.includes("youtube.com") || url.includes("youtu.be")) videoType = "youtube"
-                        else if (url.includes("vimeo.com")) videoType = "vimeo"
-
-                        if (!videoType) return null
-
-                        const videoId = trimPlayerId(url, videoType)
-                        let rid = Object.keys(get(playerVideos)).find((key) => {
-                            const p = get(playerVideos)[key]
-                            return p?.type === videoType && p?.id === videoId
-                        })
-
-                        let name = ""
-                        if (rid) {
-                            name = get(playerVideos)[rid]?.name || ""
-                        } else {
-                            name = videoType === "youtube" ? (await getYouTubeData(videoId)).name : (await getVimeoData(videoId)).name
-                            rid = uid()
-                            playerVideos.update((a) => {
-                                a[rid!] = { id: videoId, name, type: videoType! }
-                                return a
-                            })
-                        }
-
-                        return { path: rid, name, type: "player", data: { type: videoType, id: videoId, name } }
-                    })
-                )
-            ).filter(Boolean)
-        } else if (!data[0]?.name) data[0].name = data[0].path
-
-        data = data.filter((entry) => !isRemovedInput(entry))
-        if (!data.length) return
-
-        // Only an actual center target adds content to an existing slide.
-        const center = drop.center
-
-        // videos are probably not meant to be background if they are added in bulk
-        const shouldBeStandalone = data.length > 1 && !center
-
-        data = data.map((a) => {
-            const path = a.path || a.id
-            a.type = a.type && a.type !== "media" ? a.type : getMediaType(getExtension(path?.startsWith("data:") ? a.name : path || a.name))
-
-            // project item
-            a.path = path
-            delete a.id
-
-            // "background" by default
-            let backgroundData: any = { muted: true, loop: true }
-            if (a.type === "player") {
-                backgroundData = { muted: false, loop: false }
-            } else {
-                const mediaStyle = getMediaStyle(get(media)[path], undefined)
-                let type = getMediaLayerType(path, mediaStyle) || (shouldBeStandalone ? "foreground" : "background")
-                if (a.contentProvider) type = "foreground"
-                if (type === "foreground") {
-                    if (a.type === "video") backgroundData = { muted: false, loop: false, videoType: "foreground" }
-                    else backgroundData = { videoType: "foreground" }
-                }
-            }
-
-            return { ...a, path, ...(a.type === "video" || a.type === "player" ? backgroundData : backgroundData.videoType === "foreground" ? { videoType: "foreground" } : {}) }
-        })
-
-        // Ctrl + drop on the center of a slide keeps the old behavior: put the media on the background layer.
-        const backgroundChoice = center && !!keys?.ctrlKey
-
-        if (center && !backgroundChoice && data.length && data.some(isSlideMedia)) {
-            const showId = get(activeShow)?.id || ""
-            const ref = getLayoutRef()
-            const targetIndex = drop.trigger?.includes("end") ? drop.index! - 1 : drop.index!
-            const slideId = ref[targetIndex]?.id
-            const slide = _show(showId).get()?.slides?.[slideId]
-            if (!slide || slide.locked || _show(showId).get()?.slides?.[ref[targetIndex]?.parent?.id || ""]?.locked) return
-            const slides = clone(_show(showId).get("slides"))
-            slides[slideId].items = [...(slide.items || []), ...data.filter(isSlideMedia).map((entry) => makeSlide(entry).items[0])]
-            const layout = clone(_show(showId).layouts("active").get()[0]?.slides || [])
-            h.id = "slide"
-            h.newData = { slides, layout }
-            data = data.filter((entry) => !isSlideMedia(entry))
-            if (!data.length) return h
-            history(clone(h))
+        const names: string[] = drag.data.map((a: any) => a.name || "").filter(Boolean)
+        const jobId = beginImportProgress({ detail: names.length > 2 ? names.length + " files" : names.join(", "), current: 0, total: drag.data.length, indeterminate: false })
+        try {
+            // give the dialog a chance to paint and the user a chance to cancel
+            await yieldToUi()
+            if (isImportCanceled(jobId)) return
+            updateImportProgress(jobId, { current: drag.data.length, total: drag.data.length })
+            const result = await slideDropMedia({ drag, drop }, h, keys)
+            if (isImportCanceled(jobId)) return
+            return result
+        } finally {
+            finishImportProgress(jobId)
         }
-
-        if (center) {
-            if (!data[0]) return
-            h.id = "showMedia"
-
-            if (drop.trigger?.includes("end")) drop.index!--
-            h.location!.layoutSlide = drop.index
-            let newData = data[0]
-            delete newData.index
-            delete newData.id
-            delete newData.contentProvider
-            h.newData = newData
-
-            // change slide group name if same name as previous media
-            const showId = get(activeShow)?.id || ""
-            const layoutRef = getLayoutRef()
-            const slideId = layoutRef[drop.index!]?.id
-            const slide = _show(showId).slides([slideId]).get()?.[0] || {}
-            const currentBgId = layoutRef[drop.index!]?.data.background || ""
-            const mediaName = removeExtension(_show(showId).media([currentBgId]).get()?.[0]?.name || "")
-
-            if (slide.locked || get(showsCache)[showId]?.slides?.[layoutRef[drop.index!]?.parent?.id || ""]?.locked) {
-                newToast("output.state_locked")
-                return
-            }
-
-            // add as slide bg instead of layout bg
-            if (keys.ctrlKey) {
-                const slideSettings = _show().slides([slideId]).get("settings")
-                const oldData = { style: clone(slideSettings) }
-                newData = { style: { ...clone(slideSettings), backgroundImage: newData.path } }
-
-                history({ id: "slideStyle", oldData, newData, location: { page: "edit", show: get(activeShow)!, slide: slideId } })
-                return
-            }
-
-            if (newData.name && slide.group === mediaName) {
-                showsCache.update((shows) => {
-                    if (!shows[showId]?.slides?.[slideId]) return shows
-                    shows[showId].slides[slideId].group = removeExtension(newData.name)
-                    return shows
-                })
-            }
-
-            return h
-        }
-
-        const show = _show().get()
-        if (!show || !data.length) return
-        const showMedia = { ...show.media }
-        const entries = data.map((entry) => {
-            if (isSlideMedia(entry) && !backgroundChoice) return { slide: makeSlide(entry) }
-            // Ctrl held on a slide center (or website/OMT/Blackmagic sources): keep the background layer.
-            const id = uid()
-            showMedia[id] = entry
-            return { slide: { group: removeExtension(entry.name || ""), color: null, settings: {}, notes: "", items: [] }, layout: { background: id } }
-        })
-        h.id = "slide"
-        h.newData = { ...insertMediaSlides(show, entries, drop.index, uid), media: showMedia }
-
-        return h
     },
-    audio: ({ drag, drop }: Data, h: History) => {
-        h.id = "showAudio"
+    audio: async ({ drag, drop }: Data, h: History, keys: Keys) => {
+        if (drag.id !== "files" || !drag.data?.length) return slideDropAudio({ drag, drop }, h)
 
-        let data = drag.data
-
-        if (drag.id === "files") {
-            data = []
-            drag.data.forEach((a) => {
-                const extension: string = getExtension(a.name)
-                if (files[drop.id].includes(extension)) {
-                    data.push({
-                        path: window.api.showFilePath(a),
-                        name: removeExtension(a.name),
-                        type: getMediaType(extension)
-                    })
-                }
-            })
+        const names: string[] = drag.data.map((a: any) => a.name || "").filter(Boolean)
+        const jobId = beginImportProgress({ detail: names.length > 2 ? names.length + " files" : names.join(", "), current: 0, total: drag.data.length, indeterminate: false })
+        try {
+            // give the dialog a chance to paint and the user a chance to cancel
+            await yieldToUi()
+            if (isImportCanceled(jobId)) return
+            updateImportProgress(jobId, { current: drag.data.length, total: drag.data.length })
+            const result = await slideDropAudio({ drag, drop }, h)
+            if (isImportCanceled(jobId)) return
+            return result
+        } finally {
+            finishImportProgress(jobId)
         }
-
-        if (drop.trigger?.includes("end")) drop.index!--
-        h.location!.layoutSlide = drop.index
-
-        data.forEach((audio) => {
-            h.newData = { name: audio.name || audio.path || audio.id, path: audio.path || audio.id, type: "audio" }
-            history(h)
-        })
     },
     category_audio: ({ drag, drop }: Data) => {
         // drop playlist to create action
@@ -877,6 +790,226 @@ const slideDrop = {
         history.newData = { key: "actions", data: actionsData, indexes: [drop.index] }
         return history
     }
+}
+
+const slideDropMedia = async ({ drag, drop }: Data, h: History, keys: Keys) => {
+        let data = clone(drag.data)
+        if (!data.length) return
+
+        // check files
+        if (drag.id === "files") {
+            const pdfPaths: string[] = []
+            const pptPaths: string[] = []
+            data = []
+            drag.data.forEach((a) => {
+                const filePath = a.path || window.api.showFilePath(a)
+                const extension: string = getExtension(a.name || filePath)
+                if (extension === "pdf") {
+                    pdfPaths.push(filePath)
+                    return
+                }
+                if (presentationExtensions.includes(extension)) {
+                    pptPaths.push(filePath)
+                    return
+                }
+                if (files[drop.id].includes(extension)) {
+                    data.push({
+                        path: filePath,
+                        name: a.name,
+                        type: getMediaType(extension)
+                    })
+                }
+            })
+            const activeShowId = get(activeShow)?.id || ""
+            if (pdfPaths.length) triggerPdfSlideImport(pdfPaths, activeShowId || undefined, drop.index)
+            if (pptPaths.length) openPowerpointImportPopup(pptPaths, activeShowId || undefined, drop.index)
+            if (!data.length) return
+        } else if (drag.id === "camera") data[0].type = "camera"
+        else if (drag.id === "screen") data[0].type = "screen"
+        else if (drag.id === "ndi") data[0].type = "ndi"
+        else if (drag.id === "omt") data[0].type = "omt"
+        else if (drag.id === "blackmagic") data[0].type = "blackmagic"
+        else if (drag.id === "player") {
+            data = data.map((id: string) => {
+                const playerData = get(playerVideos)[id] || {}
+                return { path: id, name: playerData.name || playerData.id || id, type: "player", data: { type: playerData.type, id: playerData.id, name: playerData.name } }
+            })
+        } else if (drag.id === "urls") {
+            data = (
+                await Promise.all(
+                    data.map(async (url: string) => {
+                        let videoType: "youtube" | "vimeo" | null = null
+                        if (url.includes("youtube.com") || url.includes("youtu.be")) videoType = "youtube"
+                        else if (url.includes("vimeo.com")) videoType = "vimeo"
+
+                        if (!videoType) return null
+
+                        const videoId = trimPlayerId(url, videoType)
+                        let rid = Object.keys(get(playerVideos)).find((key) => {
+                            const p = get(playerVideos)[key]
+                            return p?.type === videoType && p?.id === videoId
+                        })
+
+                        let name = ""
+                        if (rid) {
+                            name = get(playerVideos)[rid]?.name || ""
+                        } else {
+                            name = videoType === "youtube" ? (await getYouTubeData(videoId)).name : (await getVimeoData(videoId)).name
+                            rid = uid()
+                            playerVideos.update((a) => {
+                                a[rid!] = { id: videoId, name, type: videoType! }
+                                return a
+                            })
+                        }
+
+                        return { path: rid, name, type: "player", data: { type: videoType, id: videoId, name } }
+                    })
+                )
+            ).filter(Boolean)
+        } else if (!data[0]?.name) data[0].name = data[0].path
+
+        data = data.filter((entry) => !isRemovedInput(entry))
+        if (!data.length) return
+
+        // Only an actual center target adds content to an existing slide.
+        const center = drop.center
+
+        // videos are probably not meant to be background if they are added in bulk
+        const shouldBeStandalone = data.length > 1 && !center
+
+        data = data.map((a) => {
+            const path = a.path || a.id
+            a.type = a.type && a.type !== "media" ? a.type : getMediaType(getExtension(path?.startsWith("data:") ? a.name : path || a.name))
+
+            // project item
+            a.path = path
+            delete a.id
+
+            // "background" by default
+            let backgroundData: any = { muted: true, loop: true }
+            if (a.type === "player") {
+                backgroundData = { muted: false, loop: false }
+            } else {
+                const mediaStyle = getMediaStyle(get(media)[path], undefined)
+                let type = getMediaLayerType(path, mediaStyle) || (shouldBeStandalone ? "foreground" : "background")
+                if (a.contentProvider) type = "foreground"
+                if (type === "foreground") {
+                    if (a.type === "video") backgroundData = { muted: false, loop: false, videoType: "foreground" }
+                    else backgroundData = { videoType: "foreground" }
+                }
+            }
+
+            return { ...a, path, ...(a.type === "video" || a.type === "player" ? backgroundData : backgroundData.videoType === "foreground" ? { videoType: "foreground" } : {}) }
+        })
+
+        // Ctrl + drop on the center of a slide keeps the old behavior: put the media on the background layer.
+        const backgroundChoice = center && !!keys?.ctrlKey
+
+        if (center && !backgroundChoice && data.length && data.some(isSlideMedia)) {
+            const showId = get(activeShow)?.id || ""
+            const ref = getLayoutRef()
+            const targetIndex = drop.trigger?.includes("end") ? drop.index! - 1 : drop.index!
+            const slideId = ref[targetIndex]?.id
+            const slide = _show(showId).get()?.slides?.[slideId]
+            if (!slide || slide.locked || _show(showId).get()?.slides?.[ref[targetIndex]?.parent?.id || ""]?.locked) return
+            const slides = clone(_show(showId).get("slides"))
+            slides[slideId].items = [...(slide.items || []), ...data.filter(isSlideMedia).map((entry) => makeSlide(entry).items[0])]
+            const layout = clone(_show(showId).layouts("active").get()[0]?.slides || [])
+            h.id = "slide"
+            h.newData = { slides, layout }
+            data = data.filter((entry) => !isSlideMedia(entry))
+            if (!data.length) return h
+            history(clone(h))
+        }
+
+        if (center) {
+            if (!data[0]) return
+            h.id = "showMedia"
+
+            if (drop.trigger?.includes("end")) drop.index!--
+            h.location!.layoutSlide = drop.index
+            let newData = data[0]
+            delete newData.index
+            delete newData.id
+            delete newData.contentProvider
+            h.newData = newData
+
+            // change slide group name if same name as previous media
+            const showId = get(activeShow)?.id || ""
+            const layoutRef = getLayoutRef()
+            const slideId = layoutRef[drop.index!]?.id
+            const slide = _show(showId).slides([slideId]).get()?.[0] || {}
+            const currentBgId = layoutRef[drop.index!]?.data.background || ""
+            const mediaName = removeExtension(_show(showId).media([currentBgId]).get()?.[0]?.name || "")
+
+            if (slide.locked || get(showsCache)[showId]?.slides?.[layoutRef[drop.index!]?.parent?.id || ""]?.locked) {
+                newToast("output.state_locked")
+                return
+            }
+
+            // add as slide bg instead of layout bg
+            if (keys.ctrlKey) {
+                const slideSettings = _show().slides([slideId]).get("settings")
+                const oldData = { style: clone(slideSettings) }
+                newData = { style: { ...clone(slideSettings), backgroundImage: newData.path } }
+
+                history({ id: "slideStyle", oldData, newData, location: { page: "edit", show: get(activeShow)!, slide: slideId } })
+                return
+            }
+
+            if (newData.name && slide.group === mediaName) {
+                showsCache.update((shows) => {
+                    if (!shows[showId]?.slides?.[slideId]) return shows
+                    shows[showId].slides[slideId].group = removeExtension(newData.name)
+                    return shows
+                })
+            }
+
+            return h
+        }
+
+        const show = _show().get()
+        if (!show || !data.length) return
+        const showMedia = { ...show.media }
+        const entries = data.map((entry) => {
+            if (isSlideMedia(entry) && !backgroundChoice) return { slide: makeSlide(entry) }
+            // Ctrl held on a slide center (or website/OMT/Blackmagic sources): keep the background layer.
+            const id = uid()
+            showMedia[id] = entry
+            return { slide: { group: removeExtension(entry.name || ""), color: null, settings: {}, notes: "", items: [] }, layout: { background: id } }
+        })
+        h.id = "slide"
+        h.newData = { ...insertMediaSlides(show, entries, drop.index, uid), media: showMedia }
+
+        return h
+}
+
+const slideDropAudio = async ({ drag, drop }: Data, h: History) => {
+        h.id = "showAudio"
+
+        let data = drag.data
+
+        if (drag.id === "files") {
+            data = []
+            drag.data.forEach((a) => {
+                const extension: string = getExtension(a.name)
+                if (files[drop.id].includes(extension)) {
+                    data.push({
+                        path: a.path || window.api.showFilePath(a),
+                        name: removeExtension(a.name),
+                        type: getMediaType(extension)
+                    })
+                }
+            })
+        }
+
+        if (drop.trigger?.includes("end")) drop.index!--
+        h.location!.layoutSlide = drop.index
+
+        data.forEach((audio) => {
+            h.newData = { name: audio.name || audio.path || audio.id, path: audio.path || audio.id, type: "audio" }
+            history(h)
+        })
 }
 
 // HELPERS

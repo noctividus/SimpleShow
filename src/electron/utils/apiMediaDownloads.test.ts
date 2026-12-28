@@ -2,7 +2,7 @@ import fs from "fs"
 import os from "os"
 import path from "path"
 import { afterEach, describe, expect, it } from "vitest"
-import { cleanFileName, downloadMediaUrl, fileNameFromUrl, normalizeDownloadUrl, resolveMediaSlideSources } from "./apiMediaDownloads"
+import { cleanFileName, downloadMediaUrl, fileNameFromUrl, isOnlineVideoUrl, normalizeDownloadUrl, resolveMediaSlideSources } from "./apiMediaDownloads"
 
 const dirs: string[] = []
 const tempDir = () => {
@@ -12,12 +12,14 @@ const tempDir = () => {
 }
 afterEach(() => dirs.splice(0).forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })))
 
-const fakeFetch = (body: string, headers: Record<string, string>, status = 200) => async () => ({
-    ok: status >= 200 && status < 300,
-    status,
-    headers: { get: (name: string) => headers[name.toLowerCase()] ?? null },
-    arrayBuffer: async () => new TextEncoder().encode(body).buffer
-})
+const fakeFetch =
+    (body: string, headers: Record<string, string>, status = 200) =>
+    async () => ({
+        ok: status >= 200 && status < 300,
+        status,
+        headers: { get: (name: string) => headers[name.toLowerCase()] ?? null },
+        arrayBuffer: async () => new TextEncoder().encode(body).buffer
+    })
 
 describe("add_media_slides downloads", () => {
     it("rewrites Google Drive share links to direct downloads", () => {
@@ -67,5 +69,37 @@ describe("add_media_slides downloads", () => {
     it("reports HTTP errors", async () => {
         const dir = tempDir()
         await expect(downloadMediaUrl("https://example.com/none.png", dir, fakeFetch("", {}, 404))).rejects.toThrow("HTTP 404")
+    })
+})
+
+describe("add_media_slides online videos", () => {
+    it("recognizes YouTube and Vimeo URLs but not normal media URLs", () => {
+        for (const url of ["https://www.youtube.com/watch?v=4K559N0ElX4", "https://m.youtube.com/watch?v=4K559N0ElX4", "https://youtu.be/4K559N0ElX4?t=86", "https://www.youtube.com/shorts/4K559N0ElX4", "https://www.youtube.com/embed/4K559N0ElX4", "https://www.youtube.com/live/4K559N0ElX4", "https://vimeo.com/144160599", "https://player.vimeo.com/video/144160599"]) expect(isOnlineVideoUrl(url), url).toBe(true)
+
+        for (const url of ["https://example.com/a.png", "https://drive.google.com/file/d/1AbC/view", "C:\\Videos\\youtube.mp4", "https://www.youtube.com/", "https://vimeo.com/channels/staffpicks"]) expect(isOnlineVideoUrl(url), url).toBe(false)
+    })
+
+    it("passes YouTube/Vimeo URLs through without downloading and keeps structured fields", async () => {
+        const dir = tempDir()
+        const local = path.join(dir, "local.mp4")
+        fs.writeFileSync(local, "x")
+        let downloads = 0
+        const fetchFn = async () => {
+            downloads++
+            return fakeFetch("img", { "content-type": "image/png" })()
+        }
+        const result = await resolveMediaSlideSources({ action: "add_media_slides", paths: ["https://www.youtube.com/watch?v=4K559N0ElX4", { url: "https://vimeo.com/144160599", fromTime: "1:26" }, { path: local, fromTime: 5, toTime: 20 }, "https://example.com/a.png"] }, path.join(dir, "dl"), fetchFn)
+        expect(downloads).toBe(1)
+        expect(result.paths[0]).toBe("https://www.youtube.com/watch?v=4K559N0ElX4")
+        expect(result.paths[1]).toEqual({ url: "https://vimeo.com/144160599", fromTime: "1:26" })
+        expect(result.paths[2]).toEqual({ path: local, fromTime: 5, toTime: 20 })
+        expect(path.basename(result.paths[3])).toBe("a.png")
+        expect(result.failed).toEqual([])
+    })
+
+    it("reads the items key when paths is not given", async () => {
+        const dir = tempDir()
+        const result = await resolveMediaSlideSources({ action: "add_media_slides", items: [{ url: "https://youtu.be/4K559N0ElX4", title: "Clip" }] }, path.join(dir, "dl"))
+        expect(result.items).toEqual([{ url: "https://youtu.be/4K559N0ElX4", title: "Clip" }])
     })
 })

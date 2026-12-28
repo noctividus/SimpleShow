@@ -14,6 +14,7 @@ import { waitUntilValueIsDefined } from "../utils/helpers"
 import { captureOptions } from "../utils/windowOptions"
 import { imageExtensions, videoExtensions } from "./media"
 import { appDataPath } from "./store"
+import { beginMainImportJob, finishMainImportJob, isMainImportCanceled } from "./importJobs"
 
 export async function doesMediaExist(data: { path: string; creationTime?: number; noCache?: boolean }) {
     if (!(await doesPathExistAsync(data.path))) {
@@ -269,7 +270,13 @@ export function saveImage(data: { id?: string; path?: string; base64?: string; b
     saveToDisk(savePath, image, data.format || "png", data.id)
 }
 
-export async function pdfToImage({ filePath }: { filePath: string }) {
+export async function pdfToImage({ filePath, targetShowId, insertIndex, asMediaSlides, jobId: requestedJobId }: { filePath: string; targetShowId?: string; insertIndex?: number; asMediaSlides?: boolean; jobId?: string }) {
+    const jobId = beginMainImportJob(requestedJobId)
+    if (!requestedJobId) sendToMain(ToMain.IMPORT_PROGRESS, { jobId, status: "start", detail: path.basename(filePath), indeterminate: true })
+    const finishJob = () => {
+        sendToMain(ToMain.IMPORT_PROGRESS, { jobId, status: isMainImportCanceled(jobId) ? "canceled" : "done" })
+        finishMainImportJob(jobId)
+    }
     // normalize filePath to handle special characters robustly
     filePath = path.normalize(filePath)
     const rawPdfName = path.basename(filePath, path.extname(filePath))
@@ -283,6 +290,9 @@ export async function pdfToImage({ filePath }: { filePath: string }) {
     const savePhasePercent = 20
 
     const sendPdfImportProgress = (data: { progress: number; total?: number; status: "importing" | "complete" | "error"; message?: string }) => {
+        if (!isMainImportCanceled(jobId)) {
+            sendToMain(ToMain.IMPORT_PROGRESS, { jobId, status: "update", detail: pdfName + (data.status === "error" && data.message ? ": " + data.message : ""), current: data.progress, total: data.total || 100, indeterminate: false })
+        }
         sendToMain(ToMain.PDF_IMPORT_PROGRESS, {
             filePath,
             name: pdfName,
@@ -295,11 +305,17 @@ export async function pdfToImage({ filePath }: { filePath: string }) {
 
     try {
         // Large PDFs can take significantly longer than the default 15s IPC timeout.
-        const response: { pages?: string[] } | null = await requestToMain(ToMain.API, { action: "get_pdf_thumbnails", data: { path: filePath } }, undefined, 5 * 60 * 1000)
+        const response: { pages?: string[] } | null = await requestToMain(ToMain.API, { action: "get_pdf_thumbnails", data: { path: filePath, jobId } }, undefined, 5 * 60 * 1000)
         const pdfImages = response?.pages
+
+        if (isMainImportCanceled(jobId)) {
+            finishJob()
+            return
+        }
 
         if (!Array.isArray(pdfImages) || !pdfImages.length) {
             sendPdfImportProgress({ progress: 0, total: 1, status: "error", message: "PDF import failed (timeout or unsupported file)." })
+            finishJob()
             return
         }
 
@@ -313,15 +329,22 @@ export async function pdfToImage({ filePath }: { filePath: string }) {
             images.push(imagePath)
 
             const saveProgress = renderPhasePercent + Math.round(((i + 1) / Math.max(1, pdfImages.length)) * savePhasePercent)
+            if (isMainImportCanceled(jobId)) {
+                finishJob()
+                return
+            }
             sendPdfImportProgress({ progress: saveProgress, status: "importing" })
         }
 
         if (images.length) {
-            sendToMain(ToMain.IMAGES_TO_SHOW, { images, name: pdfName })
+            sendToMain(ToMain.IMAGES_TO_SHOW, { images, name: pdfName, targetShowId, insertIndex, asMediaSlides, jobId })
             sendPdfImportProgress({ progress: 100, status: "complete" })
+            return
         }
+        finishJob()
     } catch (error: any) {
         sendPdfImportProgress({ progress: 0, total: 1, status: "error", message: `PDF import failed: ${error?.message || "Unknown error"}` })
+        finishJob()
     }
 
     // const loadingTask = getDocument(filePath)

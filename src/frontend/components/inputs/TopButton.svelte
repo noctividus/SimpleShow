@@ -2,6 +2,7 @@
     import type { TopViews } from "../../../types/Tabs"
     import { activeEdit, activePage, activeShow, dictionary, editHistory, labelsDisabled, shows, special } from "../../stores"
     import { translateText } from "../../utils/language"
+    import { openSettings } from "../../utils/settingsModal"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import MaterialButton from "./MaterialButton.svelte"
@@ -15,6 +16,10 @@
     const keys = { show: 1, edit: 2, stage: 3, settings: 4 }
 
     function openPage() {
+        if (id === "settings") {
+            openSettings()
+            return
+        }
         activePage.set(id)
 
         if (id === "edit") openActiveShow()

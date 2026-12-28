@@ -42,6 +42,46 @@ function localPathOf(value: string): string {
 
 export const isHttpUrl = (value: string) => /^https?:\/\//i.test(value.trim())
 
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/
+
+/**
+ * True for YouTube / Vimeo video page URLs, which add_media_slides turns into online video slides
+ * instead of downloading the web page.
+ */
+export function isOnlineVideoUrl(value: string): boolean {
+    const text = (value || "").trim()
+    if (!text) return false
+    const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : "https://" + text.replace(/^\/\//, "")
+    if (!/^https?:\/\//i.test(withScheme)) return false
+
+    let url: URL
+    try {
+        url = new URL(withScheme)
+    } catch {
+        return false
+    }
+
+    const host = url.hostname.toLowerCase().replace(/^(www\.|m\.|music\.)/, "")
+    const segments = url.pathname.split("/").filter(Boolean)
+
+    if (host === "youtu.be") return YOUTUBE_ID.test(segments[0] || "")
+
+    if (host === "youtube.com" || host === "youtube-nocookie.com") {
+        const v = url.searchParams.get("v")
+        if (v) return YOUTUBE_ID.test(v)
+        const routeIndex = segments.findIndex((segment) => ["shorts", "embed", "live", "v"].includes(segment))
+        return routeIndex >= 0 && YOUTUBE_ID.test(segments[routeIndex + 1] || "")
+    }
+
+    if (host === "vimeo.com" || host.endsWith(".vimeo.com")) {
+        const queryVideoId = url.searchParams.get("video")
+        if (queryVideoId && /^\d+$/.test(queryVideoId)) return true
+        return segments.some((segment) => /^\d+$/.test(segment))
+    }
+
+    return false
+}
+
 /** Google Drive share/view links are rewritten to a direct-download link. */
 export function normalizeDownloadUrl(value: string): string {
     const drive = value.match(/^https?:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?(?:[^#]*&)?id=|uc\?(?:[^#]*&)?id=)([\w-]+)/i)
@@ -128,31 +168,55 @@ export async function downloadMediaUrl(url: string, folder: string, fetchFn: Fet
     }
 }
 
+const SOURCE_KEYS = ["path", "url", "src", "file"]
+
+/** Read the media source of a string entry or a structured entry ({ path | url | src | file, ... }). */
+function sourceOf(entry: any): { value: string; key: string } {
+    if (typeof entry === "string") return { value: entry.trim(), key: "" }
+    if (!entry || typeof entry !== "object") return { value: "", key: "" }
+    const key = SOURCE_KEYS.find((k) => typeof entry[k] === "string" && entry[k].trim()) || "path"
+    return { value: typeof entry[key] === "string" ? entry[key].trim() : "", key }
+}
+
+/** Put a resolved local path back into an entry, keeping structured entries (and their fromTime / toTime / title) structured. */
+function withSource(entry: any, key: string, value: string): any {
+    if (typeof entry === "string" || !entry || typeof entry !== "object") return value
+    return { ...entry, [key || "path"]: value }
+}
+
 /**
  * Replace http(s) URLs in an add_media_slides request with downloaded local paths.
+ * YouTube / Vimeo URLs are passed through untouched so the renderer can create online video slides.
+ * Structured entries keep their extra fields (fromTime, toTime, title).
  * Entries that cannot be downloaded are removed and reported in failed.
  */
 export async function resolveMediaSlideSources(data: any, folder: string, fetchFn?: FetchLike): Promise<any> {
-    const key = ["paths", "images", "files"].find((k) => data?.[k] !== undefined) || "paths"
+    const key = ["paths", "images", "files", "items"].find((k) => data?.[k] !== undefined) || "paths"
     const raw = data?.[key]
     const list: any[] = Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(/\r?\n/) : []
 
     const resolved: any[] = []
     const failed: FailedMedia[] = Array.isArray(data?.failed) ? [...data.failed] : []
     for (const entry of list) {
-        const value = typeof entry === "string" ? entry.trim() : typeof entry?.path === "string" ? entry.path.trim() : ""
+        const { value, key: sourceKey } = sourceOf(entry)
         if (!value) continue
+
+        if (isOnlineVideoUrl(value)) {
+            resolved.push(entry)
+            continue
+        }
+
         if (!isHttpUrl(value)) {
             const local = localPathOf(value)
             if (!fs.existsSync(local) || !fs.statSync(local).isFile()) {
                 failed.push({ path: value, error: "File not found" })
                 continue
             }
-            resolved.push(value)
+            resolved.push(withSource(entry, sourceKey, value))
             continue
         }
         try {
-            resolved.push(await downloadMediaUrl(value, folder, fetchFn))
+            resolved.push(withSource(entry, sourceKey, await downloadMediaUrl(value, folder, fetchFn)))
         } catch (err: any) {
             failed.push({ path: value, error: err?.name === "AbortError" ? "Download timed out" : String(err?.message || err) })
         }

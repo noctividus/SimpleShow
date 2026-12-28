@@ -2,7 +2,7 @@
     import type { MediaStyle } from "../../../../types/Main"
     import type { Styles } from "../../../../types/Settings"
     import type { OutBackground, Transition } from "../../../../types/Show"
-    import { media, outputs, playerVideos, special } from "../../../stores"
+    import { media, outputs, playerVideos } from "../../../stores"
     import BmdStream from "../../drawer/live/BMDStream.svelte"
     import OmtStream from "../../drawer/live/OMTStream.svelte"
     import { getMediaStyle } from "../../helpers/media"
@@ -52,8 +52,8 @@
             <WebsiteMirror {id} fit={mediaStyle.fit} on:loaded />
         {/key}
     {:else if type === "player"}
-        <!-- prevent showing controls in output -->
-        {#if $special.hideCursor || $playerVideos[id]?.type !== "youtube"}<div class="overlay" />{/if}
+        <!-- prevent showing controls in output (always, including YouTube) -->
+        <div class="overlay" />
         <!-- on:ended={videoEnded} -->
         <Player {outputId} {id} {mirror} on:loaded />
     {/if}

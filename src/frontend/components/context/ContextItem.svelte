@@ -7,6 +7,8 @@
     import { closeContextMenu } from "../../utils/shortcuts"
     import { isOutputRecording } from "../drawer/live/recorder"
     import { keysToID } from "../helpers/array"
+    import { showHasSlides } from "../helpers/deleteAllSlides"
+    import { getProjectShowIds } from "../helpers/deleteAllSlidesAction"
     import Icon from "../helpers/Icon.svelte"
     import { getExtension, getMediaType } from "../helpers/media"
     import { getLayoutRef, getSlideHighlightIndexes } from "../helpers/show"
@@ -44,7 +46,6 @@
             if ($slidesOptions.mode === "grouped") enabled = true
             else if (!getLayoutRef().some((a) => a.type === "child")) disabled = true
         },
-        view_list: () => ($slidesOptions.mode === "list" ? (enabled = true) : ""),
 
         rename: () => {
             if ($selected.id === "show" || $selected.id === "show_drawer") {
@@ -55,6 +56,23 @@
             if ($selected.id === "show" || $selected.id === "show_drawer") {
                 hide = !!$selected.data?.length && $selected.data?.every((a) => !!$shows[a?.id]?.locked)
             }
+        },
+        delete_all_slides: () => {
+            const ids = getProjectShowIds($selected, contextElem, $activeShow?.id || "")
+            if (!ids.length) {
+                disabled = true
+                return
+            }
+
+            // locked shows cannot be edited
+            if (ids.every((id) => !!$shows[id]?.locked)) {
+                disabled = true
+                return
+            }
+
+            // only disable when every targeted show is loaded and already has no slides
+            const loaded = ids.map((id) => $showsCache[id]).filter(Boolean)
+            if (loaded.length === ids.length && loaded.every((show) => !showHasSlides(show))) disabled = true
         },
         private: () => {
             let show = $shows[$selected.data[0]?.id]

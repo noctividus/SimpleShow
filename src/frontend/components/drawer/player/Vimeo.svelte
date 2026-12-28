@@ -2,6 +2,8 @@
     import Player from "@vimeo/player"
     import { createEventDispatcher, onDestroy } from "svelte"
     import { currentWindow, focusMode, theme, themes } from "../../../stores"
+    import { applyVimeoCaptions } from "../../helpers/subtitleToggle"
+    import { breadcrumb, runtimeLog } from "../../../utils/runtimeLog"
 
     export let videoData = { paused: false, muted: true, loop: false, duration: 0 }
     export let videoTime = 0
@@ -12,6 +14,8 @@
     export let mirror = false
     export let scrub = false
     export let volume = 1
+    /** text tracks on/off (off by default) */
+    export let subtitlesOn = false
 
     // export let startAt = 0
 
@@ -39,7 +43,10 @@
         if (!iframe) return
 
         player = new Player(iframe, options)
-        player.on("error", (err) => console.warn("Vimeo player error event:", err))
+        player.on("error", (err) => {
+            console.warn("Vimeo player error event:", err)
+            runtimeLog("ERROR", "Vimeo playback error: " + id, err?.message || err?.name || "")
+        })
         player.setColor(options.color).catch((err) => console.warn("Vimeo setColor error:", err))
 
         if (shouldBeMuted) {
@@ -48,11 +55,15 @@
 
         loaded = true
 
+        // text tracks off by default
+        applyVimeoCaptions(player, subtitlesOn)
+
         videoData.paused = $focusMode || scrub
         seekTo(videoTime)
         dispatch("loaded", true)
 
         player.on("play", () => {
+            if (paused && !preview && !mirror) breadcrumb("Vimeo playback started: " + id + ($currentWindow === "output" ? " (output)" : ""))
             paused = false
             isPlayPending = false
         })
@@ -166,6 +177,9 @@
     //         })
     //         .catch((err) => console.warn("Vimeo getCurrentTime error:", err))
     // }
+
+    // text tracks on/off (off by default)
+    $: if (player && loaded && subtitlesOn !== undefined) applyVimeoCaptions(player, subtitlesOn)
 
     // volume of this video (set from the playback volume slider), 0-1
     let appliedVolume = -1
