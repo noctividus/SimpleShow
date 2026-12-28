@@ -1,0 +1,56 @@
+name: SimpleShow QA/QC
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "QA execution mode"
+        required: true
+        default: "readiness"
+        type: choice
+        options:
+          - quick
+          - full
+          - readiness
+          - workflow
+          - regression
+  schedule:
+    # Weekly comprehensive readiness check every Monday at 09:00 UTC
+    - cron: "0 9 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  qa:
+    name: Automated QA/QC
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies (static/unit mode)
+        run: npm ci --ignore-scripts
+
+      - name: Run QA/QC suite
+        env:
+          QA_MODE: ${{ github.event.inputs.mode || (github.event_name == 'pull_request' && 'quick' || 'readiness') }}
+        run: node scripts/qa/run-qa.mjs --mode="${QA_MODE}" --report-dir="qa-artifacts"
+
+      - name: Upload QA summary artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simpleshow-qa-summary-${{ github.run_id }}
+          path: qa-artifacts/
+          retention-days: 30
