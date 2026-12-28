@@ -3,11 +3,12 @@
     import { onDestroy } from "svelte"
     import { activeEdit, activeShow, editorVideoScrub } from "../../../stores"
     import { getYouTubeData, getVimeoData } from "../../drawer/player/playerHelper"
+    import Icon from "../../helpers/Icon.svelte"
     import { getLayoutRef } from "../../helpers/show"
     import { history } from "../../helpers/history"
     import { getExtension, getMediaType } from "../../helpers/media"
     import { VideoPlayer } from "../../media/video/videoPlayer"
-    import { clampTrim, formatTime, parseTimeInput } from "./videoTrim"
+    import { clampTrim, formatTime, parseTimeInput, resolveEditorPlayStart, resolveScrubFrameTime } from "./videoTrim"
 
     export let item: Item | null = null
     export let allSlideItems: Item[] = []
@@ -35,11 +36,22 @@
         if (durationKey === key) duration = value || 0
     }
 
+    // If metadata lookup returned 0, pick up the real duration reported by the live editor player
+    $: if (item?.src && $editorVideoScrub?.src === item.src && ($editorVideoScrub.duration || 0) > 0 && duration <= 0) {
+        duration = $editorVideoScrub.duration || 0
+    }
+
     $: fromTime = item?.fromTime ?? 0
     $: toTime = item?.toTime || duration || 0
     $: max = duration || Math.max(toTime, fromTime, 1)
     $: inPct = Math.max(0, Math.min(100, (fromTime / max) * 100))
     $: outPct = Math.max(0, Math.min(100, ((toTime || max) / max) * 100))
+
+    $: isThisScrub = !!item?.src && $editorVideoScrub?.src === item.src
+    $: isPlaying = isThisScrub && !!$editorVideoScrub?.playing
+    $: isMuted = isThisScrub ? !!$editorVideoScrub?.muted : false
+    $: playheadTime = isThisScrub ? ($editorVideoScrub?.currentTime ?? $editorVideoScrub?.time ?? fromTime) : fromTime
+    $: playheadPct = Math.max(0, Math.min(100, (playheadTime / max) * 100))
 
     let inText = ""
     let outText = ""
@@ -47,14 +59,65 @@
     $: if (editing !== "in") inText = formatTime(fromTime)
     $: if (editing !== "out") outText = formatTime(toTime)
 
-    // show the frame at the point being set in the slide editor preview
-    function scrubTo(time: number) {
+    let seekSeq = 0
+    // show the frame at the point being set in the slide editor preview (pauses playback while scrubbing)
+    function scrubTo(time: number, keepPlaying = false) {
         if (!item?.src) return
-        let t = Math.max(0, time)
-        // the very end of a video often shows a blank frame
-        if (duration && t >= duration - 0.05) t = Math.max(0, duration - 0.1)
-        editorVideoScrub.set({ src: item.src, time: t })
+        const t = resolveScrubFrameTime(time, duration)
+        seekSeq += 1
+        editorVideoScrub.set({
+            src: item.src,
+            time: t,
+            currentTime: t,
+            playing: keepPlaying,
+            muted: isMuted,
+            seekSeq,
+            duration: duration || undefined
+        })
     }
+
+    function togglePlay() {
+        if (!item?.src) return
+        if (isPlaying) {
+            editorVideoScrub.update((cur) => (cur && cur.src === item?.src ? { ...cur, playing: false, time: cur.currentTime ?? cur.time } : cur))
+            return
+        }
+        const startAt = resolveEditorPlayStart(playheadTime, fromTime, toTime, duration)
+        seekSeq += 1
+        editorVideoScrub.set({
+            src: item.src,
+            time: startAt,
+            currentTime: startAt,
+            playing: true,
+            muted: isMuted,
+            seekSeq,
+            duration: duration || undefined
+        })
+    }
+
+    function jumpToIn() {
+        if (!item?.src) return
+        scrubTo(fromTime, isPlaying)
+    }
+
+    function toggleMute() {
+        if (!item?.src) return
+        const nextMuted = !isMuted
+        if (isThisScrub) {
+            editorVideoScrub.update((cur) => (cur && cur.src === item?.src ? { ...cur, muted: nextMuted } : cur))
+        } else {
+            editorVideoScrub.set({
+                src: item.src,
+                time: fromTime,
+                currentTime: fromTime,
+                playing: false,
+                muted: nextMuted,
+                seekSeq,
+                duration: duration || undefined
+            })
+        }
+    }
+
     $: if (item?.src && $editorVideoScrub && $editorVideoScrub.src !== item.src) editorVideoScrub.set(null)
     onDestroy(() => editorVideoScrub.set(null))
 
@@ -82,9 +145,9 @@
         if (changed !== "in") history({ id: "setItems", newData: { style: { key: "toTime", values: [storedTo] } }, location: { ...location, override: "trim_out_" + slideId + "_" + indexes.join(",") } })
     }
 
-    // ----- slider handles -----
+    // ----- slider handles & playhead -----
     let track: HTMLElement | undefined
-    let dragging: "" | "in" | "out" = ""
+    let dragging: "" | "in" | "out" | "playhead" = ""
     function timeFromPointer(e: PointerEvent) {
         if (!track) return 0
         const rect = track.getBoundingClientRect()
@@ -95,6 +158,7 @@
         dragging = which
         ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
         e.preventDefault()
+        scrubTo(which === "in" ? fromTime : toTime || max)
     }
     function moveDrag(e: PointerEvent) {
         if (!dragging) return
@@ -103,10 +167,12 @@
             const v = Math.min(t, (toTime || max) - 0.1)
             save(v, toTime, "in")
             scrubTo(v)
-        } else {
+        } else if (dragging === "out") {
             const v = Math.max(t, fromTime + 0.1)
             save(fromTime, v, "out")
             scrubTo(v)
+        } else if (dragging === "playhead") {
+            scrubTo(t)
         }
     }
     function endDrag(e?: PointerEvent) {
@@ -120,11 +186,11 @@
         dragging = ""
     }
     function trackPointerDown(e: PointerEvent) {
-        // clicking the track moves the nearest handle
-        const t = timeFromPointer(e)
-        const which = Math.abs(t - fromTime) <= Math.abs(t - (toTime || max)) ? "in" : "out"
-        dragging = which
-        moveDrag(e)
+        // clicking or dragging the track scrubs the playhead directly so you can preview any frame
+        dragging = "playhead"
+        track?.setPointerCapture?.(e.pointerId)
+        e.preventDefault()
+        scrubTo(timeFromPointer(e))
     }
 
     // ----- scroll wheel -----
@@ -171,6 +237,7 @@
     }
     function resetTrim() {
         save(0, duration || 0, "both")
+        scrubTo(0)
     }
 </script>
 
@@ -181,8 +248,22 @@
             <span class="length">{formatTime(Math.max(0, (toTime || max) - fromTime))} of {duration ? formatTime(duration) : "?"}</span>
         </div>
 
+        <div class="transport">
+            <button type="button" class="ctrl play" class:active={isPlaying} on:click={togglePlay} title={isPlaying ? "Pause editor preview" : "Play trimmed segment in editor"} aria-label={isPlaying ? "Pause" : "Play"}>
+                <Icon id={isPlaying ? "pause" : "play"} size={0.95} white />
+            </button>
+            <button type="button" class="ctrl" on:click={jumpToIn} title="Jump to In point" aria-label="Jump to In point">
+                <Icon id="previousFull" size={0.9} white />
+            </button>
+            <button type="button" class="ctrl" class:muted={isMuted} on:click={toggleMute} title={isMuted ? "Unmute editor preview" : "Mute editor preview"} aria-label={isMuted ? "Unmute" : "Mute"}>
+                <Icon id={isMuted ? "muted" : "volume"} size={0.9} white />
+            </button>
+            <span class="timecode">{formatTime(playheadTime)} / {duration ? formatTime(duration) : "?"}</span>
+        </div>
+
         <div class="track" bind:this={track} on:pointerdown={trackPointerDown} on:pointermove={moveDrag} on:pointerup={endDrag} on:pointercancel={endDrag} on:lostpointercapture={lostCapture} on:wheel={(e) => wheel(Math.abs(e.offsetX / (track?.clientWidth || 1)) * 100 < (inPct + outPct) / 2 ? "in" : "out", e)} role="group" aria-label="In and out points">
             <div class="range" style="left: {inPct}%; width: {Math.max(0, outPct - inPct)}%;"></div>
+            <div class="playhead" style="left: {playheadPct}%;"></div>
             <div class="handle in" style="left: {inPct}%;" on:pointerdown|stopPropagation={(e) => startDrag("in", e)} on:wheel|stopPropagation={(e) => wheel("in", e)} title="In point: drag, or scroll to adjust" role="slider" aria-valuenow={fromTime} tabindex="-1"></div>
             <div class="handle out" style="left: {outPct}%;" on:pointerdown|stopPropagation={(e) => startDrag("out", e)} on:wheel|stopPropagation={(e) => wheel("out", e)} title="Out point: drag, or scroll to adjust" role="slider" aria-valuenow={toTime} tabindex="-1"></div>
         </div>
@@ -196,9 +277,11 @@
                 <span>Out</span>
                 <input bind:value={outText} on:focus={() => (editing = "out")} on:blur={() => commitText("out")} on:keydown={(e) => keyText("out", e)} spellcheck="false" title="Type m:ss or seconds. Scroll to adjust (Shift: 5 s, Ctrl: 0.1 s)." />
             </label>
-            <button class="reset" on:click={resetTrim} title="Play the whole video">Reset</button>
+            {#if fromTime > 0 || (duration && toTime < duration - 0.05)}
+                <button type="button" class="reset" on:click={resetTrim} title="Reset to full video">Reset</button>
+            {/if}
         </div>
-        <p class="hint">Drag the handles, scroll over a handle or field, or type a time (m:ss or seconds). The preview shows the frame at the point you are setting. Scroll step: 1 s, Shift 5 s, Ctrl 0.1 s.</p>
+        <p class="hint">Drag the green/red handles to scrub and set in/out points, click the bar to scrub, or press Play to audition the segment.</p>
     </div>
 {/if}
 
@@ -212,7 +295,42 @@
         justify-content: space-between;
         font-size: 0.85em;
         opacity: 0.85;
+        margin-bottom: 8px;
+    }
+    .transport {
+        display: flex;
+        align-items: center;
+        gap: 6px;
         margin-bottom: 10px;
+    }
+    .ctrl {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 26px;
+        padding: 0;
+        background: var(--primary-darker);
+        color: inherit;
+        border: 1px solid var(--primary-lighter);
+        border-radius: 4px;
+        cursor: pointer;
+    }
+    .ctrl:hover {
+        background: var(--primary-lighter);
+    }
+    .ctrl.play.active {
+        background: var(--secondary);
+        border-color: var(--secondary);
+    }
+    .ctrl.muted {
+        opacity: 0.65;
+    }
+    .timecode {
+        margin-left: auto;
+        font-size: 0.8em;
+        font-variant-numeric: tabular-nums;
+        opacity: 0.85;
     }
     .track {
         position: relative;
@@ -230,6 +348,17 @@
         background: var(--secondary);
         opacity: 0.45;
     }
+    .playhead {
+        position: absolute;
+        top: -2px;
+        bottom: -2px;
+        width: 2px;
+        margin-left: -1px;
+        background: #ffffff;
+        box-shadow: 0 0 3px rgb(0 0 0 / 0.8);
+        pointer-events: none;
+        z-index: 1;
+    }
     .handle {
         position: absolute;
         top: -3px;
@@ -238,6 +367,7 @@
         margin-left: -6px;
         border-radius: 3px;
         cursor: ew-resize;
+        z-index: 2;
     }
     .handle.in {
         background: #4caf50;

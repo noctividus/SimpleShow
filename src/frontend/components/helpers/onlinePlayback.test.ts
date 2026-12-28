@@ -41,6 +41,12 @@ describe("online playback regressions", () => {
         expect(shouldMuteOnlineOutput({ mirror: true, allowMirrorAudio: false, outputDisplay: false, currentWindow: null, muted: false, muteSynced: true, playbackStarted: true })).toBe(true)
     })
 
+    it("allows unmuted audio while playing in the slide editor and stays muted when paused or muted", () => {
+        expect(shouldMuteOnlineOutput({ editorAudible: true, currentWindow: null, muted: false })).toBe(false)
+        expect(shouldMuteOnlineOutput({ editorAudible: true, currentWindow: null, muted: true })).toBe(true)
+        expect(shouldMuteOnlineOutput({ editorAudible: false, currentWindow: null, muted: false })).toBe(true)
+    })
+
     it("normalizes YouTube video IDs safely without throwing on empty or non-string values", () => {
         expect(normalizeYouTubeVideoId(null)).toBe("")
         expect(normalizeYouTubeVideoId(undefined)).toBe("")

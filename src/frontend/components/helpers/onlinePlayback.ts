@@ -31,6 +31,8 @@ export type OutputMuteInput = {
     allowMirrorAudio?: boolean
     /** True when an external live output window is currently open ($outputDisplay) */
     outputDisplay?: boolean
+    /** True when actively playing a video inside the slide editor (scrub mode, unpaused, main window) */
+    editorAudible?: boolean
     currentWindow?: string | null
     muted?: boolean
     muteSynced?: boolean
@@ -57,6 +59,7 @@ export function normalizeYouTubeVideoId(id: unknown): string {
  */
 export function shouldMuteOnlineOutput(input: OutputMuteInput): boolean {
     if (input.preview) return true
+    if (input.editorAudible && !input.currentWindow) return !!input.muted
 
     const isLiveOutput = input.currentWindow === "output" && !input.mirror
     const isMainPreviewAudioHost = !input.currentWindow && !!input.mirror && !!input.allowMirrorAudio && !input.outputDisplay

@@ -1,4 +1,4 @@
-/** In/out point helpers for video slide items (seconds). */
+/** In/out point and editor playback helpers for video slide items (seconds). */
 
 /** Parse "ss", "ss.s", "mm:ss", "mm:ss.s" or "hh:mm:ss" into seconds. Returns null when invalid. */
 export function parseTimeInput(text: string): number | null {
@@ -38,4 +38,39 @@ export function clampTrim(fromTime: number, toTime: number, duration: number, ch
         }
     }
     return { fromTime: Math.round(start * 10) / 10, toTime: Math.round(end * 10) / 10 }
+}
+
+/** Clamp a scrub frame time so the very last millisecond of a video doesn't render a blank frame. */
+export function resolveScrubFrameTime(time: number, duration: number): number {
+    let t = Math.max(0, Number(time) || 0)
+    if (duration > 0 && t >= duration - 0.05) t = Math.max(0, duration - 0.1)
+    return t
+}
+
+/**
+ * Decide where editor playback should start when Play is clicked:
+ * if the playhead is outside [fromTime, toTime] or already at the out point,
+ * jump to fromTime so the user auditions the exact trimmed segment.
+ */
+export function resolveEditorPlayStart(currentTime: number, fromTime: number, toTime: number, duration: number): number {
+    const start = Math.max(0, Number(fromTime) || 0)
+    const end = toTime > 0 ? toTime : duration > 0 ? duration : 0
+    const cur = Math.max(0, Number(currentTime) || 0)
+    if (cur < start - 0.05) return start
+    if (end > 0 && cur >= end - 0.1) return start
+    return cur
+}
+
+/** True when editor playback has reached or passed the clip's out point (or end of video). */
+export function shouldStopAtOutPoint(currentTime: number, toTime: number, duration: number): boolean {
+    const end = toTime > 0 ? toTime : duration > 0 ? duration : 0
+    if (end <= 0) return false
+    return (Number(currentTime) || 0) >= end - 0.05
+}
+
+/** Whether an online player (YouTube/Vimeo) needs to seek from currentTime to targetTime. */
+export function shouldSeekOnlinePlayer(currentTime: number, targetTime: number, scrub: boolean): boolean {
+    if (!Number.isFinite(targetTime) || targetTime < 0) return false
+    if (!Number.isFinite(currentTime)) return true
+    return Math.abs(currentTime - targetTime) >= (scrub ? 0.05 : 2)
 }

@@ -36,6 +36,7 @@
         mirror,
         allowMirrorAudio,
         outputDisplay: $outputDisplay,
+        editorAudible: scrub && !videoData?.paused && !$currentWindow,
         currentWindow: $currentWindow,
         muted: !!videoData?.muted,
         muteSynced,
@@ -78,7 +79,7 @@
         // text tracks off by default
         applyVimeoCaptions(player, subtitlesOn)
 
-        videoData.paused = $focusMode || scrub
+        videoData.paused = $focusMode || (scrub ? !!videoData.paused : false)
         seekTo(videoTime)
         dispatch("loaded", true)
 
@@ -95,7 +96,8 @@
         player.on("durationchange", ({ duration }) => (videoData.duration = duration))
         player.on("timeupdate", ({ seconds }) => {
             time = seconds
-            videoTime = seconds
+            actualVideoTime = seconds
+            if (!scrub && !seeking) videoTime = seconds
         })
     }
 
@@ -137,11 +139,16 @@
 
     $: if (!id && player) player.unload().catch((err) => console.warn("Vimeo unload error:", err))
 
-    $: if (loaded && !seeking && videoTime !== undefined) seekPlayer()
-    function seekPlayer() {
-        if (!player || !loaded || (preview && !paused && !scrub) || Math.abs(time - videoTime) < (scrub ? 0.05 : 1.0)) return
+    $: if (loaded && videoTime !== undefined) seekPlayer(videoTime)
+    function seekPlayer(target: number) {
+        if (!player || !loaded || (preview && !paused && !scrub)) return
+        if (seeking) {
+            pendingSeekTime = target
+            return
+        }
+        if (Math.abs(time - target) < (scrub ? 0.05 : 1.0)) return
 
-        seekTo(videoTime)
+        seekTo(target)
     }
 
     let seeking = false
@@ -165,7 +172,7 @@
         pendingSeekTime = null
 
         try {
-            if (targetTime > 0) {
+            if (targetTime >= 0) {
                 await Promise.race([
                     player.setCurrentTime(targetTime),
                     timeoutPromise(500)

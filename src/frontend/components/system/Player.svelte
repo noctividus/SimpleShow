@@ -38,8 +38,8 @@
 
     // TODO: looping player videos does not work!
 
-    let actualVideoTime = 0
-    let volume = 1
+    export let actualVideoTime = 0
+    export let volume = 1
     let lastLive: { time: number; at: number } | null = null
     let muteSynced = false
 

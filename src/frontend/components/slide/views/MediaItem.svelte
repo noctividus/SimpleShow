@@ -11,6 +11,7 @@
     import { defaultLayers } from "../../helpers/output"
     import { _show } from "../../helpers/shows"
     import { getOnlineVideoThumbnail, shouldPlayOnlineVideoItem } from "../../helpers/onlineVideoPoster"
+    import { shouldStopAtOutPoint } from "../../edit/tools/videoTrim"
     import { SoftLoopSync } from "../../media/video/softLoop"
     import { clearVideoSyncState, syncVideoToAudio, videoSync } from "../../media/video/videoSync"
 
@@ -67,8 +68,10 @@
             }
         }
 
+        if (editorPollTimer) clearInterval(editorPollTimer)
         cleanupVideo(videoElem)
         cleanupVideo(videoBlurElem)
+        cleanupVideo(scrubVideo)
     })
 
     // LOAD MEDIA ITEM
@@ -206,22 +209,110 @@
     // YouTube/Vimeo slide items: live player in the slide editor, output windows and the top-right
     // preview; static cover art on idle slide cards in the show sequence
     $: playOnlineVideo = shouldPlayOnlineVideoItem({ outputId, currentWindow: $currentWindow, edit, preview, miniPreview })
-    // slide editor: the live player stays paused and shows the in point until a trim handle is scrubbed
-    const editPlayerData = { muted: true, paused: true, loop: false, duration: 0 }
-    let editPlayerTime = 0
-    $: editPlayerTime = scrubTime ?? fromTime ?? 0
 
-    // Slide editor: show the frame at the in/out point being adjusted (VideoTrim)
-    $: scrubTime = edit && !$currentWindow && !!item?.src && $editorVideoScrub?.src === item.src ? $editorVideoScrub.time : null
+    // Slide editor: scrub frame and audition playback (VideoTrim) for local videos, YouTube, and Vimeo
+    $: isEditorVideo = edit && !$currentWindow && !item.player && getMediaType(getExtension(item?.src || mediaPath)) === "video"
+    $: isThisEditorScrub = edit && !$currentWindow && !!item?.src && $editorVideoScrub?.src === item.src
+    $: scrubTime = isThisEditorScrub ? $editorVideoScrub!.time : null
+    $: editorPlaying = isThisEditorScrub && !!$editorVideoScrub?.playing
+    $: editorMuted = isThisEditorScrub ? !!$editorVideoScrub?.muted : false
+    $: editorSeekSeq = isThisEditorScrub ? ($editorVideoScrub?.seekSeq ?? 0) : 0
+    $: editVolume = Math.min(1, Math.max(0, ($audioChannelsData.main?.volume ?? 1) * (item?.volume ?? $media[mediaPath]?.volume ?? 1)))
+
+    // Online video player in slide editor
+    let editPlayerData = { muted: true, paused: true, loop: false, duration: 0 }
+    let editPlayerTime = 0
+    let editPlayerActualTime = 0
+    let lastOnlineSeekSeq = -1
+    $: if (item.player && playOnlineVideo && edit && !$currentWindow) {
+        const nextPaused = !editorPlaying
+        const nextMuted = !editorPlaying || editorMuted
+        if (editPlayerData.paused !== nextPaused || editPlayerData.muted !== nextMuted) {
+            editPlayerData = { ...editPlayerData, paused: nextPaused, muted: nextMuted }
+        }
+        if (!editorPlaying) {
+            editPlayerTime = scrubTime ?? fromTime ?? 0
+            lastOnlineSeekSeq = editorSeekSeq
+        } else if (editorSeekSeq !== lastOnlineSeekSeq && scrubTime !== null) {
+            lastOnlineSeekSeq = editorSeekSeq
+            editPlayerTime = scrubTime
+        }
+    }
+    $: if (item.player && edit && !$currentWindow && isThisEditorScrub) {
+        const dur = editPlayerData.duration || 0
+        if (dur > 0 && ($editorVideoScrub?.duration || 0) <= 0) {
+            editorVideoScrub.update((cur) => (cur && cur.src === item.src ? { ...cur, duration: dur } : cur))
+        }
+        if (editorPlaying && Number.isFinite(editPlayerActualTime) && editPlayerActualTime >= 0) {
+            if (shouldStopAtOutPoint(editPlayerActualTime, toTime, dur)) {
+                const stopAt = toTime > 0 ? toTime : dur
+                editorVideoScrub.update((cur) => (cur && cur.src === item.src ? { ...cur, playing: false, time: stopAt, currentTime: stopAt } : cur))
+            } else if (Math.abs(($editorVideoScrub?.currentTime ?? -1) - editPlayerActualTime) >= 0.05) {
+                editorVideoScrub.update((cur) => (cur && cur.src === item.src ? { ...cur, currentTime: editPlayerActualTime } : cur))
+            }
+        }
+    }
+
+    // Local video player in slide editor
     let scrubVideo: HTMLVideoElement | null = null
+    let lastLocalSeekSeq = -1
+    let editorPollTimer: ReturnType<typeof setInterval> | null = null
     function seekScrub(video: HTMLVideoElement | null, time: number | null) {
         if (!video || time === null) return
         if (video.readyState < 1) return
         try {
-            video.currentTime = time
+            if (Math.abs(video.currentTime - time) > 0.02) video.currentTime = time
         } catch {}
     }
-    $: seekScrub(scrubVideo, scrubTime)
+    function syncLocalEditorPlayback() {
+        if (!scrubVideo || !isEditorVideo) return
+        scrubVideo.volume = editVolume
+        if (editorPlaying) {
+            scrubVideo.muted = editorMuted
+            if (editorSeekSeq !== lastLocalSeekSeq && scrubTime !== null) {
+                lastLocalSeekSeq = editorSeekSeq
+                seekScrub(scrubVideo, scrubTime)
+            }
+            if (scrubVideo.paused) scrubVideo.play().catch(() => {})
+            if (!editorPollTimer) {
+                editorPollTimer = setInterval(() => {
+                    if (!scrubVideo || !editorPlaying || !item?.src) return
+                    const curTime = scrubVideo.currentTime || 0
+                    const dur = Number.isFinite(scrubVideo.duration) ? scrubVideo.duration : 0
+                    if (shouldStopAtOutPoint(curTime, toTime, dur)) {
+                        const stopAt = toTime > 0 ? toTime : dur
+                        scrubVideo.pause()
+                        seekScrub(scrubVideo, stopAt)
+                        editorVideoScrub.update((cur) => (cur && cur.src === item.src ? { ...cur, playing: false, time: stopAt, currentTime: stopAt } : cur))
+                        return
+                    }
+                    editorVideoScrub.update((cur) => (cur && cur.src === item.src ? { ...cur, currentTime: curTime, duration: dur > 0 ? dur : cur.duration } : cur))
+                }, 80)
+            }
+        } else {
+            if (editorPollTimer) {
+                clearInterval(editorPollTimer)
+                editorPollTimer = null
+            }
+            scrubVideo.muted = true
+            if (!scrubVideo.paused) scrubVideo.pause()
+            lastLocalSeekSeq = editorSeekSeq
+            seekScrub(scrubVideo, scrubTime ?? fromTime ?? 0)
+        }
+    }
+    $: if (isEditorVideo && scrubVideo) {
+        void editorPlaying
+        void editorMuted
+        void editVolume
+        void editorSeekSeq
+        void scrubTime
+        void fromTime
+        syncLocalEditorPlayback()
+    }
+    $: if (!isEditorVideo && editorPollTimer) {
+        clearInterval(editorPollTimer)
+        editorPollTimer = null
+    }
 
     // Soft loop
 
@@ -242,15 +333,30 @@
     {/if}
 
     <div class="mediaContainer" style={mediaContainerStyle}>
-        {#if scrubTime !== null && !item.player}
-            {#if getMediaType(getExtension(item.src || mediaPath)) === "video"}
-                <video class="scrubPreview" bind:this={scrubVideo} src={encodeFilePath(item.src || mediaPath)} style="{mediaStyleString}{mediaStyleCombinedString}" muted preload="auto" on:loadedmetadata={() => seekScrub(scrubVideo, scrubTime)} />
-            {/if}
+        {#if isEditorVideo}
+            <video
+                class="scrubPreview"
+                bind:this={scrubVideo}
+                src={encodeFilePath(item.src || mediaPath)}
+                style="{mediaStyleString}{mediaStyleCombinedString}"
+                muted={!editorPlaying || editorMuted}
+                preload="auto"
+                on:loadedmetadata={() => {
+                    if (scrubVideo && Number.isFinite(scrubVideo.duration) && scrubVideo.duration > 0 && isThisEditorScrub) {
+                        editorVideoScrub.update((cur) => (cur && cur.src === item.src ? { ...cur, duration: scrubVideo?.duration } : cur))
+                    }
+                    seekScrub(scrubVideo, scrubTime ?? fromTime ?? 0)
+                    syncLocalEditorPlayback()
+                }}
+                on:ended={() => {
+                    if (isThisEditorScrub) editorVideoScrub.update((cur) => (cur && cur.src === item.src ? { ...cur, playing: false } : cur))
+                }}
+            />
         {/if}
         {#if item.player}
             {#if playOnlineVideo && edit && !$currentWindow}
                 <div class="playerItem" style="{mediaStyleCombinedString}pointer-events: none;">
-                    <Player id={item.src || ""} scrub bind:videoTime={editPlayerTime} videoData={editPlayerData} />
+                    <Player id={item.src || ""} scrub bind:videoTime={editPlayerTime} bind:actualVideoTime={editPlayerActualTime} bind:videoData={editPlayerData} volume={editVolume} />
                 </div>
             {:else if playOnlineVideo}
                 <div class="playerItem" style="{mediaStyleCombinedString}">

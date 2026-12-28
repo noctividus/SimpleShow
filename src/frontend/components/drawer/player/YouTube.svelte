@@ -7,6 +7,7 @@
     import { breadcrumb, runtimeLog } from "../../../utils/runtimeLog"
     import { VideoPlayer } from "../../media/video/videoPlayer"
     import { normalizeYouTubeVideoId, shouldMuteOnlineOutput } from "../../helpers/onlinePlayback"
+    import { shouldSeekOnlinePlayer } from "../../edit/tools/videoTrim"
 
     export let videoData = { paused: false, muted: true, loop: false, duration: 0 }
     export let videoTime = 0
@@ -49,11 +50,11 @@
     function onReady(e) {
         player = e.detail.target
 
-        // if (videoData.muted || (!preview && $currentWindow !== "output")) player.mute()
-
         loaded = true
 
-        videoData.paused = $focusMode || scrub
+        videoData.paused = $focusMode || (scrub ? !!videoData.paused : false)
+        syncMuteAndVolume()
+        if (videoTime > 0) seekPlayer(videoTime)
 
         dispatch("loaded", true)
     }
@@ -79,28 +80,42 @@
                     videoData.duration = videoTime
                 }
             } catch {}
-        }, 250)
+        }, scrub ? 100 : 250)
     }
     onDestroy(() => {
         if (timeInterval) clearInterval(timeInterval)
     })
 
     let seeking = false
+    let pendingSeekTime: number | null = null
     let seekTimer: ReturnType<typeof setTimeout> | null = null
-    $: if (videoTime !== undefined) seekPlayer(videoTime)
+    $: if (loaded && videoTime !== undefined) seekPlayer(videoTime)
     function seekPlayer(time: number) {
-        if (!player || !loaded || seeking) return
+        if (!player || !loaded) return
+        if (seeking) {
+            pendingSeekTime = time
+            return
+        }
         try {
-            if (Math.abs(player.getCurrentTime() - time) < (scrub ? 0.05 : 2)) return
+            const current = typeof player.getCurrentTime === "function" ? player.getCurrentTime() : Number.NaN
+            if (!shouldSeekOnlinePlayer(current, time, scrub)) return
             seeking = true
+            pendingSeekTime = null
             player.seekTo(time, true)
+            if (scrub && paused) player.pauseVideo()
             if (seekTimer) clearTimeout(seekTimer)
             seekTimer = setTimeout(() => {
                 seeking = false
                 seekTimer = null
-            }, 500)
+                if (pendingSeekTime !== null) {
+                    const next = pendingSeekTime
+                    pendingSeekTime = null
+                    seekPlayer(next)
+                }
+            }, scrub ? 120 : 500)
         } catch {
             seeking = false
+            pendingSeekTime = null
         }
     }
     onDestroy(() => {
@@ -122,6 +137,7 @@
         mirror,
         allowMirrorAudio,
         outputDisplay: $outputDisplay,
+        editorAudible: scrub && !paused && !$currentWindow,
         currentWindow: $currentWindow,
         muted: !!videoData.muted,
         muteSynced,
@@ -167,6 +183,12 @@
     let playbackStarted = false
     function logStateChange(e: any) {
         const playing = e?.detail?.data === 1
+        if (playing && scrub && paused && player) {
+            try {
+                player.pauseVideo()
+            } catch {}
+            return
+        }
         if (playing) {
             playbackStarted = true
             syncMuteAndVolume()
