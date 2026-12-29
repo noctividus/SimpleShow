@@ -1,6 +1,6 @@
 import { writable } from "svelte/store"
-import { Main } from "../../types/IPC/Main"
-import { requestMain } from "../IPC/main"
+import { Main } from "../../../types/IPC/Main"
+import { requestMain } from "../../IPC/main"
 
 // HEIC images cannot be decoded by Chromium. When a HEIC is added, the main process converts it to JPEG and the
 // slide points at the JPEG. Older shows that still point at a .heic file are converted lazily here: the rendered
