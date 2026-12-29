@@ -49,7 +49,6 @@
 
     $: isThisScrub = !!item?.src && $editorVideoScrub?.src === item.src
     $: isPlaying = isThisScrub && !!$editorVideoScrub?.playing
-    $: isMuted = isThisScrub ? !!$editorVideoScrub?.muted : false
     $: playheadTime = isThisScrub ? ($editorVideoScrub?.currentTime ?? $editorVideoScrub?.time ?? fromTime) : fromTime
     $: playheadPct = Math.max(0, Math.min(100, (playheadTime / max) * 100))
 
@@ -70,7 +69,6 @@
             time: t,
             currentTime: t,
             playing: keepPlaying,
-            muted: isMuted,
             seekSeq,
             duration: duration || undefined
         })
@@ -89,7 +87,6 @@
             time: startAt,
             currentTime: startAt,
             playing: true,
-            muted: isMuted,
             seekSeq,
             duration: duration || undefined
         })
@@ -98,24 +95,6 @@
     function jumpToIn() {
         if (!item?.src) return
         scrubTo(fromTime, isPlaying)
-    }
-
-    function toggleMute() {
-        if (!item?.src) return
-        const nextMuted = !isMuted
-        if (isThisScrub) {
-            editorVideoScrub.update((cur) => (cur && cur.src === item?.src ? { ...cur, muted: nextMuted } : cur))
-        } else {
-            editorVideoScrub.set({
-                src: item.src,
-                time: fromTime,
-                currentTime: fromTime,
-                playing: false,
-                muted: nextMuted,
-                seekSeq,
-                duration: duration || undefined
-            })
-        }
     }
 
     $: if (item?.src && $editorVideoScrub && $editorVideoScrub.src !== item.src) editorVideoScrub.set(null)
@@ -255,9 +234,6 @@
             <button type="button" class="ctrl" on:click={jumpToIn} title="Jump to In point" aria-label="Jump to In point">
                 <Icon id="previousFull" size={0.9} white />
             </button>
-            <button type="button" class="ctrl" class:muted={isMuted} on:click={toggleMute} title={isMuted ? "Unmute editor preview" : "Mute editor preview"} aria-label={isMuted ? "Unmute" : "Mute"}>
-                <Icon id={isMuted ? "muted" : "volume"} size={0.9} white />
-            </button>
             <span class="timecode">{formatTime(playheadTime)} / {duration ? formatTime(duration) : "?"}</span>
         </div>
 
@@ -281,7 +257,7 @@
                 <button type="button" class="reset" on:click={resetTrim} title="Reset to full video">Reset</button>
             {/if}
         </div>
-        <p class="hint">Drag the green/red handles to scrub and set in/out points, click the bar to scrub, or press Play to audition the segment.</p>
+        <p class="hint">Drag the green/red handles to scrub and set in/out points, click the bar to scrub, or press Play to audition the segment silently.</p>
     </div>
 {/if}
 
@@ -322,9 +298,6 @@
     .ctrl.play.active {
         background: var(--secondary);
         border-color: var(--secondary);
-    }
-    .ctrl.muted {
-        opacity: 0.65;
     }
     .timecode {
         margin-left: auto;

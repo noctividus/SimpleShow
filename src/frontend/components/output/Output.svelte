@@ -32,7 +32,6 @@
     export let style = ""
     export let ratio = 0
     export let mirror = false
-    export let allowMirrorAudio = false
     export let preview = false
     export let styleIdOverride = ""
     export let outOverride: OutData | null = null
@@ -380,7 +379,7 @@
 
     <!-- background -->
     {#if (backgroundData?.isStandalone ? layers.includes("background") || !layers.includes("!standalone") : layers.includes("background")) && !sceneHideLayers && backgroundData}
-        <Background data={backgroundData} {outputId} transition={transitions.media} {currentStyle} {slideFilter} {ratio} animationStyle={animationData.style?.background || ""} {mirror} {allowMirrorAudio} />
+        <Background data={backgroundData} {outputId} transition={transitions.media} {currentStyle} {slideFilter} {ratio} animationStyle={animationData.style?.background || ""} {mirror} />
     {/if}
 
     <!-- colorbars for testing -->
@@ -406,7 +405,7 @@
             {/if}
         </span>
     {:else if actualSlide && actualSlide?.type !== "pdf"}
-        <SlideContent {outputId} outSlide={actualSlide} isClearing={isSlideClearing} slideData={actualSlideData} currentSlide={actualCurrentSlide} {currentStyle} {animationData} currentLineId={actualCurrentLineId} {lines} {ratio} {mirror} {allowMirrorAudio} {preview} transition={actualTextTransition} transitionEnabled={!mirror || preview} styleIdOverride={styleIdOverride || sceneStyleId} refreshCounter={slideRemountCounter} />
+        <SlideContent {outputId} outSlide={actualSlide} isClearing={isSlideClearing} slideData={actualSlideData} currentSlide={actualCurrentSlide} {currentStyle} {animationData} currentLineId={actualCurrentLineId} {lines} {ratio} {mirror} {preview} transition={actualTextTransition} transitionEnabled={!mirror || preview} styleIdOverride={styleIdOverride || sceneStyleId} refreshCounter={slideRemountCounter} />
 
         <!-- metadata -->
         <!-- {#if !layers.includes("!metadata")} -->

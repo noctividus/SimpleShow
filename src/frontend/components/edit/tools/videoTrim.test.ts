@@ -73,15 +73,16 @@ describe("editor video scrub & segment playback", () => {
         const mi = fs.readFileSync(path.join(root, "src/frontend/components/slide/views/MediaItem.svelte"), "utf8")
         const vt = fs.readFileSync(path.join(root, "src/frontend/components/edit/tools/VideoTrim.svelte"), "utf8")
 
-        // YouTube must track loaded + videoTime, queue pending seeks instead of dropping, and allow editor audio when playing
+        // YouTube must track loaded + videoTime, queue pending seeks instead of dropping, and the editor stays silent
         expect(yt).toContain("$: if (loaded && videoTime !== undefined) seekPlayer(videoTime)")
         expect(yt).toContain("pendingSeekTime")
-        expect(yt).toContain("editorAudible: scrub && !paused && !$currentWindow")
+        // the editor never plays sound: no editor audio path remains
+        expect(yt).not.toContain("editorAudible")
 
         // Vimeo must allow seeking back to 0 and queue pending seeks
         expect(vm).toContain("if (targetTime >= 0)")
         expect(vm).toContain("pendingSeekTime = target")
-        expect(vm).toContain("editorAudible: scrub && !videoData?.paused && !$currentWindow")
+        expect(vm).not.toContain("editorAudible")
 
         // MediaItem must mount local video in editor for instant scrubbing & playback
         expect(mi).toContain("{#if isEditorVideo}")

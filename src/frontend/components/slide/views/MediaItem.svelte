@@ -21,7 +21,6 @@
 
     export let preview = false
     export let mirror = false
-    export let allowMirrorAudio = false
     export let miniPreview = false
     export let edit = false
     export let cropPreviewMode = false
@@ -217,7 +216,6 @@
     $: isThisEditorScrub = edit && !$currentWindow && !!item?.src && $editorVideoScrub?.src === item.src
     $: scrubTime = isThisEditorScrub ? $editorVideoScrub!.time : null
     $: editorPlaying = isThisEditorScrub && !!$editorVideoScrub?.playing
-    $: editorMuted = isThisEditorScrub ? !!$editorVideoScrub?.muted : false
     $: editorSeekSeq = isThisEditorScrub ? ($editorVideoScrub?.seekSeq ?? 0) : 0
     $: editVolume = Math.min(1, Math.max(0, ($audioChannelsData.main?.volume ?? 1) * (item?.volume ?? $media[mediaPath]?.volume ?? 1)))
 
@@ -228,7 +226,8 @@
     let lastOnlineSeekSeq = -1
     $: if (item.player && playOnlineVideo && edit && !$currentWindow) {
         const nextPaused = !editorPlaying
-        const nextMuted = !editorPlaying || editorMuted
+        // the slide editor never plays sound (in/out points may be set live during a show)
+        const nextMuted = true
         if (editPlayerData.paused !== nextPaused || editPlayerData.muted !== nextMuted) {
             editPlayerData = { ...editPlayerData, paused: nextPaused, muted: nextMuted }
         }
@@ -270,7 +269,7 @@
         if (!scrubVideo || !isEditorVideo) return
         scrubVideo.volume = editVolume
         if (editorPlaying) {
-            scrubVideo.muted = editorMuted
+            scrubVideo.muted = true
             if (editorSeekSeq !== lastLocalSeekSeq && scrubTime !== null) {
                 lastLocalSeekSeq = editorSeekSeq
                 seekScrub(scrubVideo, scrubTime)
@@ -304,7 +303,6 @@
     }
     $: if (isEditorVideo && scrubVideo) {
         void editorPlaying
-        void editorMuted
         void editVolume
         void editorSeekSeq
         void scrubTime
@@ -341,7 +339,7 @@
                 bind:this={scrubVideo}
                 src={encodeFilePath(item.src || mediaPath)}
                 style="{mediaStyleString}{mediaStyleCombinedString}"
-                muted={!editorPlaying || editorMuted}
+                muted
                 preload="auto"
                 on:loadedmetadata={() => {
                     if (scrubVideo && Number.isFinite(scrubVideo.duration) && scrubVideo.duration > 0 && isThisEditorScrub) {
@@ -362,7 +360,7 @@
                 </div>
             {:else if playOnlineVideo}
                 <div class="playerItem" style="{mediaStyleCombinedString}">
-                    <Player id={item.src || ""} {outputId} preview={!outputId} {mirror} {allowMirrorAudio} />
+                    <Player id={item.src || ""} {outputId} preview={!outputId} {mirror} />
                 </div>
             {:else}
                 <Image style="{mediaStyleString}{mediaStyleCombinedString}" src={playerThumbnail} {updater} alt="" transition={false} />

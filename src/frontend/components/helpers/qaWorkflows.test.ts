@@ -120,7 +120,7 @@ describe("QA Workflows (Frontend)", () => {
             expect(getScrubThumbValue(0, 10, true, "bad")).toBe(0)
         })
 
-        it("keeps output windows muted and plays YouTube/Vimeo audio from the main preview", () => {
+        it("keeps visible players muted and plays YouTube/Vimeo audio from the dedicated audio host", () => {
             // Preview, mirror, and main windows stay muted always
             expect(shouldMuteOnlineOutput({ preview: true, currentWindow: "output", playbackStarted: true, muteSynced: true, muted: false })).toBe(true)
             expect(shouldMuteOnlineOutput({ mirror: true, currentWindow: "output", playbackStarted: true, muteSynced: true, muted: false })).toBe(true)
@@ -133,7 +133,7 @@ describe("QA Workflows (Frontend)", () => {
             // Once synced, explicit mute wins
             expect(shouldMuteOnlineOutput({ currentWindow: "output", playbackStarted: true, muteSynced: true, muted: true })).toBe(true)
             expect(shouldMuteOnlineOutput({ currentWindow: "output", playbackStarted: true, muteSynced: true, muted: false })).toBe(true)
-            expect(shouldMuteOnlineOutput({ mirror: true, allowMirrorAudio: true, outputDisplay: true, currentWindow: null, playbackStarted: true, muteSynced: true, muted: false })).toBe(false)
+            expect(shouldMuteOnlineOutput({ audioHost: true, currentWindow: null, playbackStarted: true, muteSynced: true, muted: false })).toBe(false)
         })
     })
 })

@@ -14,7 +14,6 @@
 
     export let animationStyle = ""
     export let mirror = false
-    export let allowMirrorAudio = false
 
     $: duration = transition.duration ?? 800
     $: noTransition = transition.type === "none" || !duration
@@ -153,12 +152,12 @@
 <div class="media" {style}>
     {#if background1}
         <div class="media" class:hidden={!firstActive && (loading || noTransition)}>
-            <BackgroundMedia data={background1Data} fadingOut={firstFadingOut} {outputId} transition={transition1} {currentStyle} animationStyle={animation1} {mirror} {allowMirrorAudio} on:loaded={() => loaded(true)} />
+            <BackgroundMedia data={background1Data} fadingOut={firstFadingOut} {outputId} transition={transition1} {currentStyle} animationStyle={animation1} {mirror} on:loaded={() => loaded(true)} />
         </div>
     {/if}
     {#if background2}
         <div class="media" class:hidden={firstActive && (loading || noTransition)}>
-            <BackgroundMedia data={background2Data} fadingOut={!firstFadingOut} {outputId} transition={transition2} {currentStyle} animationStyle={animation2} {mirror} {allowMirrorAudio} on:loaded={() => loaded(false)} />
+            <BackgroundMedia data={background2Data} fadingOut={!firstFadingOut} {outputId} transition={transition2} {currentStyle} animationStyle={animation2} {mirror} on:loaded={() => loaded(false)} />
         </div>
     {/if}
 </div>

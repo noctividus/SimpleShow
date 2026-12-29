@@ -20,7 +20,6 @@
     export let currentStyle: Styles | null = null
     export let animationStyle = ""
     export let mirror = false
-    export let allowMirrorAudio = false
 
     $: id = data.path || data.id || ""
 
@@ -56,7 +55,7 @@
         <!-- prevent showing controls in output (always, including YouTube) -->
         <div class="overlay" />
         <!-- on:ended={videoEnded} -->
-        <Player {outputId} {id} {mirror} {allowMirrorAudio} on:loaded />
+        <Player {outputId} {id} {mirror} on:loaded />
     {/if}
 </OutputTransition>
 

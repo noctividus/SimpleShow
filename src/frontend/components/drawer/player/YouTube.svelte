@@ -1,6 +1,6 @@
 <script lang="ts">
     import { createEventDispatcher, onDestroy } from "svelte"
-    import { currentWindow, focusMode, outputDisplay } from "../../../stores"
+    import { currentWindow, focusMode } from "../../../stores"
     import { applyYouTubeCaptions } from "../../helpers/subtitleToggle"
     import { youtubePlayerOptions } from "./youtubePlayerOptions"
     import YouTubePlayer from "./YouTubePlayer.svelte"
@@ -18,8 +18,9 @@
     // export let outputId
     export let preview = false
     export let mirror = false
-    export let allowMirrorAudio = false
     export let scrub = false
+    /** true only for the dedicated main-window OnlineAudioHost; every visible player stays muted */
+    export let audioHost = false
     export let volume = 1
     /** captions on/off (off by default) */
     export let subtitlesOn = false
@@ -133,11 +134,7 @@
 
     // mute state (single audio stream matching local video playback)
     $: shouldBeMuted = shouldMuteOnlineOutput({
-        preview,
-        mirror,
-        allowMirrorAudio,
-        outputDisplay: $outputDisplay,
-        editorAudible: scrub && !paused && !$currentWindow,
+        audioHost,
         currentWindow: $currentWindow,
         muted: !!videoData.muted,
         muteSynced,
@@ -193,11 +190,7 @@
             playbackStarted = true
             syncMuteAndVolume(
                 shouldMuteOnlineOutput({
-                    preview,
-                    mirror,
-                    allowMirrorAudio,
-                    outputDisplay: $outputDisplay,
-                    editorAudible: scrub && !paused && !$currentWindow,
+                    audioHost,
                     currentWindow: $currentWindow,
                     muted: !!videoData.muted,
                     muteSynced,

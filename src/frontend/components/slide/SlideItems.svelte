@@ -31,7 +31,6 @@
     export let slideIndex = 0
     export let preview = false
     export let mirror = false
-    export let allowMirrorAudio = false
     export let miniPreview = false
     export let isStage = false
     export let cropPreviewMode = false
@@ -91,7 +90,7 @@
 </script>
 
 {#if item.type === "media"}
-    <MediaItem {item} {outputId} slideRef={{ ...ref, slideIndex }} preview={preview || isStage} {mirror} allowMirrorAudio={allowMirrorAudio && !isStage} {miniPreview} {edit} {cropPreviewMode} />
+    <MediaItem {item} {outputId} slideRef={{ ...ref, slideIndex }} preview={preview || isStage} {mirror} {miniPreview} {edit} {cropPreviewMode} />
 {:else if item.type === "web"}
     <Website src={item.web?.src || ""} navigation={!edit && !item.web?.noNavigation} zoom={item.web?.zoom} clickable={!edit && $currentWindow === "output"} {outputId} {ratio} disablePreview={(ref?.type === "overlay" && !outputId && miniPreview)} />
 {:else if item.type === "timer"}

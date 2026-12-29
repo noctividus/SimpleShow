@@ -25,14 +25,8 @@ export function getScrubThumbValue(duration: unknown, liveTime: unknown, draggin
 }
 
 export type OutputMuteInput = {
-    preview?: boolean
-    mirror?: boolean
-    /** True only for the live output preview in the main window (PreviewOutput), never style/scene/stage thumbnails */
-    allowMirrorAudio?: boolean
-    /** True when an external live output window is currently open ($outputDisplay) */
-    outputDisplay?: boolean
-    /** True when actively playing a video inside the slide editor (scrub mode, unpaused, main window) */
-    editorAudible?: boolean
+    /** True only for the dedicated OnlineAudioHost in the main window */
+    audioHost?: boolean
     currentWindow?: string | null
     muted?: boolean
     muteSynced?: boolean
@@ -52,21 +46,15 @@ export function normalizeYouTubeVideoId(id: unknown): string {
 
 /**
  * Single-audio-stream rule for YouTube/Vimeo playback (matches local video behavior):
- * local video audio is played by an Audio element in the main window, whether or not an output window is open.
- * - Output windows (currentWindow === "output") never play YouTube/Vimeo audio. They also do not receive playerVideos,
- *   so a streaming slide item there has no player at all; handing audio to them made playback silent while open.
- * - The main window's live preview mirror (allowMirrorAudio, set only by the main MultiOutputs preview) plays audio,
- *   whether or not an external output window is open.
- * - All other mirrors (style picker, scene preview, stage, output selector) and VideoShow previews stay muted.
- * - Once playback starts (or mute sync arrives), an unmuted audible host emits audio; an explicit user mute always wins after sync.
+ * local video audio is played by an Audio element owned by VideoPlayer in the main window, independent of any view.
+ * Online video audio is played only by the dedicated OnlineAudioHost, mounted in the main window next to MainLayout,
+ * which follows the same VideoPlayer playback state and stays mounted while the online video is playing.
+ * Every visible player (preview, output window, selector, stage, slides, slide editor) stays muted.
+ * The slide editor never plays sound.
+ * Until playback starts (or mute sync arrives) the host stays muted; an explicit user mute always wins after sync.
  */
 export function shouldMuteOnlineOutput(input: OutputMuteInput): boolean {
-    if (input.preview) return true
-    if (input.editorAudible && !input.currentWindow) return !!input.muted
-
-    const isMainPreviewAudioHost = !input.currentWindow && !!input.mirror && !!input.allowMirrorAudio
-    if (!isMainPreviewAudioHost) return true
-
+    if (!input.audioHost || input.currentWindow) return true
     if (input.muteSynced) return !!input.muted
     return !input.playbackStarted
 }
