@@ -11,6 +11,8 @@ import { OutputSend } from "./helpers/OutputSend"
 import { OutputValues } from "./helpers/OutputValues"
 import { OutputVisibility } from "./helpers/OutputVisibility"
 import { PreviewStream } from "../capture/PreviewStream"
+import { getMainWindow } from ".."
+import { OutputPresenter } from "./helpers/OutputPresenter"
 import { OutputRecording } from "../streaming/OutputRecording"
 import { MediaLayers } from "./helpers/MediaLayers"
 import type { Output as OutputData } from "./Output"
@@ -49,6 +51,25 @@ export class OutputHelper {
             PREVIEW_SUBSCRIBE: (data: { id: string; subscriber?: string; width?: number }) => PreviewStream.subscribe(data.id, data.subscriber, data.width),
             PREVIEW_UNSUBSCRIBE: (data: { id: string; subscriber?: string }) => PreviewStream.unsubscribe(data.id, data.subscriber),
             PREVIEW_SIZE: (data: { id: string; subscriber: string; width: number }) => PreviewStream.setWidth(data.id, data.subscriber, data.width),
+            PREVIEW_OUTPUT_SOURCE: (data: { id: string; requestId: string; probe?: boolean }) => {
+                const main = getMainWindow()
+                if (!main || main.isDestroyed() || _e.sender !== main.webContents) return
+                const output = OutputHelper.getOutput(data.id)
+                // capture the same window whose player renders the live output and produces its sound
+                const capture = output?.captureWindow && !output.captureWindow.isDestroyed() && OutputPresenter.isPresenting(data.id) ? output.captureWindow : null
+                const source = capture || output?.window
+                if (!source || source.isDestroyed()) {
+                    _e.sender.send(OUTPUT, { channel: "PREVIEW_OUTPUT_SOURCE", data: { requestId: data.requestId, source: null } })
+                    return
+                }
+                const wc = source.webContents
+                const sourceId = data.probe ? undefined : typeof (wc as any).getMediaSourceId === "function" ? (wc as any).getMediaSourceId(_e.sender) : (wc.mainFrame as any).getMediaSourceId(_e.sender)
+                const [contentWidth, contentHeight] = source.getContentSize()
+                const scale = Math.min(1, 1920 / Math.max(contentWidth, contentHeight, 1))
+                const width = Math.max(2, Math.round(contentWidth * scale))
+                const height = Math.max(2, Math.round(contentHeight * scale))
+                _e.sender.send(OUTPUT, { channel: "PREVIEW_OUTPUT_SOURCE", data: { requestId: data.requestId, source: { webContentsId: wc.id, sourceId, kind: capture || wc.isOffscreen() ? "offscreen" : "output", width, height } } })
+            },
             CAPTURE: (data: { id: string; captures: { [key: string]: boolean } }) => CaptureHelper.Lifecycle.startCapture(data.id, data.captures),
             RECORD_OUTPUT: (data: { id: string; state: boolean; name?: string; path?: string }) => (data.state ? OutputRecording.start(data.id, data.name || `${data.id}.mp4`, data.path) : OutputRecording.stop(data.id)),
 

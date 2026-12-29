@@ -2,6 +2,7 @@
 import { describe, expect, it, vi, afterEach } from "vitest"
 import { getScrubThumbValue, isOnlineVideoLive, normalizeYouTubeVideoId, shouldMuteOnlineOutput } from "./onlinePlayback"
 import { getYouTubeData } from "../drawer/player/playerHelper"
+import { hasOnlinePreview } from "./onlinePreview"
 import fs from "fs"
 import path from "path"
 
@@ -77,6 +78,36 @@ describe("online playback regressions", () => {
         // a presenting output window draws frames instead of mounting the output content
         const mainOutput = read("src/frontend/MainOutput.svelte")
         expect(mainOutput).toContain("{#if $presenting}")
+    })
+
+    it("mirrors the live output in the preview while a streaming video is live (REG-019)", () => {
+        const base = { outputId: "default", playingVideos: [], items: [], background: null, playerVideos: {} }
+        expect(hasOnlinePreview({ ...base, items: [{ type: "media", src: "a", player: { type: "youtube", id: "5s2Qg8iPILs" } }] })).toBe(true)
+        expect(hasOnlinePreview({ ...base, items: [{ type: "media", src: "a", player: { type: "vimeo", id: "123" } }] })).toBe(true)
+        expect(hasOnlinePreview({ ...base, background: { type: "player", path: "bg" }, playerVideos: { bg: { type: "vimeo" } } })).toBe(true)
+        expect(hasOnlinePreview({ ...base, playingVideos: [{ isOnline: true, linkedOutputIds: ["default"] }] })).toBe(true)
+        // local video keeps its existing preview
+        expect(hasOnlinePreview({ ...base, items: [{ type: "media", src: "C:/video.mp4" }], playingVideos: [{ isOnline: false, linkedOutputIds: ["default"] }] })).toBe(false)
+        // another output's streaming video does not change this preview
+        expect(hasOnlinePreview({ ...base, playingVideos: [{ isOnline: true, linkedOutputIds: ["second"] }] })).toBe(false)
+
+        const root = path.resolve(__dirname, "../../../..")
+        const read = (rel: string) => fs.readFileSync(path.join(root, rel), "utf8")
+        const preview = read("src/frontend/components/output/preview/PreviewOutput.svelte")
+        // the captured preview replaces the independent mirror, even before the first frame
+        expect(preview).toMatch(/\{:else if onlinePreview\}\s*<OnlineOutputPreview \{outputId\} \/>\s*\{:else\}/)
+        const live = read("src/frontend/components/output/preview/OnlineOutputPreview.svelte")
+        expect(live).toContain("audio: false")
+        expect(live).toContain('chromeMediaSource: "tab"')
+        expect(live).toMatch(/<video class="onlineOutputPreview"[^>]*\bmuted\b/)
+        expect(live).not.toContain("<iframe")
+        const electron = read("src/electron/output/OutputHelper.ts")
+        expect(electron).toContain("OutputPresenter.isPresenting(data.id) ? output.captureWindow : null")
+        expect(electron).toContain("const source = capture || output?.window")
+        // closing the output must not reset kiosk mode on a window that is not in kiosk mode
+        const visibility = read("src/electron/output/helpers/OutputVisibility.ts")
+        expect(visibility).toContain("if (window.isKiosk()) window.setKiosk(false)")
+        expect(visibility).not.toMatch(/^\s*window\.setKiosk\(false\)/m)
     })
 
     it("keeps the slide editor silent for local, YouTube and Vimeo video (REG-019)", () => {

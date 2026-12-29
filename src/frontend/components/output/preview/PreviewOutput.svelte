@@ -1,7 +1,10 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
     import { OUTPUT } from "../../../../types/Channels"
-    import { capturedOutputs, livePrepare, outputs, styles } from "../../../stores"
+    import { capturedOutputs, livePrepare, outputs, playerVideos, playingVideos, showsCache, styles } from "../../../stores"
+    import { hasOnlinePreview } from "../../helpers/onlinePreview"
+    import { _show } from "../../helpers/shows"
+    import OnlineOutputPreview from "./OnlineOutputPreview.svelte"
     import { onStreamFrame } from "../../../utils/streamPort"
     import { send } from "../../../utils/request"
     import { StreamCanvasRenderer } from "../../drawer/live/streamCanvas"
@@ -30,6 +33,28 @@
     $: output = $outputs[outputId]
     $: captured = !!output && !!$capturedOutputs[outputId]
 
+    // streaming video preview is a live, silent copy of the one output player that also produces the sound
+    $: onlinePreview = detectOnlinePreview(output, $playingVideos, $showsCache, $playerVideos, outputId)
+    function detectOnlinePreview(out: any, playing: any[], _cache: any, players: any, id: string): boolean {
+        let items: any[] = []
+        try {
+            const slide = out?.out?.slide
+            if (slide?.id === "temp" || slide?.id === "tempText") items = slide.tempItems || []
+            else if (slide?.id) {
+                const show = _show(slide.id)
+                const layout = show.layouts([slide.layout]).ref()[0] || []
+                const entry = layout[slide.index]
+                if (entry) {
+                    items = [...(show.slides([entry.id]).get()[0]?.items || [])]
+                    if ((entry.data as any)?.items) items.push(...(entry.data as any).items)
+                }
+            }
+        } catch {
+            items = []
+        }
+        return hasOnlinePreview({ outputId: id, playingVideos: playing, items, background: out?.out?.background, playerVideos: players })
+    }
+
     let previewCanvas: HTMLCanvasElement | null = null
     const renderer = new StreamCanvasRenderer()
     let subscribedId = ""
@@ -48,7 +73,7 @@
         hadFrame = false
     }
 
-    $: subscribePreview(captured && !stageOutput ? outputId : "")
+    $: subscribePreview(captured && !stageOutput && !onlinePreview ? outputId : "")
     function subscribePreview(id: string) {
         if (id === subscribedId) return
         if (subscribedId) {
@@ -85,6 +110,8 @@
 <div class="center previewOutput" id={outputId} class:disabled style={style + ("; aspect-ratio: " + resolution.width + "/" + resolution.height + ";")} bind:offsetWidth={width} bind:offsetHeight={height}>
     {#if stageOutput}
         <StageLayout {outputId} stageId={stageOutput} preview={!disableTransitions} edit={false} />
+    {:else if onlinePreview}
+        <OnlineOutputPreview {outputId} />
     {:else}
         {#if captured}
             <canvas class="capturePreview" class:hidden={!hadFrame} bind:this={previewCanvas} />

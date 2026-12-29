@@ -172,7 +172,9 @@ export class OutputVisibility {
 
         OutputBounds.disableWindowMoveListener()
 
-        window.setKiosk(false)
+        // Calling setKiosk(false) on a normal Windows window shrinks its content and stops frame capture.
+        // The hidden output must keep rendering the same video and audio for streaming and the live preview.
+        if (window.isKiosk()) window.setKiosk(false)
         window.hide()
 
         // seems to be fixed:
