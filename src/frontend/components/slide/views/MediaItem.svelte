@@ -20,6 +20,8 @@
     export let slideRef: any = {}
 
     export let preview = false
+    export let mirror = false
+    export let allowMirrorAudio = false
     export let miniPreview = false
     export let edit = false
     export let cropPreviewMode = false
@@ -360,7 +362,7 @@
                 </div>
             {:else if playOnlineVideo}
                 <div class="playerItem" style="{mediaStyleCombinedString}">
-                    <Player id={item.src || ""} {outputId} preview={!outputId} />
+                    <Player id={item.src || ""} {outputId} preview={!outputId} {mirror} {allowMirrorAudio} />
                 </div>
             {:else}
                 <Image style="{mediaStyleString}{mediaStyleCombinedString}" src={playerThumbnail} {updater} alt="" transition={false} />

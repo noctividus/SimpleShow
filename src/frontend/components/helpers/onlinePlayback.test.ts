@@ -59,6 +59,36 @@ describe("online playback regressions", () => {
         const switches = fs.readFileSync(path.resolve(__dirname, "../../../electron/utils/commandLineSwitches.ts"), "utf8")
         expect(switches).toContain('appendSwitch("autoplay-policy", "no-user-gesture-required")')
     })
+
+    it("threads mirror and allowMirrorAudio through the slide-item chain to MediaItem Player (REG-017)", () => {
+        const root = path.resolve(__dirname, "../../../..")
+        const output = fs.readFileSync(path.join(root, "src/frontend/components/output/Output.svelte"), "utf8")
+        const slideContent = fs.readFileSync(path.join(root, "src/frontend/components/output/layers/SlideContent.svelte"), "utf8")
+        const textbox = fs.readFileSync(path.join(root, "src/frontend/components/slide/Textbox.svelte"), "utf8")
+        const slideItems = fs.readFileSync(path.join(root, "src/frontend/components/slide/SlideItems.svelte"), "utf8")
+        const mediaItem = fs.readFileSync(path.join(root, "src/frontend/components/slide/views/MediaItem.svelte"), "utf8")
+
+        // Output -> SlideContent
+        expect(output).toMatch(/<SlideContent[\s\S]*?\{mirror\}[\s\S]*?\{allowMirrorAudio\}/)
+        // SlideContent -> visible Textbox items, but NOT hidden autosize-precompute probe
+        expect(slideContent).toContain("export let allowMirrorAudio = false")
+        const [visiblePart, precomputePart] = slideContent.split("autosize-precompute")
+        expect(visiblePart).toContain("{allowMirrorAudio}")
+        expect(precomputePart).toBeTruthy()
+        expect(precomputePart).not.toContain("allowMirrorAudio")
+        // Textbox -> SlideItems
+        expect(textbox).toContain("export let allowMirrorAudio = false")
+        expect(textbox).toMatch(/<SlideItems[\s\S]*?\{mirror\}[\s\S]*?\{allowMirrorAudio\}/)
+        // SlideItems -> MediaItem (never audible on stage previews)
+        expect(slideItems).toContain("export let mirror = false")
+        expect(slideItems).toContain("export let allowMirrorAudio = false")
+        expect(slideItems).toContain("allowMirrorAudio={allowMirrorAudio && !isStage}")
+        // MediaItem -> live output/preview Player (not editor scrub Player)
+        expect(mediaItem).toContain("export let mirror = false")
+        expect(mediaItem).toContain("export let allowMirrorAudio = false")
+        expect(mediaItem).toContain('<Player id={item.src || ""} {outputId} preview={!outputId} {mirror} {allowMirrorAudio} />')
+        expect(mediaItem).not.toMatch(/<Player[^>]*scrub[^>]*allowMirrorAudio/)
+    })
 })
 
 describe("getYouTubeData concurrent lookups", () => {

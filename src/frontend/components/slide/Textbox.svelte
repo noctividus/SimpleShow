@@ -24,6 +24,7 @@
     export let preview = false
     export let miniPreview = false
     export let mirror = true
+    export let allowMirrorAudio = false
     export let isOutputted = false
     export let ratio = 1
     export let outputId = ""
@@ -756,7 +757,7 @@
             />
         {/if}
     {:else}
-        <SlideItems {item} {slideIndex} {preview} miniPreview={miniPreview || centerPreview} {ratio} {smallFontSize} {ref} {fontSize} {outputId} />
+        <SlideItems {item} {slideIndex} {preview} miniPreview={miniPreview || centerPreview} {ratio} {smallFontSize} {ref} {fontSize} {outputId} {mirror} {allowMirrorAudio} />
     {/if}
 </div>
 

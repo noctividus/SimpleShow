@@ -25,6 +25,7 @@
 
     export let ratio: number
     export let mirror = false
+    export let allowMirrorAudio = false
     export let preview = false
     export let transition: any = {}
     export let transitionEnabled = false
@@ -405,6 +406,7 @@
                 clickRevealed={!!getLineState(current.lines, current.outSlide, currentLineId)?.clickRevealed}
                 outputStyle={current.currentStyle}
                 {mirror}
+                {allowMirrorAudio}
                 {preview}
                 slideIndex={current.outSlide?.index}
                 {styleIdOverride}
@@ -446,6 +448,7 @@
                             clickRevealed={!!getLineState(current.lines, current.outSlide, currentLineId)?.clickRevealed}
                             outputStyle={current.currentStyle}
                             {mirror}
+                            {allowMirrorAudio}
                             {preview}
                             slideIndex={current.outSlide?.index}
                             {styleIdOverride}

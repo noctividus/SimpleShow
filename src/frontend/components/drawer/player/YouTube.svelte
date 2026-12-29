@@ -143,10 +143,10 @@
         muteSynced,
         playbackStarted
     })
-    function syncMuteAndVolume() {
+    function syncMuteAndVolume(mutedState = shouldBeMuted) {
         if (!player || !loaded) return
         try {
-            if (shouldBeMuted) {
+            if (mutedState) {
                 if (typeof player.isMuted !== "function" || !player.isMuted()) player.mute()
             } else {
                 player.unMute()
@@ -154,7 +154,7 @@
             }
         } catch {}
     }
-    $: if (player && loaded && shouldBeMuted !== undefined) syncMuteAndVolume()
+    $: if (player && loaded && shouldBeMuted !== undefined) syncMuteAndVolume(shouldBeMuted)
 
     $: if (!videoId && player) {
         try {
@@ -191,7 +191,19 @@
         }
         if (playing) {
             playbackStarted = true
-            syncMuteAndVolume()
+            syncMuteAndVolume(
+                shouldMuteOnlineOutput({
+                    preview,
+                    mirror,
+                    allowMirrorAudio,
+                    outputDisplay: $outputDisplay,
+                    editorAudible: scrub && !paused && !$currentWindow,
+                    currentWindow: $currentWindow,
+                    muted: !!videoData.muted,
+                    muteSynced,
+                    playbackStarted: true
+                })
+            )
         }
         if (playing && !wasPlaying && !preview && !mirror) breadcrumb("YouTube playback started: " + videoId + ($currentWindow === "output" ? " (output)" : ""))
         if (playing && player) applyYouTubeCaptions(player, subtitlesOn)
