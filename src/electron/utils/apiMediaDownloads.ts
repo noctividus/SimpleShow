@@ -1,8 +1,10 @@
 import crypto from "crypto"
 import fs from "fs"
 import path from "path"
+import { convertHeicFile, isHeicPath } from "./heicConvert"
 
 export const DOWNLOAD_SUBFOLDER = "API Downloads"
+export const CONVERTED_SUBFOLDER = "Converted"
 export const MAX_DOWNLOAD_BYTES = 500 * 1024 * 1024
 const DOWNLOAD_TIMEOUT_MS = 120000
 
@@ -312,5 +314,18 @@ export async function resolveMediaSlideSources(data: any, folder: string, fetchF
         }
     }
 
-    return { ...data, [key]: resolved, failed }
+    // HEIC images cannot be displayed by Chromium: convert them to JPEG and point the slide at the JPEG.
+    const converted: any[] = []
+    for (const entry of resolved) {
+        const { value, key: sourceKey } = sourceOf(entry)
+        const local = value ? localPathOf(value) : ""
+        if (!local || !isHeicPath(local)) {
+            converted.push(entry)
+            continue
+        }
+        const result = await convertHeicFile(local, { fallbackDir: path.join(path.dirname(folder), CONVERTED_SUBFOLDER) })
+        converted.push(result.converted ? withSource(entry, sourceKey, result.path) : entry)
+    }
+
+    return { ...data, [key]: converted, failed }
 }

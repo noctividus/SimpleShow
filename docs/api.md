@@ -93,7 +93,7 @@ If no show is given, the slides go into the show that is currently open.
 
 A **slide section** starts at the slide with that label and runs through the following unlabeled slides. New slides are added at the end of that section. If no slide has that label yet, the new slides are added at the end of the show and the first one gets that label, so they form the new section.
 
-Supported image types: jpg, jpeg, png, gif, bmp, svg, webp, tiff, tif, jfif, avif, heic.
+Supported image types: jpg, jpeg, png, gif, bmp, svg, webp, tiff, tif, jfif, avif, heic. HEIC images are converted to JPEG when added: the JPEG is saved next to the original (same name, `.jpg`), or in `Media\Converted` if that folder cannot be written to, and the slide uses the JPEG. If conversion fails, the original file is kept and an error is logged.
 Supported video types: mp4, webm, ogv, mov, m4v, 3gp, 3g2, avi, mkv, flv, mpeg, mpg, wmv.
 
 ### Web links and Google Drive

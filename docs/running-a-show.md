@@ -16,7 +16,7 @@ Drag image or video files from File Explorer (or Finder) onto the slide area of 
 - The slide's label is the file name (without the extension), which makes slides easy to find.
 - Videos play once, with sound, when their slide is shown.
 
-Supported files include common image types (JPG, PNG, GIF, BMP, SVG, WebP, TIFF, AVIF, HEIC) and video types (MP4, WebM, MOV, M4V, AVI, MKV, WMV, and others). If a video does not play, convert it to MP4 (H.264 video with AAC audio).
+Supported files include common image types (JPG, PNG, GIF, BMP, SVG, WebP, TIFF, AVIF, HEIC). HEIC photos are converted to a JPEG copy saved next to the original, and the slide uses that copy and video types (MP4, WebM, MOV, M4V, AVI, MKV, WMV, and others). If a video does not play, convert it to MP4 (H.264 video with AAC audio).
 
 You can also have a script or bot add files for you. See [API](api.md).
 

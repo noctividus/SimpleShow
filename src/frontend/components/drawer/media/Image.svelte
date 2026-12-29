@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte"
     import { encodeFilePath, isLocalFile } from "../../helpers/media"
+    import { heicDisplayPath, heicDisplayPaths, requestHeicDisplay } from "../../helpers/heicMedia"
 
     export let src: string
     export let updater = 0
@@ -33,6 +34,10 @@
         }, time)
     }
 
+    // Older shows can still point at a .heic file: show the JPEG converted from it instead.
+    $: if (src) requestHeicDisplay(src)
+    $: displaySrc = heicDisplayPath(src, $heicDisplayPaths)
+
     function hasLoaded(e: any) {
         e.target.style.display = null
         loaded = true
@@ -40,8 +45,8 @@
 </script>
 
 {#if src}
-    {#key retryCount}
-        <img style="{$$props.style}{transition ? `transition: opacity ${typeof transition === 'number' ? transition : 500}ms ease-out;` : ''}" src="{encodeFilePath(src)}{updater ? '?' + updater : ''}" {alt} draggable="false" class:loaded bind:this={image} on:load={hasLoaded} on:error={reload} />
+    {#key retryCount + "|" + displaySrc}
+        <img style="{$$props.style}{transition ? `transition: opacity ${typeof transition === 'number' ? transition : 500}ms ease-out;` : ''}" src="{encodeFilePath(displaySrc)}{updater ? '?' + updater : ''}" {alt} draggable="false" class:loaded bind:this={image} on:load={hasLoaded} on:error={reload} />
     {/key}
 {/if}
 

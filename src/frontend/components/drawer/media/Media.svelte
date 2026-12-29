@@ -11,6 +11,7 @@
     import { clone, keysToID, sortFilenames } from "../../helpers/array"
     import { splitPath } from "../../helpers/get"
     import { countFolderMediaItems, getExtension, getFileName, getMediaLayerType, getMediaStyle, getMediaType, isMediaExtension, removeExtension } from "../../helpers/media"
+    import { convertHeicPath } from "../../helpers/heicMedia"
     import { getFirstActiveOutput, setOutput } from "../../helpers/output"
     import FloatingInputs from "../../input/FloatingInputs.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -397,7 +398,7 @@
         else activeShow.set({ id: path, name, type })
     }
 
-    function keydown(e: KeyboardEvent) {
+    async function keydown(e: KeyboardEvent) {
         if (!fileCount) return
 
         if (e.key === "Enter" && searchValue.length > 1 && e.target?.closest(".search")) {
@@ -422,7 +423,8 @@
             }
 
             // add to project
-            const data = { id: file.path, name: file.name, type: getMediaType(getExtension(file.name)) }
+            // HEIC images are converted to JPEG first
+            const data = { id: await convertHeicPath(file.path), name: file.name, type: getMediaType(getExtension(file.name)) }
             addProjectItem(data)
 
             activeFile = searchedFiles.findIndex((a) => a.path === file.path)

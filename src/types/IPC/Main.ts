@@ -178,7 +178,8 @@ export enum Main {
     RESOLVE_DROPPED_MEDIA_PATHS = "RESOLVE_DROPPED_MEDIA_PATHS",
     PROMPT_DOWNLOAD_YOUTUBE = "PROMPT_DOWNLOAD_YOUTUBE",
     DOWNLOAD_YOUTUBE_VIDEO = "DOWNLOAD_YOUTUBE_VIDEO",
-    CANCEL_YOUTUBE_DOWNLOAD = "CANCEL_YOUTUBE_DOWNLOAD"
+    CANCEL_YOUTUBE_DOWNLOAD = "CANCEL_YOUTUBE_DOWNLOAD",
+    CONVERT_HEIC_MEDIA = "CONVERT_HEIC_MEDIA"
 }
 
 export interface MainSendPayloads {
@@ -250,6 +251,7 @@ export interface MainSendPayloads {
     [Main.PROMPT_DOWNLOAD_YOUTUBE]: { url?: string; videoId?: string; title?: string }
     [Main.DOWNLOAD_YOUTUBE_VIDEO]: { url: string; videoId: string; title?: string; destDir: string; downloadId?: string }
     [Main.CANCEL_YOUTUBE_DOWNLOAD]: { downloadId: string }
+    [Main.CONVERT_HEIC_MEDIA]: { paths: string[] }
     [Main.READ_FOLDER]: { path: string | string[]; depth?: number; generateThumbnails?: boolean; captureFolderContent?: boolean }
     [Main.READ_FILE]: { path: string }
     [Main.OPEN_FOLDER]: { channel: string; title?: string; path?: string }
@@ -381,6 +383,7 @@ export interface MainReturnPayloads {
     [Main.PROMPT_DOWNLOAD_YOUTUBE]: Promise<{ canceled: boolean; destDir: string }>
     [Main.DOWNLOAD_YOUTUBE_VIDEO]: Promise<{ ok: true; filePath: string; subtitles: string[] } | { ok: false; error: string; canceled?: boolean }>
     [Main.CANCEL_YOUTUBE_DOWNLOAD]: Promise<{ canceled: boolean }>
+    [Main.CONVERT_HEIC_MEDIA]: Promise<{ paths: string[] }>
 }
 
 ///////////

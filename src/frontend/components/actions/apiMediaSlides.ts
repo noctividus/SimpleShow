@@ -7,6 +7,7 @@ import { activeProject, activeShow, folders, playerVideos, projects, shows, show
 import { clone } from "../helpers/array"
 import { history } from "../helpers/history"
 import { createMediaSlide, insertMediaSlides } from "../helpers/mediaSlides"
+import { convertHeicPath, isHeicPath } from "../helpers/heicMedia"
 import { createOnlineVideoSlide, findPlayerVideoKey } from "../helpers/newSlideHelpers"
 import { checkName, getGlobalGroup } from "../helpers/show"
 import { loadShows } from "../helpers/setShow"
@@ -257,7 +258,9 @@ export async function addMediaSlides(data: AddMediaSlidesRequest = {}): Promise<
             const { key, name } = await registerOnlineVideo(input.online, input.title)
             slide = createOnlineVideoSlide(key, input.online, name)
         } else {
-            slide = createMediaSlide(path, "", video, undefined, input.title || undefined)
+            // The main process normally converts HEIC before this point; convert here too in case it did not.
+            const slidePath = isHeicPath(path) ? await convertHeicPath(path) : path
+            slide = createMediaSlide(slidePath, "", video, undefined, input.title || undefined)
         }
         if ((video || input.online) && slide.items?.[0]) applyMediaTiming(slide.items[0], input.fromTime, input.toTime)
         entries.push({ slide })

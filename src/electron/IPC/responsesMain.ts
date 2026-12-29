@@ -43,6 +43,7 @@ import { deleteShows, deleteShowsNotIndexed, getAllShows, getEmptyShows, refresh
 import { correctSpelling } from "../utils/spellcheck"
 import { executeSpotifyCommand, getSpotifyState } from "../utils/spotify"
 import { copyMediaFilesToFolder, needsLocalMediaCopy } from "../utils/volatileMedia"
+import { resolveHeicPaths } from "../utils/heicConvert"
 import checkForUpdates, { downloadAndInstallUpdate } from "../utils/updater"
 import { sendToMain } from "./main"
 
@@ -248,7 +249,7 @@ export const mainResponses: MainResponses = {
         paths.forEach((p, idx) => {
             if (needsLocalMediaCopy(p)) flaggedIndices.push(idx)
         })
-        if (!flaggedIndices.length) return { canceled: false, paths }
+        if (!flaggedIndices.length) return { canceled: false, paths: await resolveHeicPaths(paths, { fallbackDir: getDataFolderPath("media", "Converted") }) }
 
         const win = mainWindow || getMainWindow()
         const count = flaggedIndices.length
@@ -277,7 +278,16 @@ export const mainResponses: MainResponses = {
 
         const destDir = picked.filePaths[0]
         const resolvedPaths = copyMediaFilesToFolder(paths, flaggedIndices, destDir)
-        return { canceled: false, paths: resolvedPaths }
+        return { canceled: false, paths: await resolveHeicPaths(resolvedPaths, { fallbackDir: getDataFolderPath("media", "Converted") }) }
+    },
+    [Main.CONVERT_HEIC_MEDIA]: async (data) => {
+        const paths = Array.isArray(data?.paths) ? data.paths : []
+        try {
+            return { paths: await resolveHeicPaths(paths, { fallbackDir: getDataFolderPath("media", "Converted") }) }
+        } catch (err: any) {
+            logWarn("main", "HEIC conversion request failed: " + String(err?.message || err))
+            return { paths }
+        }
     },
     [Main.PROMPT_DOWNLOAD_YOUTUBE]: async () => {
         const win = mainWindow || getMainWindow()

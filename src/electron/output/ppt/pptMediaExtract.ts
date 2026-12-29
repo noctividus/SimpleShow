@@ -2,6 +2,7 @@ import crypto from "crypto"
 import { XMLParser } from "fast-xml-parser"
 import fs from "fs"
 import path from "path"
+import { convertHeicFile, isHeicPath } from "../../utils/heicConvert"
 import yauzl from "yauzl"
 
 export type ExtractedPptMediaKind = "image" | "video" | "audio"
@@ -482,6 +483,17 @@ export async function extractPowerpointMedia(filePath: string, outputFolder: str
             try {
                 fs.unlinkSync(diskPath)
             } catch {}
+        }
+    }
+
+    // HEIC images cannot be displayed by Chromium: convert them to JPEG and use the JPEG instead.
+    for (const item of items) {
+        if (item.kind !== "image" || !isHeicPath(item.path)) continue
+        try {
+            const result = await convertHeicFile(item.path, { fallbackDir: path.join(outputFolder, "Converted") })
+            if (result.converted) item.path = result.path
+        } catch (err) {
+            console.error("Could not convert HEIC image from PowerPoint:", item.path, err)
         }
     }
 

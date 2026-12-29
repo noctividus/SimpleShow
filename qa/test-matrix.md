@@ -21,3 +21,5 @@ Traceability from **Requirements -> Workflows -> Components -> Automated Tests -
 - **Automated Tests:** 543 tests (529 pre-existing + 14 new workflow tests)
 - **Functional Workflow Coverage:** 9 of 10 registered workflows have automated unit/workflow tests; 1 workflow (`WF-007`) has zero automated tests; live Electron GUI/audio/installer checks remain manual.
 - **Code Coverage Tooling:** Not yet enabled in Vitest (`@vitest/coverage-v8` is not installed); functional workflow coverage is tracked manually here until coverage instrumentation is approved.
+
+HEIC conversion (REG-016, WF-011): `src/electron/utils/heicConvert.test.ts` covers naming, reuse, unique suffixes, read-only fallback, failure handling and concurrent requests.

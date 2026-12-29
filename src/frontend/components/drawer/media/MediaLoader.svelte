@@ -6,6 +6,7 @@
     import { outputs, styles } from "../../../stores"
     import { videoExtensions } from "../../../values/extensions"
     import { cropImageToBase64, encodeFilePath, getExtension, isLocalFile } from "../../helpers/media"
+    import { heicDisplayPath, heicDisplayPaths, requestHeicDisplay } from "../../helpers/heicMedia"
     import { getResolution } from "../../helpers/output"
     import Camera from "../../output/Camera.svelte"
     import { getStyleResolution } from "../../slide/getStyleResolution"
@@ -145,11 +146,15 @@
         readyToLoad = true
     })
 
+    // HEIC images cannot be decoded by Chromium: show the JPEG converted from them instead.
+    $: if (path) requestHeicDisplay(path)
+    $: displayPath = heicDisplayPath(path, $heicDisplayPaths)
+
     let croppedImage = ""
     $: croppingActive = mediaStyle.cropping?.bottom || mediaStyle.cropping?.left || mediaStyle.cropping?.top || mediaStyle.cropping?.right
     $: if (croppingActive) cropImage()
     async function cropImage() {
-        croppedImage = await cropImageToBase64(path, mediaStyle.cropping)
+        croppedImage = await cropImageToBase64(displayPath, mediaStyle.cropping)
         if (croppedImage) useOriginal = true
     }
 </script>
@@ -172,9 +177,9 @@
             {:else if type !== "video" || (thumbnailPath && retryCount <= MAX_RETRIES)}
                 {#key retryCount}
                     {#if mediaStyle.fit === "blur"}
-                        <img src={type !== "video" && useOriginal ? (croppingActive ? croppedImage : encodeFilePath(path)) : encodeFilePath(thumbnailPath)} alt={name} style={mediaStyleBlurString} loading="lazy" class:loading={!loaded} class="hideError" />
+                        <img src={type !== "video" && useOriginal ? (croppingActive ? croppedImage : encodeFilePath(displayPath)) : encodeFilePath(thumbnailPath)} alt={name} style={mediaStyleBlurString} loading="lazy" class:loading={!loaded} class="hideError" />
                     {/if}
-                    <img src={type !== "video" && useOriginal ? (croppingActive ? croppedImage : encodeFilePath(path)) : encodeFilePath(thumbnailPath)} alt={name} style={mediaStyleString} loading="lazy" class:loading={!loaded} class:hideError={ghost} on:error={reload} on:load={() => (loaded = true)} />
+                    <img src={type !== "video" && useOriginal ? (croppingActive ? croppedImage : encodeFilePath(displayPath)) : encodeFilePath(thumbnailPath)} alt={name} style={mediaStyleString} loading="lazy" class:loading={!loaded} class:hideError={ghost} on:error={reload} on:load={() => (loaded = true)} />
                 {/key}
             {/if}
             {#if type === "video" && useOriginal && !ghost}

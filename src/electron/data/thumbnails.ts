@@ -13,6 +13,7 @@ import { createFolder, deleteFile, doesPathExist, doesPathExistAsync, getDataFol
 import { waitUntilValueIsDefined } from "../utils/helpers"
 import { captureOptions } from "../utils/windowOptions"
 import { imageExtensions, videoExtensions } from "./media"
+import { convertHeicFile, isHeicPath } from "../utils/heicConvert"
 import { appDataPath } from "./store"
 import { beginMainImportJob, finishMainImportJob, isMainImportCanceled } from "./importJobs"
 
@@ -131,7 +132,13 @@ async function generateThumbnail(data: Thumbnail) {
     }
 
     try {
-        await generate(data.input, data.output, String(data.size) + "x?", { seek: 0.5 }, mediaId)
+        // Chromium cannot decode HEIC, so thumbnail the converted JPEG instead (cached under the HEIC path).
+        let input = data.input
+        if (isHeicPath(input)) {
+            const result = await convertHeicFile(input, { fallbackDir: getDataFolderPath("media", "Converted") })
+            if (result.converted) input = result.path
+        }
+        await generate(input, data.output, String(data.size) + "x?", { seek: 0.5 }, mediaId)
     } catch (err) {
         console.error(err)
         generationFinished(mediaId)

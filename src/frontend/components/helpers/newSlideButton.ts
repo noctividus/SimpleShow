@@ -6,6 +6,7 @@ import { getVimeoData, getYouTubeData } from "../drawer/player/playerHelper"
 import { clone } from "./array"
 import { history } from "./history"
 import { createMediaSlide, insertMediaSlides } from "./mediaSlides"
+import { convertHeicPaths } from "./heicMedia"
 import { createBlankSlide, createOnlineVideoSlide, findPlayerVideoKey } from "./newSlideHelpers"
 
 import { loadShows } from "./setShow"
@@ -51,7 +52,9 @@ export async function appendSlidesToShow(showId: string, layoutId: string, entri
 }
 
 export async function addMediaFileSlides(showId: string, layoutId: string, paths: string[], video: boolean): Promise<string[]> {
-    const entries = (paths || []).filter(Boolean).map((path) => ({ slide: createMediaSlide(path, "", video) }))
+    // HEIC images are converted to JPEG so they can be displayed.
+    const resolvedPaths = await convertHeicPaths((paths || []).filter(Boolean))
+    const entries = resolvedPaths.map((path) => ({ slide: createMediaSlide(path, "", video) }))
     return appendSlidesToShow(showId, layoutId, entries)
 }
 

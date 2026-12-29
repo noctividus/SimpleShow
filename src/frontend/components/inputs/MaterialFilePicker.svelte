@@ -7,6 +7,7 @@
     import { translateText } from "../../utils/language"
     import Icon from "../helpers/Icon.svelte"
     import { getFileName } from "../helpers/media"
+    import { convertHeicPaths } from "../helpers/heicMedia"
     import MaterialButton from "./MaterialButton.svelte"
 
     export let label: string
@@ -35,10 +36,12 @@
 
     const PICK_ID = uid()
     const dispatch = createEventDispatcher()
-    let listenerId = receiveToMain(ToMain.OPEN_FILE2, (data) => {
+    let listenerId = receiveToMain(ToMain.OPEN_FILE2, async (data) => {
         if (data.id !== PICK_ID || data.channel !== "MEDIA" || !data.files?.length) return
 
-        dispatch("change", multiple ? data.files : data.files[0])
+        // HEIC images are converted to JPEG so they can be displayed.
+        const files = await convertHeicPaths(data.files)
+        dispatch("change", multiple ? files : files[0])
     })
     onDestroy(() => destroyMain(listenerId))
 

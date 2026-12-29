@@ -121,7 +121,7 @@ Permanent registry of core user-facing and system workflows. Last updated for co
 - **Required Role:** Local/LAN API client (optional password via settings)
 - **Preconditions:** API server started (`startWebSocketAndRest`).
 - **Input Data:** JSON payload `{ action: "add_media_slides", showName/showId, paths/items, ... }`.
-- **Sequence:** `api.ts` auth check -> `resolveMediaSlideSources` (download HTTP/Drive media, verify local files, pass through YT/Vimeo) -> IPC `API_TRIGGER2` -> `apiMediaSlides.ts` -> return JSON result via `apiReturnData`.
+- **Sequence:** `api.ts` auth check -> `resolveMediaSlideSources` (download HTTP/Drive media, verify local files, pass through YT/Vimeo, convert HEIC to JPEG) -> IPC `API_TRIGGER2` -> `apiMediaSlides.ts` -> return JSON result via `apiReturnData`.
 - **Expected Final Result:** Slides added, structured timing/titles preserved, failed items listed in `failed[]`, JSON result returned within 10s.
 - **External Side Effects:** Downloads remote files into `Documents\FreeShow\media\API Downloads`.
 - **Failure & Recovery:** Per-item download errors isolated to `failed[]`; **Defects `SS-QA-002` (HIGH), `SS-QA-005`, `SS-QA-006`** logged.
@@ -140,3 +140,13 @@ Permanent registry of core user-facing and system workflows. Last updated for co
 - **Associated Tests:** `scripts/qa/run-qa.mjs --mode=readiness`, `.github/workflows/qa.yml`.
 - **Last Verified:** `npm run build` PASS; `electron-builder` packaging NOT re-run in this QA-only review (last packaged in `dist-test-2026-12-28-b`).
 - **Verification Date & Commit:** 2026-12-28 | `8e7dfdc5`
+
+### WF-011 — HEIC Image Conversion
+- **Purpose:** Make HEIC/HEIF photos (for example from an iPhone) display, since Chromium cannot decode HEIC.
+- **Required Role:** Operator adding media, or API client.
+- **Sequence:** Add path (drag-drop `RESOLVE_DROPPED_MEDIA_PATHS`, new-slide file picker / `MaterialFilePicker`, media browser drag or double-click, API `add_media_slides`, PowerPoint strip-format extraction) -> main process `heicConvert.ts` -> worker thread `heicConvertWorker.ts` decodes the primary image with libheif WASM and encodes JPEG -> JPEG written next to the HEIC (`name.jpg`, `name (n).jpg` if taken, reused when converted earlier from the same unchanged HEIC) or in `<data root>/Media/Converted` when the source folder is read-only -> slide/media item stores the JPEG path.
+- **Older shows:** a saved `.heic` reference is converted lazily when rendered (`heicMedia.ts` display map) or thumbnailed (`thumbnails.ts`); the show file is not rewritten.
+- **Failure & Recovery:** On conversion failure the original path is kept and a warning is logged (`Could not convert HEIC image, keeping the original file`); no crash.
+- **External Side Effects:** Writes a `.jpg` beside the HEIC (or under `Media/Converted`) and an index `Media/Converted/.simpleshow-heic-index.json`.
+- **Associated Tests:** `src/electron/utils/heicConvert.test.ts` (REG-016).
+- **Last Verified:** PASS (unit tests; real `15. Mojave.heic` converted from compiled output).

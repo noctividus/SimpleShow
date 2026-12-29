@@ -9,6 +9,7 @@
     import { getKey } from "../../../values/keys"
     import Icon from "../../helpers/Icon.svelte"
     import { getMediaLayerType, getMediaStyle, getMediaType, loadThumbnail } from "../../helpers/media"
+    import { convertHeicPath } from "../../helpers/heicMedia"
     import { findMatchingOut, getAllActiveOutputs, getFirstActiveOutput, setOutput } from "../../helpers/output"
     import Button from "../../inputs/Button.svelte"
     import { clearBackground, clearSlide } from "../../output/clear"
@@ -148,11 +149,12 @@
         }
     }
 
-    function dblclick(e: any) {
+    async function dblclick(e: any) {
         if (e.ctrlKey || e.metaKey || iconClicked) return
 
-        // add to project
-        const data = { id: path, name, type: getMediaType(path.slice(path.lastIndexOf(".") + 1, path.length)) }
+        // add to project (HEIC images are converted to JPEG first)
+        const itemPath = await convertHeicPath(path)
+        const data = { id: itemPath, name, type: getMediaType(path.slice(path.lastIndexOf(".") + 1, path.length)) }
         addProjectItem(data)
     }
 

@@ -10,6 +10,7 @@ import { history } from "./history"
 import { addToPos } from "./mover"
 import { deselect } from "./select"
 import { getFileName } from "./media"
+import { convertHeicEntries } from "./heicMedia"
 
 export type DropAreas = "all_slides" | "slides" | "slide" | "show_area" | "edit" | "shows" | "project" | "projects" | "scenes" | "navigation" | "audio_playlist" | "effects_library"
 
@@ -63,6 +64,11 @@ export async function ondrop(e: any, id: string) {
                 }
             }
         }
+    }
+
+    // Media dragged from the media browser: HEIC images are converted to JPEG before they are added.
+    if (sel.id === "media" && Array.isArray(sel.data) && sel.data.length) {
+        sel = { ...sel, data: await convertHeicEntries(sel.data) }
     }
 
     let elem: HTMLElement | null = null
