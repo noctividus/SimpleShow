@@ -43,8 +43,8 @@ node scripts/qa/run-qa.mjs --mode=readiness --report-dir=qa-artifacts
 | Secret Scanner | `scripts/qa/run-qa.mjs` | Pure-Node scan for accidental keys/tokens in `src/`, `scripts/`, `config/`, `docs/`, `qa/`, `.github/` |
 | `npm audit` | `npm audit --omit=dev --json` | Production dependency advisory summary |
 | Vite + `tsc` | `npm run build` | Production frontend, server, and Electron build verification |
-| Playwright | `config/testing/playwright.config.ts` | Desktop E2E tests (manual/local only; not run in headless CI yet) |
-| GitHub Actions | `.github/workflows/qa.yml` | Automated PR (`quick`), `main` push (`readiness`), weekly schedule, and manual dispatch |
+| Playwright | `config/testing/playwright.config.ts` | Desktop E2E tests (run manually and locally) |
+| GitHub Actions | None | This repository does not use GitHub Actions. All QA checks run locally. |
 
 ## Operating Rules for Reviewers
 

@@ -136,8 +136,8 @@ Persistent register of findings discovered during QA/QC reviews. Findings remain
 ---
 
 ### SS-QA-011 — LOW — Pre-existing `svelte-check` baseline of 118 errors and 94 warnings
-- **Status:** OPEN (Baseline-gated in CI at `<= 118`)
+- **Status:** OPEN (Baseline-gated in local QA at `<= 118`)
 - **Affected Files & Lines:** Legacy Svelte/TS files across `src/frontend/`
-- **Affected Workflows:** Static type checking / CI
+- **Affected Workflows:** Static type checking / local QA
 - **Description:** `npm run test:svelte` reports 118 errors, 94 warnings, and 202 hints inherited from upstream FreeShow and feature stripping.
 - **Recommended Correction:** Enforce `<= 118` regression gate in `scripts/qa/run-qa.mjs` and progressively burn down remaining errors toward 0.

@@ -137,7 +137,7 @@ Permanent registry of core user-facing and system workflows. Last updated for co
 - **Input Data:** Repository source at target commit.
 - **Sequence:** `npm run qa:readiness` -> `npm run build` -> (optional, authorized) `npm run release:local`.
 - **Expected Final Result:** `build/electron/index.js` and frontend assets built with 0 Electron TS errors and all unit/workflow tests passing.
-- **Associated Tests:** `scripts/qa/run-qa.mjs --mode=readiness`, `.github/workflows/qa.yml`.
+- **Associated Tests:** `scripts/qa/run-qa.mjs --mode=readiness`.
 - **Last Verified:** `npm run build` PASS; `electron-builder` packaging NOT re-run in this QA-only review (last packaged in `dist-test-2026-12-28-b`).
 - **Verification Date & Commit:** 2026-12-28 | `8e7dfdc5`
 
