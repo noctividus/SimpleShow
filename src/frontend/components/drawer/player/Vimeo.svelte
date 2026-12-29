@@ -1,7 +1,7 @@
 <script lang="ts">
     import Player from "@vimeo/player"
     import { createEventDispatcher, onDestroy } from "svelte"
-    import { currentWindow, focusMode, theme, themes } from "../../../stores"
+    import { currentWindow, focusMode, presenting, theme, themes } from "../../../stores"
     import { applyVimeoCaptions } from "../../helpers/subtitleToggle"
     import { shouldMuteOnlineOutput } from "../../helpers/onlinePlayback"
     import { breadcrumb, runtimeLog } from "../../../utils/runtimeLog"
@@ -14,8 +14,6 @@
     export let preview = false
     export let mirror = false
     export let scrub = false
-    /** true only for the dedicated main-window OnlineAudioHost; every visible player stays muted */
-    export let audioHost = false
     export let volume = 1
     /** text tracks on/off (off by default) */
     export let subtitlesOn = false
@@ -33,7 +31,7 @@
     }
 
     $: shouldBeMuted = shouldMuteOnlineOutput({
-        audioHost,
+        presenting: $presenting,
         currentWindow: $currentWindow,
         muted: !!videoData?.muted,
         muteSynced,
@@ -143,7 +141,7 @@
             pendingSeekTime = target
             return
         }
-        if (Math.abs(time - target) < (scrub ? 0.05 : audioHost ? 0.35 : 1.0)) return
+        if (Math.abs(time - target) < (scrub ? 0.05 : 1.0)) return
 
         seekTo(target)
     }

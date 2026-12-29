@@ -25,9 +25,9 @@ export function getScrubThumbValue(duration: unknown, liveTime: unknown, draggin
 }
 
 export type OutputMuteInput = {
-    /** True only for the dedicated OnlineAudioHost in the main window */
-    audioHost?: boolean
     currentWindow?: string | null
+    /** True in the on-screen output window while it only draws frames rendered by the hidden capture surface */
+    presenting?: boolean
     muted?: boolean
     muteSynced?: boolean
     playbackStarted?: boolean
@@ -45,16 +45,18 @@ export function normalizeYouTubeVideoId(id: unknown): string {
 }
 
 /**
- * Single-audio-stream rule for YouTube/Vimeo playback (matches local video behavior):
- * local video audio is played by an Audio element owned by VideoPlayer in the main window, independent of any view.
- * Online video audio is played only by the dedicated OnlineAudioHost, mounted in the main window next to MainLayout,
- * which follows the same VideoPlayer playback state and stays mounted while the online video is playing.
- * Every visible player (preview, output window, selector, stage, slides, slide editor) stays muted.
- * The slide editor never plays sound.
- * Until playback starts (or mute sync arrives) the host stays muted; an explicit user mute always wins after sync.
+ * Single-audio-stream rule for YouTube/Vimeo playback:
+ * sound comes only from the player instance that renders the live output video, so the picture and the sound
+ * are always the same player and cannot drift apart.
+ * - Output windows and the hidden capture surface (currentWindow === "output") render the live output.
+ *   When output_stream/NDI capture is on, a displayed output window stops rendering content and draws the
+ *   capture surface's frames (presenting); that window has no player, and the capture surface's player is audible.
+ *   The output window is hidden, not destroyed, while closed, so its player keeps playing.
+ * - Everything in the main window stays muted: preview, mirrors, selector, stage, slides and the slide editor.
+ * Until playback starts (or mute sync arrives) the output player stays muted; an explicit user mute always wins after sync.
  */
 export function shouldMuteOnlineOutput(input: OutputMuteInput): boolean {
-    if (!input.audioHost || input.currentWindow) return true
+    if (input.currentWindow !== "output" || input.presenting) return true
     if (input.muteSynced) return !!input.muted
     return !input.playbackStarted
 }

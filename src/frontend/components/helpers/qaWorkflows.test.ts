@@ -120,20 +120,19 @@ describe("QA Workflows (Frontend)", () => {
             expect(getScrubThumbValue(0, 10, true, "bad")).toBe(0)
         })
 
-        it("keeps visible players muted and plays YouTube/Vimeo audio from the dedicated audio host", () => {
+        it("keeps main-window players muted and plays YouTube/Vimeo audio from the output player", () => {
             // Preview, mirror, and main windows stay muted always
-            expect(shouldMuteOnlineOutput({ preview: true, currentWindow: "output", playbackStarted: true, muteSynced: true, muted: false })).toBe(true)
-            expect(shouldMuteOnlineOutput({ mirror: true, currentWindow: "output", playbackStarted: true, muteSynced: true, muted: false })).toBe(true)
             expect(shouldMuteOnlineOutput({ currentWindow: null, playbackStarted: true, muteSynced: true, muted: false })).toBe(true)
+            expect(shouldMuteOnlineOutput({ currentWindow: null, playbackStarted: true, muteSynced: false, muted: false })).toBe(true)
 
             // Real output starts muted before playback begins
             expect(shouldMuteOnlineOutput({ currentWindow: "output", playbackStarted: false, muteSynced: false, muted: true })).toBe(true)
-            // Unmutes once playback starts even if sync hasn't arrived
-            expect(shouldMuteOnlineOutput({ currentWindow: "output", playbackStarted: true, muteSynced: false, muted: true })).toBe(true)
+            // Before mute sync arrives, the stored muted flag is ignored until playback starts
+            expect(shouldMuteOnlineOutput({ currentWindow: "output", playbackStarted: false, muteSynced: false, muted: false })).toBe(true)
+            expect(shouldMuteOnlineOutput({ currentWindow: "output", playbackStarted: true, muteSynced: false, muted: true })).toBe(false)
             // Once synced, explicit mute wins
             expect(shouldMuteOnlineOutput({ currentWindow: "output", playbackStarted: true, muteSynced: true, muted: true })).toBe(true)
-            expect(shouldMuteOnlineOutput({ currentWindow: "output", playbackStarted: true, muteSynced: true, muted: false })).toBe(true)
-            expect(shouldMuteOnlineOutput({ audioHost: true, currentWindow: null, playbackStarted: true, muteSynced: true, muted: false })).toBe(false)
+            expect(shouldMuteOnlineOutput({ currentWindow: "output", playbackStarted: true, muteSynced: true, muted: false })).toBe(false)
         })
     })
 })

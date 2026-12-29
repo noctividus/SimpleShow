@@ -22,46 +22,34 @@ describe("online playback regressions", () => {
         expect(getScrubThumbValue(200, 10, true, 75)).toBe(75)
     })
 
-    it("plays YouTube/Vimeo audio only from the dedicated main-window audio host (REG-019)", () => {
-        // host follows the synced mute flag, and an explicit mute always wins
-        expect(shouldMuteOnlineOutput({ audioHost: true, currentWindow: null, muted: true, muteSynced: false, playbackStarted: false })).toBe(true)
-        expect(shouldMuteOnlineOutput({ audioHost: true, currentWindow: null, muted: true, muteSynced: false, playbackStarted: true })).toBe(false)
-        expect(shouldMuteOnlineOutput({ audioHost: true, currentWindow: null, muted: false, muteSynced: true, playbackStarted: true })).toBe(false)
-        expect(shouldMuteOnlineOutput({ audioHost: true, currentWindow: null, muted: true, muteSynced: true, playbackStarted: true })).toBe(true)
-        // a host flag in an output window never plays sound
-        expect(shouldMuteOnlineOutput({ audioHost: true, currentWindow: "output", muted: false, muteSynced: true, playbackStarted: true })).toBe(true)
-        // every visible player stays muted: preview, mirror, output window, editor scrub
+    it("plays YouTube/Vimeo audio only from the output player that renders the live output (REG-019)", () => {
+        // the output player follows the synced mute flag, and an explicit mute always wins
+        expect(shouldMuteOnlineOutput({ currentWindow: "output", muted: true, muteSynced: false, playbackStarted: false })).toBe(true)
+        expect(shouldMuteOnlineOutput({ currentWindow: "output", muted: true, muteSynced: false, playbackStarted: true })).toBe(false)
+        expect(shouldMuteOnlineOutput({ currentWindow: "output", muted: false, muteSynced: true, playbackStarted: true })).toBe(false)
+        expect(shouldMuteOnlineOutput({ currentWindow: "output", muted: true, muteSynced: true, playbackStarted: true })).toBe(true)
+        // an on-screen output window that only draws captured frames never plays sound
+        expect(shouldMuteOnlineOutput({ currentWindow: "output", presenting: true, muted: false, muteSynced: true, playbackStarted: true })).toBe(true)
+        // everything in the main window stays muted: preview, mirrors, slides, editor
         expect(shouldMuteOnlineOutput({ currentWindow: null, muted: false, muteSynced: true, playbackStarted: true })).toBe(true)
         expect(shouldMuteOnlineOutput({ currentWindow: null, muted: false, muteSynced: false, playbackStarted: true })).toBe(true)
-        expect(shouldMuteOnlineOutput({ currentWindow: "output", muted: false, muteSynced: true, playbackStarted: true })).toBe(true)
     })
 
-    it("mounts the audio host in the main window outside the preview and removes the mirror-audio plumbing (REG-019)", () => {
+    it("has no separate audio host and keeps the mirror-audio plumbing removed (REG-019)", () => {
         const root = path.resolve(__dirname, "../../../..")
         const read = (rel: string) => fs.readFileSync(path.join(root, rel), "utf8")
         const app = read("src/frontend/App.svelte")
-        const host = read("src/frontend/components/media/video/OnlineAudioHost.svelte")
-        const layout = read("src/frontend/MainLayout.svelte")
+        expect(app).not.toContain("OnlineAudioHost")
+        expect(fs.existsSync(path.join(root, "src/frontend/components/media/video/OnlineAudioHost.svelte"))).toBe(false)
 
-        // mounted beside MainLayout in the main-window branch, not inside the preview or right panel
-        expect(app).toContain("<OnlineAudioHost />")
-        expect(app.indexOf("<OnlineAudioHost />")).toBeGreaterThan(app.indexOf("<MainLayout />"))
-        expect(layout).not.toContain("OnlineAudioHost")
-
-        // driven by VideoPlayer playback state, only for online videos, only in the main window
-        expect(host).toContain("$playingVideos.filter((video) => video.isOnline)")
-        expect(host).toContain("!$currentWindow")
-        expect(host).toContain("<Player id={host.path} outputId={host.outputId} audioHost />")
-        // torn down when nothing online is playing
-        expect(host).toContain("{#if hosts.length}")
-        // rendered but not visible, and not display:none / visibility:hidden
-        expect(host).toContain("opacity: 0;")
-        expect(host).not.toContain("display: none")
-        expect(host).not.toContain("visibility: hidden")
+        const yt = read("src/frontend/components/drawer/player/YouTube.svelte")
+        const vm = read("src/frontend/components/drawer/player/Vimeo.svelte")
+        expect(yt).toContain("presenting: $presenting")
+        expect(vm).toContain("presenting: $presenting")
+        // no host-specific sync thresholds remain
+        expect(yt).toContain("if (!shouldSeekOnlinePlayer(current, time, scrub)) return")
 
         const player = read("src/frontend/components/system/Player.svelte")
-        expect(player).toContain("{audioHost}")
-
         const files = [
             "src/frontend/components/output/Output.svelte",
             "src/frontend/components/output/layers/Background.svelte",
@@ -82,9 +70,13 @@ describe("online playback regressions", () => {
             expect(text, rel).not.toContain("audibleMirror")
             expect(text, rel).not.toContain("audioOnly")
             expect(text, rel).not.toContain("editorAudible")
+            expect(text, rel).not.toContain("audioHost")
         }
         // output windows still resolve streaming slide player data from the shows cache
         expect(player).toContain("findSlidePlayerData($showsCache, id)")
+        // a presenting output window draws frames instead of mounting the output content
+        const mainOutput = read("src/frontend/MainOutput.svelte")
+        expect(mainOutput).toContain("{#if $presenting}")
     })
 
     it("keeps the slide editor silent for local, YouTube and Vimeo video (REG-019)", () => {
@@ -103,7 +95,7 @@ describe("online playback regressions", () => {
         expect(mediaItem).not.toContain("muted={!editorPlaying || editorMuted}")
         // online editor player is always muted
         expect(mediaItem).toContain("const nextMuted = true")
-        // editor scrub player is never the audio host
+        // editor scrub player is in the main window, which never plays online audio
         expect(mediaItem).toMatch(/<Player id=\{item\.src \|\| ""\} scrub /)
         expect(mediaItem).not.toMatch(/<Player[^>]*scrub[^>]*audioHost/)
     })

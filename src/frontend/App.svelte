@@ -1,6 +1,5 @@
 <script lang="ts">
     import MainLayout from "./MainLayout.svelte"
-    import OnlineAudioHost from "./components/media/video/OnlineAudioHost.svelte"
     import MainOutput from "./MainOutput.svelte"
     import MediaSource from "./components/output/layers/MediaSource.svelte"
     import ContextMenu from "./components/context/ContextMenu.svelte"
@@ -89,8 +88,6 @@
             <ProgressPanel />
 
             <MainLayout />
-            <!-- streaming YouTube/Vimeo audio: always mounted in the main window while an online video plays -->
-            <OnlineAudioHost />
 
         {:else}
             <Center>

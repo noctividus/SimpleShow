@@ -13,8 +13,6 @@
     export let outputId = ""
     export let preview = false
     export let mirror = false
-    /** true only for the dedicated main-window OnlineAudioHost */
-    export let audioHost = false
     // slide editor scrubbing: seek exactly to videoTime, even for small moves
     export let scrub = false
     // idle slide cards in the show sequence: static cover art instead of a live YouTube/Vimeo player
@@ -78,7 +76,7 @@
                         if (Math.abs(data.currentTime - expected) > 1.5) videoTime = data.currentTime
                     }
                     lastLive = { time: data.currentTime, at: now }
-                } else if (Math.abs(actualVideoTime - data.currentTime) > (audioHost ? 0.35 : data.paused ? 0.5 : 2)) {
+                } else if (Math.abs(actualVideoTime - data.currentTime) > (data.paused ? 0.5 : 2)) {
                     // update video time if significant difference
                     videoTime = data.currentTime
                 }
@@ -103,10 +101,10 @@
     <OnlineVideoPoster {id} />
 {:else if video?.type === "youtube"}
     {#key video.id}
-        <YouTube id={video.id} playbackPath={id} {subtitlesOn} {muteSynced} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} {audioHost} {scrub} {volume} on:loaded on:ended />
+        <YouTube id={video.id} playbackPath={id} {subtitlesOn} {muteSynced} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} {scrub} {volume} on:loaded on:ended />
     {/key}
 {:else if video?.type === "vimeo"}
     {#key video.id}
-        <Vimeo id={video.id} {subtitlesOn} {muteSynced} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} {audioHost} {scrub} {volume} on:loaded />
+        <Vimeo id={video.id} {subtitlesOn} {muteSynced} bind:videoData bind:videoTime bind:actualVideoTime {preview} {mirror} {scrub} {volume} on:loaded />
     {/key}
 {/if}

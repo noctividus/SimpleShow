@@ -89,7 +89,7 @@
         {#if captured}
             <canvas class="capturePreview" class:hidden={!hadFrame} bind:this={previewCanvas} />
         {/if}
-        <!-- once capture frames replace the mirror visually it is unmounted; streaming audio comes from OnlineAudioHost -->
+        <!-- once capture frames replace the mirror visually it is unmounted; streaming audio comes from the output's own player -->
         {#if !(captured && hadFrame)}
             <div class="mirror" use:mirrorOutput={{ outputId, style: getStyleResolution(resolution, fullscreen ? width : resolution.width, fullscreen ? height : resolution.height, "fit"), preview: !disableTransitions }} />
         {/if}
