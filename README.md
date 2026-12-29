@@ -41,6 +41,17 @@ Source is at https://github.com/noctividus/SimpleShow. When distributing binarie
 
 Analytics and automatic crash reporting remain disabled. Update checks query GitHub Releases for SimpleShow and only download and install an update after the user confirms. SimpleShow keeps using the existing FreeShow application-data folder and Documents/FreeShow content so settings and shows remain available. Back up those shared folders before switching versions; avoid running both applications against the same data at once.
 
+## Future Improvements
+
+> [!IMPORTANT]
+> **LOCAL VIDEO AUDIO IS STILL PLAYED SEPARATELY FROM THE VIDEO PICTURE.**
+>
+> This design was inherited from FreeShow. For local video files, `src/frontend/components/media/video/videoPlayer.ts` plays the sound from a standalone `Audio` element in the main window. Every visible `<video>` element is muted and follows that audio element's clock. In testing, the picture trailed the sound by about 25-40 ms, and it is only corrected once the gap passes 80 ms.
+>
+> **The improvement:** make the `<video>` element in the live output window play its own sound and become the single source of truth for playback, the same way streaming YouTube/Vimeo video now plays sound from the output's own player. The audio and picture shown on the output would then be exactly in sync.
+>
+> **Why it is deferred:** that standalone `Audio` element is currently the master of local video playback. Play, pause, seek, mute, volume, fades and crossfades, looping, in/out points, and advancing after media ends are all driven from it. Because the output runs in its own window, each of those controls would have to be sent to that window and its playback position reported back to the main window. It is a large, invasive change to core playback code, so plan it as its own pass with careful testing.
+
 ## Development and building
 
 1. Clone this repository and install Node.js 22.12 or newer.
