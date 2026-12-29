@@ -99,7 +99,7 @@
         }
         try {
             const current = typeof player.getCurrentTime === "function" ? player.getCurrentTime() : Number.NaN
-            if (!shouldSeekOnlinePlayer(current, time, scrub)) return
+            if (audioHost && !scrub ? !(Math.abs(current - time) >= 0.35 || !Number.isFinite(current)) : !shouldSeekOnlinePlayer(current, time, scrub)) return
             seeking = true
             pendingSeekTime = null
             player.seekTo(time, true)

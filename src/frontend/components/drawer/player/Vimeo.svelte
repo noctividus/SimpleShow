@@ -143,7 +143,7 @@
             pendingSeekTime = target
             return
         }
-        if (Math.abs(time - target) < (scrub ? 0.05 : 1.0)) return
+        if (Math.abs(time - target) < (scrub ? 0.05 : audioHost ? 0.35 : 1.0)) return
 
         seekTo(target)
     }

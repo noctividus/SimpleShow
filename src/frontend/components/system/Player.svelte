@@ -78,7 +78,7 @@
                         if (Math.abs(data.currentTime - expected) > 1.5) videoTime = data.currentTime
                     }
                     lastLive = { time: data.currentTime, at: now }
-                } else if (Math.abs(actualVideoTime - data.currentTime) > (data.paused ? 0.5 : 2)) {
+                } else if (Math.abs(actualVideoTime - data.currentTime) > (audioHost ? 0.35 : data.paused ? 0.5 : 2)) {
                     // update video time if significant difference
                     videoTime = data.currentTime
                 }
