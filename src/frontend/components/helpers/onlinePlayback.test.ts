@@ -62,12 +62,16 @@ describe("online playback regressions", () => {
 
     it("threads mirror and allowMirrorAudio through the slide-item chain to MediaItem Player (REG-017)", () => {
         const root = path.resolve(__dirname, "../../../..")
+        const previewOutput = fs.readFileSync(path.join(root, "src/frontend/components/output/preview/PreviewOutput.svelte"), "utf8")
         const output = fs.readFileSync(path.join(root, "src/frontend/components/output/Output.svelte"), "utf8")
         const slideContent = fs.readFileSync(path.join(root, "src/frontend/components/output/layers/SlideContent.svelte"), "utf8")
         const textbox = fs.readFileSync(path.join(root, "src/frontend/components/slide/Textbox.svelte"), "utf8")
         const slideItems = fs.readFileSync(path.join(root, "src/frontend/components/slide/SlideItems.svelte"), "utf8")
         const mediaItem = fs.readFileSync(path.join(root, "src/frontend/components/slide/views/MediaItem.svelte"), "utf8")
 
+        // PreviewOutput -> Output (must not disable allowMirrorAudio when capturedOutputs is set)
+        expect(previewOutput).toContain("allowMirrorAudio: true")
+        expect(previewOutput).not.toContain("allowMirrorAudio: !captured")
         // Output -> SlideContent
         expect(output).toMatch(/<SlideContent[\s\S]*?\{mirror\}[\s\S]*?\{allowMirrorAudio\}/)
         // SlideContent -> visible Textbox items, but NOT hidden autosize-precompute probe
