@@ -16,6 +16,8 @@
     export let disableTransitions = false
     export let disabled = false
     export let outputId = ""
+    /** Only the main MultiOutputs preview is the audible YouTube/Vimeo host. */
+    export let audibleMirror = false
     export let style = ""
 
     $: sceneStyleId = $outputs[outputId]?.out?.scene?.style
@@ -89,9 +91,8 @@
         {#if captured}
             <canvas class="capturePreview" class:hidden={!hadFrame} bind:this={previewCanvas} />
         {/if}
-        {#if !captured || !hadFrame}
-            <div class="mirror" use:mirrorOutput={{ outputId, style: getStyleResolution(resolution, fullscreen ? width : resolution.width, fullscreen ? height : resolution.height, "fit"), preview: !disableTransitions, allowMirrorAudio: true }} />
-        {/if}
+        <!-- Keep the mirror mounted when capture frames replace it visually, so its YouTube/Vimeo audio keeps playing. -->
+        <div class="mirror" class:audioOnly={captured && hadFrame} use:mirrorOutput={{ outputId, style: getStyleResolution(resolution, fullscreen ? width : resolution.width, fullscreen ? height : resolution.height, "fit"), preview: !disableTransitions, allowMirrorAudio: audibleMirror }} />
     {/if}
 
     {#if !fullscreen && $livePrepare[outputId]}
@@ -133,6 +134,16 @@
     /* lays the mirror out as if it were a direct child */
     .mirror {
         display: contents;
+    }
+    /* capture canvas is showing: keep the mirror alive for audio, but do not draw it */
+    .mirror.audioOnly {
+        display: block;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        overflow: hidden;
+        pointer-events: none;
     }
 
     .previewOutput :global(.main) {

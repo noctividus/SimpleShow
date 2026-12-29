@@ -51,19 +51,21 @@ export function normalizeYouTubeVideoId(id: unknown): string {
 }
 
 /**
- * Single-audio-stream rule for YouTube/Vimeo playback (matches local <video> behavior):
- * - When a live output window is open (currentWindow === "output", !mirror, !preview), that output window plays audio.
- * - When no live output window is open (!outputDisplay), the main window's live PreviewOutput mirror (allowMirrorAudio) plays audio.
- * - All other mirrors (style picker, scene preview, stage) and VideoShow previews stay muted so there is never double audio.
+ * Single-audio-stream rule for YouTube/Vimeo playback (matches local video behavior):
+ * local video audio is played by an Audio element in the main window, whether or not an output window is open.
+ * - Output windows (currentWindow === "output") never play YouTube/Vimeo audio. They also do not receive playerVideos,
+ *   so a streaming slide item there has no player at all; handing audio to them made playback silent while open.
+ * - The main window's live preview mirror (allowMirrorAudio, set only by the main MultiOutputs preview) plays audio,
+ *   whether or not an external output window is open.
+ * - All other mirrors (style picker, scene preview, stage, output selector) and VideoShow previews stay muted.
  * - Once playback starts (or mute sync arrives), an unmuted audible host emits audio; an explicit user mute always wins after sync.
  */
 export function shouldMuteOnlineOutput(input: OutputMuteInput): boolean {
     if (input.preview) return true
     if (input.editorAudible && !input.currentWindow) return !!input.muted
 
-    const isLiveOutput = input.currentWindow === "output" && !input.mirror
-    const isMainPreviewAudioHost = !input.currentWindow && !!input.mirror && !!input.allowMirrorAudio && !input.outputDisplay
-    if (!isLiveOutput && !isMainPreviewAudioHost) return true
+    const isMainPreviewAudioHost = !input.currentWindow && !!input.mirror && !!input.allowMirrorAudio
+    if (!isMainPreviewAudioHost) return true
 
     if (input.muteSynced) return !!input.muted
     return !input.playbackStarted

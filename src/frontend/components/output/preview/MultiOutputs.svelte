@@ -21,6 +21,8 @@
     $: allEnabledOuts = sortObject(sortByName(keysToID($outputs).filter((a) => a.enabled)), "stageOutput")
     $: outs = allEnabledOuts.length > 1 ? allEnabledOuts.filter((a) => !a.hideFromPreview) : allEnabledOuts
     $: hiddenOuts = allEnabledOuts.length > 1 ? allEnabledOuts.filter((a) => a.hideFromPreview) : []
+    // exactly one preview hosts YouTube/Vimeo audio (local video audio also plays in the main window)
+    $: audiblePreviewId = (outs.find((a) => !a.stageOutput) || outs[0])?.id || ""
 
     $: maxColumns = Math.max(1, outs.length)
     $: gridColumns = allEnabledOuts.length > 1 ? Math.min($special.outputPreviewGrid || 2, maxColumns) : 1
@@ -263,7 +265,7 @@ aria-label={fullscreen ? "Exit fullscreen preview" : "Toggle fullscreen preview"
             {/if}
 
             <div class="previewContainer" style={outs.length > 1 && gridColumns > 1 && !fullscreen ? `border: 2px solid ${output?.color};border-top: 0;` : ""}>
-                <PreviewOutput outputId={output.id} {disableTransitions} disabled={outs.length > 1 && !fullscreen && !output?.active} {fullscreen} />
+                <PreviewOutput outputId={output.id} {disableTransitions} disabled={outs.length > 1 && !fullscreen && !output?.active} {fullscreen} audibleMirror={output.id === audiblePreviewId} />
 
                 <!-- BADGES (LIVE / REC) -->
                 {#if !fullscreen}

@@ -23,21 +23,23 @@ describe("online playback regressions", () => {
     })
 
     it("unmutes the output player after playback starts if mute state never synced", () => {
+        // output windows never host YouTube/Vimeo audio; the main preview does
         expect(shouldMuteOnlineOutput({ currentWindow: "output", muted: true, muteSynced: false, playbackStarted: false })).toBe(true)
-        expect(shouldMuteOnlineOutput({ currentWindow: "output", muted: true, muteSynced: false, playbackStarted: true })).toBe(false)
-        expect(shouldMuteOnlineOutput({ currentWindow: "output", muted: false, muteSynced: true, playbackStarted: true })).toBe(false)
+        expect(shouldMuteOnlineOutput({ currentWindow: "output", muted: true, muteSynced: false, playbackStarted: true })).toBe(true)
+        expect(shouldMuteOnlineOutput({ currentWindow: "output", muted: false, muteSynced: true, playbackStarted: true })).toBe(true)
         expect(shouldMuteOnlineOutput({ currentWindow: "output", muted: true, muteSynced: true, playbackStarted: true })).toBe(true)
         expect(shouldMuteOnlineOutput({ preview: true, currentWindow: null, muted: false, muteSynced: true, playbackStarted: true })).toBe(true)
         expect(shouldMuteOnlineOutput({ mirror: true, currentWindow: null, muted: false, muteSynced: true, playbackStarted: true })).toBe(true)
     })
 
-    it("plays a single main-window audio stream when no external output window is open, and mutes the mirror once output opens", () => {
+    it("plays a single main-window preview audio stream whether or not an external output window is open", () => {
         expect(shouldMuteOnlineOutput({ mirror: true, allowMirrorAudio: true, outputDisplay: false, currentWindow: null, muted: true, muteSynced: false, playbackStarted: false })).toBe(true)
         expect(shouldMuteOnlineOutput({ mirror: true, allowMirrorAudio: true, outputDisplay: false, currentWindow: null, muted: true, muteSynced: false, playbackStarted: true })).toBe(false)
         expect(shouldMuteOnlineOutput({ mirror: true, allowMirrorAudio: true, outputDisplay: false, currentWindow: null, muted: false, muteSynced: true, playbackStarted: true })).toBe(false)
         expect(shouldMuteOnlineOutput({ mirror: true, allowMirrorAudio: true, outputDisplay: false, currentWindow: null, muted: true, muteSynced: true, playbackStarted: true })).toBe(true)
-        expect(shouldMuteOnlineOutput({ mirror: true, allowMirrorAudio: true, outputDisplay: true, currentWindow: null, muted: false, muteSynced: true, playbackStarted: true })).toBe(true)
-        expect(shouldMuteOnlineOutput({ mirror: false, allowMirrorAudio: false, outputDisplay: true, currentWindow: "output", muted: false, muteSynced: true, playbackStarted: true })).toBe(false)
+        expect(shouldMuteOnlineOutput({ mirror: true, allowMirrorAudio: true, outputDisplay: true, currentWindow: null, muted: false, muteSynced: true, playbackStarted: true })).toBe(false)
+        expect(shouldMuteOnlineOutput({ mirror: true, allowMirrorAudio: true, outputDisplay: true, currentWindow: null, muted: true, muteSynced: true, playbackStarted: true })).toBe(true)
+        expect(shouldMuteOnlineOutput({ mirror: false, allowMirrorAudio: false, outputDisplay: true, currentWindow: "output", muted: false, muteSynced: true, playbackStarted: true })).toBe(true)
         expect(shouldMuteOnlineOutput({ mirror: true, allowMirrorAudio: false, outputDisplay: false, currentWindow: null, muted: false, muteSynced: true, playbackStarted: true })).toBe(true)
     })
 
@@ -70,7 +72,14 @@ describe("online playback regressions", () => {
         const mediaItem = fs.readFileSync(path.join(root, "src/frontend/components/slide/views/MediaItem.svelte"), "utf8")
 
         // PreviewOutput -> Output (must not disable allowMirrorAudio when capturedOutputs is set)
-        expect(previewOutput).toContain("allowMirrorAudio: true")
+        expect(previewOutput).toContain("allowMirrorAudio: audibleMirror")
+        expect(previewOutput).toContain("export let audibleMirror = false")
+        // capture frames must not destroy the audible mirror
+        expect(previewOutput).not.toContain("{#if !captured || !hadFrame}")
+        const multi = fs.readFileSync(path.join(root, "src/frontend/components/output/preview/MultiOutputs.svelte"), "utf8")
+        const selector = fs.readFileSync(path.join(root, "src/frontend/components/main/popups/OutputSelector.svelte"), "utf8")
+        expect(multi).toContain("audibleMirror={output.id === audiblePreviewId}")
+        expect(selector).not.toContain("audibleMirror")
         expect(previewOutput).not.toContain("allowMirrorAudio: !captured")
         // Output -> SlideContent
         expect(output).toMatch(/<SlideContent[\s\S]*?\{mirror\}[\s\S]*?\{allowMirrorAudio\}/)
@@ -93,7 +102,14 @@ describe("online playback regressions", () => {
         expect(mediaItem).toContain('<Player id={item.src || ""} {outputId} preview={!outputId} {mirror} {allowMirrorAudio} />')
         expect(mediaItem).not.toMatch(/<Player[^>]*scrub[^>]*allowMirrorAudio/)
     })
+    it("resolves streaming slide player data from the shows cache when playerVideos is missing (output windows)", () => {
+        const root = path.resolve(__dirname, "../../../..")
+        const player = fs.readFileSync(path.join(root, "src/frontend/components/system/Player.svelte"), "utf8")
+        expect(player).toContain("findSlidePlayerData($showsCache, id)")
+        expect(player).toContain("item.player")
+    })
 })
+
 
 describe("getYouTubeData concurrent lookups", () => {
     afterEach(() => {

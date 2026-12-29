@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy } from "svelte"
-    import { activeProject, activeShow, currentWindow, playerVideos, playingVideoState, projects } from "../../stores"
+    import { activeProject, activeShow, currentWindow, playerVideos, playingVideoState, projects, showsCache } from "../../stores"
     import { subtitlesEnabled, subtitlesOnForWindow } from "../helpers/subtitleToggle"
     import Vimeo from "../drawer/player/Vimeo.svelte"
     import YouTube from "../drawer/player/YouTube.svelte"
@@ -28,7 +28,24 @@
         else data = $projects[$activeProject || ""]?.shows.find((a) => (typeof $activeShow?.index === "number" ? a.index === $activeShow?.index : a.id === id))?.data || null
     }
 
-    $: video = $playerVideos[id] || data
+    // Output windows do not receive playerVideos, and activeShow is unset there, so fall back to the
+    // slide item's own player data stored in the synced shows cache. Otherwise the output stays black.
+    $: video = $playerVideos[id] || data || findSlidePlayerData($showsCache, id)
+
+    function findSlidePlayerData(cache: any, key: string) {
+        if (!key || !cache) return null
+        for (const show of Object.values(cache) as any[]) {
+            const media = show?.media?.[key]
+            if (media?.data?.type === "youtube" || media?.data?.type === "vimeo") return media.data
+            if (media?.type === "youtube" || media?.type === "vimeo") return { type: media.type, id: media.id || media.path || key, name: media.name }
+            for (const slide of Object.values(show?.slides || {}) as any[]) {
+                for (const item of slide?.items || []) {
+                    if (item?.src === key && (item.player?.type === "youtube" || item.player?.type === "vimeo")) return item.player
+                }
+            }
+        }
+        return null
+    }
 
     // YouTube/Vimeo captions are off by default; the right-bar "Subtitles" button turns them on
     $: subtitlesOn = subtitlesOnForWindow($currentWindow, $subtitlesEnabled, $playingVideoState, id, outputId)

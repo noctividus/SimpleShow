@@ -120,7 +120,7 @@ describe("QA Workflows (Frontend)", () => {
             expect(getScrubThumbValue(0, 10, true, "bad")).toBe(0)
         })
 
-        it("unmutes real output window once playback starts and honors explicit mute after sync", () => {
+        it("keeps output windows muted and plays YouTube/Vimeo audio from the main preview", () => {
             // Preview, mirror, and main windows stay muted always
             expect(shouldMuteOnlineOutput({ preview: true, currentWindow: "output", playbackStarted: true, muteSynced: true, muted: false })).toBe(true)
             expect(shouldMuteOnlineOutput({ mirror: true, currentWindow: "output", playbackStarted: true, muteSynced: true, muted: false })).toBe(true)
@@ -129,10 +129,11 @@ describe("QA Workflows (Frontend)", () => {
             // Real output starts muted before playback begins
             expect(shouldMuteOnlineOutput({ currentWindow: "output", playbackStarted: false, muteSynced: false, muted: true })).toBe(true)
             // Unmutes once playback starts even if sync hasn't arrived
-            expect(shouldMuteOnlineOutput({ currentWindow: "output", playbackStarted: true, muteSynced: false, muted: true })).toBe(false)
+            expect(shouldMuteOnlineOutput({ currentWindow: "output", playbackStarted: true, muteSynced: false, muted: true })).toBe(true)
             // Once synced, explicit mute wins
             expect(shouldMuteOnlineOutput({ currentWindow: "output", playbackStarted: true, muteSynced: true, muted: true })).toBe(true)
-            expect(shouldMuteOnlineOutput({ currentWindow: "output", playbackStarted: true, muteSynced: true, muted: false })).toBe(false)
+            expect(shouldMuteOnlineOutput({ currentWindow: "output", playbackStarted: true, muteSynced: true, muted: false })).toBe(true)
+            expect(shouldMuteOnlineOutput({ mirror: true, allowMirrorAudio: true, outputDisplay: true, currentWindow: null, playbackStarted: true, muteSynced: true, muted: false })).toBe(false)
         })
     })
 })
